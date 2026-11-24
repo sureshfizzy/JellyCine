@@ -612,28 +612,7 @@ fun Dashboard(
             val result = mediaRepository.getResumeItems(limit = 24)
             result.fold(
                 onSuccess = { items ->
-                    val seenKeys = mutableSetOf<String>()
-                    val validItems = items.filter { item ->
-                        item.id != null && !item.name.isNullOrBlank()
-                    }.filter { item ->
-                        val keys = when {
-                            item.type.equals("Episode", ignoreCase = true) -> buildSet {
-                                item.providerIds?.get("Tvdb")?.let { add("tvdb:$it") }
-                                add("${item.seriesName ?: item.name}:S${item.parentIndexNumber}E${item.indexNumber}")
-                            }
-                            else -> buildSet {
-                                item.providerIds?.get("Tmdb")?.let { add("tmdb:$it") }
-                                item.providerIds?.get("Imdb")?.let { add("imdb:$it") }
-                                add("${item.name}:${item.productionYear}")
-                            }
-                        }
-                        if (keys.any { it in seenKeys }) {
-                            false
-                        } else {
-                            seenKeys.addAll(keys)
-                            true
-                        }
-                    }
+                    val validItems = mediaRepository.dedupeContinueItems(items)
                     if (validItems.isNotEmpty()) {
                         ImagePreloader.continueWatchingImages(
                             items = validItems,
@@ -662,35 +641,7 @@ fun Dashboard(
             val result = mediaRepository.getNextUpItems(limit = 24)
             result.fold(
                 onSuccess = { items ->
-                    val seenNextUpKeys = mutableSetOf<String>()
-                    val validItems = items
-                        .filter { item ->
-                            item.id != null &&
-                                (
-                                    !item.name.isNullOrBlank() ||
-                                        !item.episodeTitle.isNullOrBlank() ||
-                                        !item.seriesName.isNullOrBlank()
-                                    )
-                        }
-                        .filter { item ->
-                            val keys = when {
-                                item.type.equals("Episode", ignoreCase = true) -> buildSet {
-                                    item.providerIds?.get("Tvdb")?.let { add("tvdb:$it") }
-                                    add("${item.seriesName ?: item.name}:S${item.parentIndexNumber}E${item.indexNumber}")
-                                }
-                                else -> buildSet {
-                                    item.providerIds?.get("Tmdb")?.let { add("tmdb:$it") }
-                                    item.providerIds?.get("Imdb")?.let { add("imdb:$it") }
-                                    add("${item.name}:${item.productionYear}")
-                                }
-                            }
-                            if (keys.any { it in seenNextUpKeys }) {
-                                false
-                            } else {
-                                seenNextUpKeys.addAll(keys)
-                                true
-                            }
-                        }
+                    val validItems = mediaRepository.dedupeContinueItems(items)
                     if (validItems.isNotEmpty()) {
                         ImagePreloader.continueWatchingImages(
                             items = validItems,

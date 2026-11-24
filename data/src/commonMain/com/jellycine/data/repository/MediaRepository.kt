@@ -660,6 +660,43 @@ class MediaRepository(
 
     fun versionMergeKey(item: BaseItemDto): String = item.mergeVersionKey()
 
+    /**
+     * Merges multiple versions of the same movie (TMDB/IMDB/name+year) or the same episode
+     * (TVDB or series+season+episode) into one entry, keeping the first (most recently played).
+     */
+    fun dedupeContinueItems(items: List<BaseItemDto>): List<BaseItemDto> {
+        val seenKeys = mutableSetOf<String>()
+        return items
+            .filter { item ->
+                item.id != null &&
+                    (
+                        !item.name.isNullOrBlank() ||
+                            !item.episodeTitle.isNullOrBlank() ||
+                            !item.seriesName.isNullOrBlank()
+                        )
+            }
+            .filter { item ->
+                val keys = if (item.type.equals("Episode", ignoreCase = true)) {
+                    buildSet {
+                        item.providerIds?.get("Tvdb")?.let { add("tvdb:$it") }
+                        add("${item.seriesName ?: item.name}:S${item.parentIndexNumber}E${item.indexNumber}")
+                    }
+                } else {
+                    buildSet {
+                        item.providerIds?.get("Tmdb")?.let { add("tmdb:$it") }
+                        item.providerIds?.get("Imdb")?.let { add("imdb:$it") }
+                        add("${item.name}:${item.productionYear}")
+                    }
+                }
+                if (keys.any { it in seenKeys }) {
+                    false
+                } else {
+                    seenKeys.addAll(keys)
+                    true
+                }
+            }
+    }
+
     suspend fun getSimilarItems(
         itemId: String,
         limit: Int = 12,

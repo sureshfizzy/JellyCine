@@ -76,12 +76,12 @@ class HomeViewModel(
                 }
                 launch {
                     mediaRepository.getResumeItems(limit = 12).getOrNull()?.let { items ->
-                        _uiState.update { it.copy(continueWatching = items) }
+                        _uiState.update { it.copy(continueWatching = mediaRepository.dedupeContinueItems(items)) }
                     }
                 }
                 launch {
                     mediaRepository.getNextUpItems(limit = 12).getOrNull()?.let { items ->
-                        _uiState.update { it.copy(nextUp = items) }
+                        _uiState.update { it.copy(nextUp = mediaRepository.dedupeContinueItems(items)) }
                     }
                 }
                 launch {
