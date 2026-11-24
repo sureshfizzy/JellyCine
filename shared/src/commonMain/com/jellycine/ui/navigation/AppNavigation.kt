@@ -1,38 +1,27 @@
 package com.jellycine.ui.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.ContentType
+import com.jellycine.data.model.*
 import com.jellycine.data.network.DiscoveredServer
 import com.jellycine.data.preferences.NetworkSettingsStore
 import com.jellycine.data.repository.*
-import com.jellycine.ui.screens.auth.AuthScreen
-import com.jellycine.ui.screens.dashboard.home.HomeScreen
-import com.jellycine.ui.screens.dashboard.media.Discover
-import com.jellycine.ui.screens.dashboard.media.ViewAllScreen
-import com.jellycine.preferences.Preferences
 import com.jellycine.player.preferences.PlayerPreferences
-import com.jellycine.ui.screens.dashboard.search.SeerSearch
-import com.jellycine.ui.screens.dashboard.search.SearchContainer
-import com.jellycine.ui.theme.JellyCineTheme
+import com.jellycine.preferences.Preferences
+import com.jellycine.ui.screens.auth.AuthScreen
+import com.jellycine.ui.screens.dashboard.*
+import com.jellycine.ui.screens.dashboard.home.HomeScreen
+import com.jellycine.ui.screens.dashboard.media.*
+import com.jellycine.ui.screens.dashboard.search.*
 import com.jellycine.ui.screens.dashboard.settings.*
-import com.jellycine.ui.screens.dashboard.DashboardDestination
-import com.jellycine.ui.screens.dashboard.DashboardShell
-import com.jellycine.ui.screens.dashboard.media.ClipsFeedScreen
-import com.jellycine.ui.screens.detail.DefaultDetailPlatform
-import com.jellycine.ui.screens.detail.DetailPlatform
-import com.jellycine.ui.screens.detail.DetailScreenContainer
-import com.jellycine.ui.screens.detail.PersonScreenContainer
-import com.jellycine.ui.screens.screentime.ScreenTimeScreen
-import com.jellycine.ui.screens.screentime.ScreenTimeViewModel
+import com.jellycine.ui.screens.detail.*
+import com.jellycine.ui.screens.screentime.*
+import com.jellycine.ui.theme.JellyCineTheme
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -123,7 +112,7 @@ private data class ViewAllRoute(
     val title: String
 )
 
-private enum class SettingsPage { ABOUT, INTERFACE, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME }
+private enum class SettingsPage { ABOUT, INTERFACE, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
 
 @Composable
 private fun Dashboard(
@@ -211,6 +200,7 @@ private fun Dashboard(
                     onNavigateToAbout = { settingsPage = SettingsPage.ABOUT },
                     onNavigateToPlayerSettings = playerPreferences?.let { { settingsPage = SettingsPage.PLAYER } },
                     onNavigateToInterfaceSettings = { settingsPage = SettingsPage.INTERFACE },
+                    onNavigateToClipsSettings = { settingsPage = SettingsPage.CLIPS },
                     onNavigateToCacheSettings = { settingsPage = SettingsPage.CACHE },
                     onNavigateToConnections = { settingsPage = SettingsPage.CONNECTIONS },
                     onNavigateToScreenTime = { settingsPage = SettingsPage.SCREEN_TIME }
@@ -333,6 +323,10 @@ private fun Dashboard(
                     SettingsPage.SCREEN_TIME -> ScreenTimeScreen(
                         viewModel = viewModel { ScreenTimeViewModel(mediaRepository) },
                         onBack = closePage
+                    )
+                    SettingsPage.CLIPS -> ClipsSettingsScreen(
+                        preferences = preferences,
+                        onBackPressed = closePage
                     )
                     SettingsPage.CONNECTIONS -> ConnectionsSettingsScreen(
                         viewModel = settingsViewModel,
