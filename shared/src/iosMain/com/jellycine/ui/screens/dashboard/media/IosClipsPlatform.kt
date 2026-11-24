@@ -43,6 +43,7 @@ private class IosClipsPlatform : ClipsPlatform {
         }
         val playerLayer = remember { AVPlayerLayer().apply { videoGravity = AVLayerVideoGravityResizeAspectFill } }
         val currentOnCompleted by rememberUpdatedState(onCompleted)
+        val currentIsActive by rememberUpdatedState(isActive)
 
         DisposableEffect(player) {
             playerLayer.player = player
@@ -51,7 +52,7 @@ private class IosClipsPlatform : ClipsPlatform {
                     name = AVPlayerItemDidPlayToEndTimeNotification,
                     `object` = item,
                     queue = NSOperationQueue.mainQueue
-                ) { if (isActive) currentOnCompleted() }
+                ) { if (currentIsActive) currentOnCompleted() }
             }
             onDispose {
                 observer?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
