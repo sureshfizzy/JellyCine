@@ -2,16 +2,13 @@ package com.jellycine.ui.screens.player
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.viewinterop.UIKitInteropProperties
-import androidx.compose.ui.viewinterop.UIKitView
+import androidx.compose.ui.viewinterop.*
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import kotlinx.coroutines.*
-import platform.UIKit.UIApplication
-import platform.UIKit.UIScreen
-import platform.UIKit.UIView
+import platform.UIKit.*
 
 /** Implemented in Swift on top of libmpv; Kotlin drives playback through it. */
 interface IosMpvBridge {
@@ -207,9 +204,6 @@ class IosPlayerPlatform(private val engine: PlayerEngine) : PlayerPlatform {
     }
 
     override fun setHdrMode(enabled: Boolean) = Unit
-
-    @Composable
-    override fun HideSystemBarsForDialog() = Unit
 }
 
 @Composable

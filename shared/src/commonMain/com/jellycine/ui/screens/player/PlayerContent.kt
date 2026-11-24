@@ -1,38 +1,25 @@
 package com.jellycine.ui.screens.player
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.data.model.AudioTranscodeMode
+import com.jellycine.player.core.*
 import com.jellycine.player.core.PlayerConstants.CONTROLS_AUTO_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.GESTURE_INDICATOR_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY
 import com.jellycine.player.core.PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY
-import com.jellycine.player.core.PlayerController
-import com.jellycine.player.core.PlayerState
-import com.jellycine.player.core.SkippableSegmentAction
-import com.jellycine.player.core.SkippableSegmentType
-import com.jellycine.player.core.findActiveSkippableSegment
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
 import kotlinx.coroutines.delay
@@ -92,6 +79,10 @@ fun PlayerContent(
     var showAudioTranscodingDialog by remember { mutableStateOf(false) }
     var pendingStreamingQualitySelection by remember { mutableStateOf<String?>(null) }
     var showMediaInfo by remember { mutableStateOf(false) }
+    val isPanelOpen = showAudioTrackDialog ||
+        showSubtitleTrackDialog ||
+        showStreamingQualityDialog ||
+        showAudioTranscodingDialog
     val mediaInfoSnapshot = remember(showMediaInfo, controller) {
         if (showMediaInfo) mediaInfoProvider() else null
     }
@@ -300,149 +291,147 @@ fun PlayerContent(
         onBackPressed?.invoke()
     }
 
-    CompositionLocalProvider(LocalPlayerPlatform provides platform) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .focusable()
-        ) {
-            videoSurface(Modifier.fillMaxSize())
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusable()
+    ) {
+        videoSurface(Modifier.fillMaxSize())
 
-            PlayerGestureSurface(
-                preferences = preferences,
-                getVolume = { playerVolume },
-                onTap = {
-                    resetAutoHideTimer()
-                    uiState = uiState.copy(controlsVisible = !uiState.controlsVisible)
-                },
-                onSeek = { delta ->
-                    if (!playerState.isLocked) {
-                        controller.seekBy(delta)
+        PlayerGestureSurface(
+            preferences = preferences,
+            getVolume = { playerVolume },
+            onTap = {
+                resetAutoHideTimer()
+                uiState = uiState.copy(controlsVisible = !uiState.controlsVisible)
+            },
+            onSeek = { delta ->
+                if (!playerState.isLocked) {
+                    controller.seekBy(delta)
 
-                        val isForward = delta > 0
-                        val seconds = kotlin.math.abs(delta) / 1000
-                        val seekText = if (isForward) "+${seconds}s" else "-${seconds}s"
-                        val side = if (isForward) SeekSide.RIGHT else SeekSide.LEFT
+                    val isForward = delta > 0
+                    val seconds = kotlin.math.abs(delta) / 1000
+                    val seekText = if (isForward) "+${seconds}s" else "-${seconds}s"
+                    val side = if (isForward) SeekSide.RIGHT else SeekSide.LEFT
 
-                        uiState = uiState.copy(seekPosition = seekText, seekSide = side)
-                    }
-                },
-                onTogglePlayPause = controller::togglePlayPause,
-                onVolumeChange = { level ->
-                    if (!playerState.isLocked) {
-                        playerVolume = level.coerceIn(0f, 1f)
-                        if (!useDeviceVolumeInPlayer) {
-                            preferences.setPlayerVolume(playerVolume)
-                        }
-                        platform.setDeviceVolume(playerVolume)
-                        uiState = uiState.copy(volumeLevel = playerVolume)
-                    }
-                },
-                onBrightnessChange = { delta ->
-                    if (!playerState.isLocked) {
-                        val newPlayerBrightness = (playerBrightness + delta).coerceIn(0.01f, 1f)
-                        playerBrightness = newPlayerBrightness
-                        if (!useDeviceBrightnessInPlayer) {
-                            preferences.setPlayerBrightness(newPlayerBrightness)
-                        }
-                        platform.setBrightness(newPlayerBrightness)
-                        uiState = uiState.copy(brightnessLevel = newPlayerBrightness)
-                    }
-                },
-                onZoomChange = controller::handlePinchZoom,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            PlayerOverlayHost(
-                uiState = uiState,
-                playerState = playerState,
-                currentStreamingQuality = currentStreamingQuality,
-                hasPlaybackSettings = hasPlaybackSettings,
-                chapterMarkersEnabled = chapterMarkersEnabled,
-                seekBackwardSeconds = seekBackwardSeconds,
-                seekForwardSeconds = seekForwardSeconds,
-                activeSkippableSegment = activeSkippableSegment,
-                activeCreditsSegment = activeCreditsSegment,
-                dismissedCreditsPrompt = dismissedCreditsPrompt,
-                canWatchPreviousEpisode = canWatchPreviousEpisode,
-                canWatchNextEpisode = canWatchNextEpisode,
-                controller = controller,
-                onBackPressed = onBackPressed,
-                resetAutoHideTimer = resetAutoHideTimer,
-                onScrubbingChange = { isScrubbing = it },
-                onWatchCredits = {
-                    dismissedCreditsPrompt = true
-                    uiState = uiState.copy(controlsVisible = false)
-                },
-                onWatchPreviousEpisode = {
-                    previousEpisodeId
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { onWatchPreviousEpisode?.invoke(it) }
-                },
-                onWatchNextEpisode = {
-                    nextEpisodeId
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { onWatchNextEpisode?.invoke(it) }
-                },
-                onShowMediaInfo = { showMediaInfo = true },
-                onShowStreamingQualityDialog = { showStreamingQualityDialog = true },
-                onShowAudioTranscodingDialog = {
-                    pendingStreamingQualitySelection = null
-                    showAudioTranscodingDialog = true
-                },
-                onShowAudioTrackDialog = { showAudioTrackDialog = true },
-                onShowSubtitleTrackDialog = { showSubtitleTrackDialog = true }
-            )
-
-            playerState.error?.let { message ->
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = message,
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
+                    uiState = uiState.copy(seekPosition = seekText, seekSide = side)
                 }
-            }
+            },
+            onTogglePlayPause = controller::togglePlayPause,
+            onVolumeChange = { level ->
+                if (!playerState.isLocked) {
+                    playerVolume = level.coerceIn(0f, 1f)
+                    if (!useDeviceVolumeInPlayer) {
+                        preferences.setPlayerVolume(playerVolume)
+                    }
+                    platform.setDeviceVolume(playerVolume)
+                    uiState = uiState.copy(volumeLevel = playerVolume)
+                }
+            },
+            onBrightnessChange = { delta ->
+                if (!playerState.isLocked) {
+                    val newPlayerBrightness = (playerBrightness + delta).coerceIn(0.01f, 1f)
+                    playerBrightness = newPlayerBrightness
+                    if (!useDeviceBrightnessInPlayer) {
+                        preferences.setPlayerBrightness(newPlayerBrightness)
+                    }
+                    platform.setBrightness(newPlayerBrightness)
+                    uiState = uiState.copy(brightnessLevel = newPlayerBrightness)
+                }
+            },
+            onZoomChange = controller::handlePinchZoom,
+            modifier = Modifier.fillMaxSize()
+        )
 
-            PlayerDialogsHost(
-                playerState = playerState,
-                showAudioTrackDialog = showAudioTrackDialog,
-                showSubtitleTrackDialog = showSubtitleTrackDialog,
-                showStreamingQualityDialog = showStreamingQualityDialog,
-                showAudioTranscodingDialog = showAudioTranscodingDialog,
-                showMediaInfo = showMediaInfo,
-                availableStreamingQualityOptions = availableStreamingQualityOptions,
-                currentStreamingQuality = currentStreamingQuality,
-                currentAudioTranscodeMode = currentAudioTranscodeMode,
-                mediaInfoSnapshot = mediaInfoSnapshot,
-                onAudioTrackSelected = { trackId ->
-                    controller.selectAudioTrack(trackId)
-                    showAudioTrackDialog = false
-                },
-                onSubtitleTrackSelected = { trackId ->
-                    controller.selectSubtitleTrack(trackId)
-                    showSubtitleTrackDialog = false
-                },
-                onStreamingQualitySelected = applyStreamingQualitySelection,
-                onAudioTranscodingSelected = { selectedMode ->
-                    val targetQuality = pendingStreamingQualitySelection ?: currentStreamingQuality
-                    applyPlaybackSettingsSelection(targetQuality, selectedMode)
-                },
-                onDismissAudioTrackDialog = { showAudioTrackDialog = false },
-                onDismissSubtitleTrackDialog = { showSubtitleTrackDialog = false },
-                onDismissStreamingQualityDialog = { showStreamingQualityDialog = false },
-                onDismissAudioTranscodingDialog = {
-                    pendingStreamingQualitySelection = null
-                    showAudioTranscodingDialog = false
-                },
-                onDismissMediaInfo = { showMediaInfo = false }
-            )
+        PlayerOverlayHost(
+            uiState = if (isPanelOpen) uiState.copy(controlsVisible = false) else uiState,
+            playerState = playerState,
+            currentStreamingQuality = currentStreamingQuality,
+            hasPlaybackSettings = hasPlaybackSettings,
+            chapterMarkersEnabled = chapterMarkersEnabled,
+            seekBackwardSeconds = seekBackwardSeconds,
+            seekForwardSeconds = seekForwardSeconds,
+            activeSkippableSegment = activeSkippableSegment,
+            activeCreditsSegment = activeCreditsSegment,
+            dismissedCreditsPrompt = dismissedCreditsPrompt,
+            canWatchPreviousEpisode = canWatchPreviousEpisode,
+            canWatchNextEpisode = canWatchNextEpisode,
+            controller = controller,
+            onBackPressed = onBackPressed,
+            resetAutoHideTimer = resetAutoHideTimer,
+            onScrubbingChange = { isScrubbing = it },
+            onWatchCredits = {
+                dismissedCreditsPrompt = true
+                uiState = uiState.copy(controlsVisible = false)
+            },
+            onWatchPreviousEpisode = {
+                previousEpisodeId
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { onWatchPreviousEpisode?.invoke(it) }
+            },
+            onWatchNextEpisode = {
+                nextEpisodeId
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { onWatchNextEpisode?.invoke(it) }
+            },
+            onShowMediaInfo = { showMediaInfo = true },
+            onShowStreamingQualityDialog = { showStreamingQualityDialog = true },
+            onShowAudioTranscodingDialog = {
+                pendingStreamingQualitySelection = null
+                showAudioTranscodingDialog = true
+            },
+            onShowAudioTrackDialog = { showAudioTrackDialog = true },
+            onShowSubtitleTrackDialog = { showSubtitleTrackDialog = true }
+        )
+
+        playerState.error?.let { message ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = message,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
+
+        PlayerDialogsHost(
+            playerState = playerState,
+            showAudioTrackDialog = showAudioTrackDialog,
+            showSubtitleTrackDialog = showSubtitleTrackDialog,
+            showStreamingQualityDialog = showStreamingQualityDialog,
+            showAudioTranscodingDialog = showAudioTranscodingDialog,
+            showMediaInfo = showMediaInfo,
+            availableStreamingQualityOptions = availableStreamingQualityOptions,
+            currentStreamingQuality = currentStreamingQuality,
+            currentAudioTranscodeMode = currentAudioTranscodeMode,
+            mediaInfoSnapshot = mediaInfoSnapshot,
+            onAudioTrackSelected = { trackId ->
+                controller.selectAudioTrack(trackId)
+                showAudioTrackDialog = false
+            },
+            onSubtitleTrackSelected = { trackId ->
+                controller.selectSubtitleTrack(trackId)
+                showSubtitleTrackDialog = false
+            },
+            onStreamingQualitySelected = applyStreamingQualitySelection,
+            onAudioTranscodingSelected = { selectedMode ->
+                val targetQuality = pendingStreamingQualitySelection ?: currentStreamingQuality
+                applyPlaybackSettingsSelection(targetQuality, selectedMode)
+            },
+            onDismissAudioTrackDialog = { showAudioTrackDialog = false },
+            onDismissSubtitleTrackDialog = { showSubtitleTrackDialog = false },
+            onDismissStreamingQualityDialog = { showStreamingQualityDialog = false },
+            onDismissAudioTranscodingDialog = {
+                pendingStreamingQualitySelection = null
+                showAudioTranscodingDialog = false
+            },
+            onDismissMediaInfo = { showMediaInfo = false }
+        )
     }
 }
 
@@ -536,7 +525,6 @@ internal fun BoxScope.PlayerOverlayHost(
                 onScrubbingChange(scrubbing)
                 resetAutoHideTimer()
             },
-            spatializationResult = playerState.spatializationResult,
             isSpatialAudioEnabled = playerState.isSpatialAudioEnabled,
             isHdrEnabled = playerState.isHdrEnabled,
             hdrFormat = playerState.hdrFormat,

@@ -1,16 +1,9 @@
 package com.jellycine.ui.screens.player
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,37 +13,24 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
+import androidx.compose.ui.unit.*
+import coil3.compose.*
 import coil3.request.ImageRequest
-import com.jellycine.detail.SpatializationResult
 import com.jellycine.player.core.ChapterMarker
 import com.jellycine.player.core.PlayerConstants.PROGRESS_BAR_HEIGHT_DP
 import com.jellycine.resources.*
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
+import kotlin.math.*
+import org.jetbrains.compose.resources.*
 
 @Composable
 fun ControlsOverlay(
@@ -66,7 +46,6 @@ fun ControlsOverlay(
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    spatializationResult: SpatializationResult? = null,
     isSpatialAudioEnabled: Boolean = false,
     isHdrEnabled: Boolean = false,
     hdrFormat: String = "",
@@ -125,125 +104,144 @@ fun ControlsOverlay(
     val hdrChipHorizontalPadding = if (useDolbyVisionBadge) 5.dp else 8.dp
     val hdrChipVerticalPadding = if (useDolbyVisionBadge) 2.dp else 4.dp
 
+    val isCompactWidth = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.width.toDp()
+    } < 600.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(overlayGradient)
     ) {
-        // Top section - Title and action buttons
-        Row(
+        val mediaTitle: @Composable (Modifier) -> Unit = { titleModifier ->
+            if (logoRequest != null) {
+                AsyncImage(
+                    model = logoRequest,
+                    contentDescription = "$title logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = titleModifier
+                        .height(24.dp)
+                        .widthIn(min = 24.dp, max = 180.dp)
+                )
+            } else if (title.isNotBlank()) {
+                Text(
+                    text = title,
+                    modifier = titleModifier,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
-                .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 8.dp)
-                .align(Alignment.TopCenter),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(
+                    start = if (isCompactWidth) 8.dp else 24.dp,
+                    end = if (isCompactWidth) 8.dp else 24.dp,
+                    top = 18.dp,
+                    bottom = 8.dp
+                )
+                .align(Alignment.TopCenter)
         ) {
-            if (!isLocked) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    if (logoRequest != null) {
-                        AsyncImage(
-                            model = logoRequest,
-                            contentDescription = "$title logo",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .height(24.dp)
-                                .widthIn(min = 24.dp, max = 180.dp)
-                                .padding(end = 12.dp)
-                        )
-                    } else {
-                        if (title.isNotBlank()) {
-                            Text(
-                                text = title,
-                                modifier = Modifier.padding(end = 12.dp),
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!isLocked) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
+                        if (!isCompactWidth) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            mediaTitle(Modifier.padding(end = 12.dp))
+                        }
                     }
-                }
 
-                // Action buttons
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Media Information Button
-                    IconButton(onClick = onShowMediaInfo) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = "Media Information",
-                            tint = Color(0xFF4CAF50),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = onCycleAspectRatio) {
-                        Icon(
-                            imageVector = Icons.Outlined.AspectRatio,
-                            contentDescription = "Aspect Ratio",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    if (showPlaybackSettingsButton) {
-                        IconButton(onClick = onShowPlaybackSettings) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 0.dp else 4.dp)) {
+                        IconButton(onClick = onShowMediaInfo) {
                             Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Playback Settings ($currentStreamingQuality)",
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Media Information",
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        IconButton(onClick = onCycleAspectRatio) {
+                            Icon(
+                                imageVector = Icons.Outlined.AspectRatio,
+                                contentDescription = "Aspect Ratio",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        if (showPlaybackSettingsButton) {
+                            IconButton(onClick = onShowPlaybackSettings) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = "Playback Settings ($currentStreamingQuality)",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        IconButton(onClick = onShowAudioTrackSelection) {
+                            Icon(
+                                imageVector = Icons.Outlined.Audiotrack,
+                                contentDescription = "Audio Tracks",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        IconButton(onClick = onShowSubtitleTrackSelection) {
+                            Icon(
+                                imageVector = Icons.Outlined.Subtitles,
+                                contentDescription = "Subtitles",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        IconButton(onClick = onToggleLock) {
+                            Icon(
+                                imageVector = Icons.Outlined.LockOpen,
+                                contentDescription = "Lock",
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
-                    IconButton(onClick = onShowAudioTrackSelection) {
-                        Icon(
-                            imageVector = Icons.Outlined.Audiotrack,
-                            contentDescription = "Audio Tracks",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = onShowSubtitleTrackSelection) {
-                        Icon(
-                            imageVector = Icons.Outlined.Subtitles,
-                            contentDescription = "Subtitles",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
                     IconButton(onClick = onToggleLock) {
                         Icon(
-                            imageVector = Icons.Outlined.LockOpen,
-                            contentDescription = "Lock",
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Unlock",
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onToggleLock) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = "Unlock",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+            }
+
+            if (isCompactWidth && !isLocked) {
+                mediaTitle(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp))
             }
         }
 
-        // Center controls
         if (!isLocked) {
             Row(
                 modifier = Modifier
@@ -268,7 +266,6 @@ fun ControlsOverlay(
                 }
             }
 
-            // Fast rewind
             IconButton(
                 onClick = onSeekBackward,
                 modifier = Modifier.size(58.dp)
@@ -281,7 +278,6 @@ fun ControlsOverlay(
                 )
             }
 
-            // Play/Pause button
             IconButton(
                 onClick = onPlayPause,
                 modifier = Modifier.size(74.dp)
@@ -314,7 +310,6 @@ fun ControlsOverlay(
                 }
             }
 
-            // Fast Forward
             IconButton(
                 onClick = onSeekForward,
                 modifier = Modifier.size(58.dp)
@@ -352,7 +347,6 @@ fun ControlsOverlay(
         }
         }
 
-        // Bottom section - Time and seekbar
         if (!isLocked) {
             Column(
                 modifier = Modifier
@@ -463,7 +457,6 @@ fun ControlsOverlay(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Seekbar (full width)
                 SeekBar(
                     progress = if (duration > 0 && currentPosition >= 0) {
                         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
@@ -581,7 +574,6 @@ private fun SeekBar(
             val markerVerticalInset = 1.dp.toPx()
             var progressX: Float? = null
 
-            // Background full track
             drawLine(
                 color = Color.White.copy(alpha = 0.28f),
                 start = trackStart,
@@ -590,7 +582,6 @@ private fun SeekBar(
                 cap = StrokeCap.Round
             )
 
-            // Buffered progress track
             val clampedBufferedProgress = bufferedProgress.coerceIn(0f, 1f)
             if (clampedBufferedProgress > 0f) {
                 val bufferedX = trackStart.x + (trackEnd.x - trackStart.x) * clampedBufferedProgress
@@ -603,7 +594,6 @@ private fun SeekBar(
                 )
             }
 
-            // Played progress track
             if (renderedProgress > 0f) {
                 progressX = trackStart.x + (trackEnd.x - trackStart.x) * renderedProgress
                 drawLine(
@@ -712,11 +702,6 @@ fun ControlsOverlayPreviewPlaying() {
         onBackClick = { },
         onPlayPause = { },
         onSeek = { },
-        spatializationResult = SpatializationResult(
-            canSpatialize = true,
-            reason = "Content and device support spatial audio",
-            spatialFormat = "Dolby Atmos"
-        ),
         isSpatialAudioEnabled = true,
         onShowMediaInfo = { },
         isLocked = false,
@@ -753,11 +738,6 @@ fun ControlsOverlayPreviewPaused() {
         onBackClick = { },
         onPlayPause = { },
         onSeek = { },
-        spatializationResult = SpatializationResult(
-            canSpatialize = true,
-            reason = "Content and device support spatial audio",
-            spatialFormat = "DTS:X"
-        ),
         isSpatialAudioEnabled = false,
         onShowMediaInfo = { },
         isLocked = false,

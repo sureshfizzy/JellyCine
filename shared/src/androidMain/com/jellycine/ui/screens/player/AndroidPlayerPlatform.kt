@@ -1,20 +1,13 @@
 package com.jellycine.ui.screens.player
 
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import android.content.*
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.*
 
 class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
     private val appContext = context.applicationContext
@@ -84,7 +77,6 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
 
     override fun setHdrMode(enabled: Boolean) {
         val window = activity?.window ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (enabled) {
             if (originalColorMode == null) originalColorMode = window.colorMode
             window.colorMode = ActivityInfo.COLOR_MODE_HDR
@@ -94,21 +86,6 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
             window.colorMode = original
             setDesiredHdrHeadroomCompat(window, 1.0f)
             originalColorMode = null
-        }
-    }
-
-    @Composable
-    override fun HideSystemBarsForDialog() {
-        val view = LocalView.current
-        DisposableEffect(view) {
-            val window = (view.parent as? DialogWindowProvider)?.window
-            window?.let { dialogWindow ->
-                WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
-                val controller = WindowCompat.getInsetsController(dialogWindow, dialogWindow.decorView)
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-            onDispose { }
         }
     }
 

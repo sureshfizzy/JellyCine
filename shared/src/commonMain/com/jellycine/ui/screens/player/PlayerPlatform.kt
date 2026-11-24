@@ -1,8 +1,5 @@
 package com.jellycine.ui.screens.player
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
-
 /**
  * Window, display and audio controls the player screen needs from the host platform.
  * Android implements it over Activity/Window/AudioManager, iOS over UIKit.
@@ -29,12 +26,4 @@ interface PlayerPlatform {
 
     /** Switch the display to an HDR color mode; false restores the previous mode. */
     fun setHdrMode(enabled: Boolean)
-
-    /** Call from inside a dialog's content to hide the system bars for that dialog's window. */
-    @Composable
-    fun HideSystemBarsForDialog()
-}
-
-val LocalPlayerPlatform = staticCompositionLocalOf<PlayerPlatform> {
-    error("No PlayerPlatform provided")
 }
