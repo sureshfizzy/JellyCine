@@ -95,6 +95,12 @@ internal class YoutubeApi(private val client: HttpClient) {
                 .orEmpty()
                 .filter { it.durationSeconds in 1..MAX_SHORT_DURATION_S }
                 .filter { normalize(it.title).containsPhrase(titleNorm) }
+                .filter { video ->
+                    // Ignore the movie's own name so titles like "Toy Story" or "Godzilla vs Kong" aren't rejected.
+                    val rest = " ${normalize(video.title)} ".replace(" $titleNorm ", " ")
+                    CLIP_REJECT_KEYWORDS.none { word -> rest.containsPhrase(word) }
+                }
+                .sortedByDescending { video -> CLIP_KEYWORDS.any { normalize(video.title).containsPhrase(it) } }
             for (video in candidates) {
                 if (!checked.add(video.videoId)) continue
                 if (clipStreamUrl(video.videoId, maxVideoHeight) != null) playable += video.videoId
@@ -213,6 +219,15 @@ internal class YoutubeApi(private val client: HttpClient) {
         )
 
         const val MAX_SHORT_DURATION_S = 60
+        val CLIP_KEYWORDS = listOf(
+            "official", "trailer", "teaser", "movie clip", "official clip", "clip", "scene",
+            "sneak peek", "first look", "featurette", "promo", "tv spot"
+        )
+        val CLIP_REJECT_KEYWORDS = listOf(
+            "reaction", "reacts", "review", "tiktok", "edit", "fan", "fanmade", "fan made",
+            "parody", "meme", "cosplay", "tutorial", "unboxing", "explained", "ranking",
+            "ranked", "vs", "recap", "theory", "diy", "cover", "amv", "gameplay", "toy", "toys"
+        )
         val SHORT_QUERY_SUFFIXES = listOf("clip", "#shorts")
 
         val NON_ALNUM = Regex("[^a-z0-9]+")
