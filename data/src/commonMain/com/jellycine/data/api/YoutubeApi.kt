@@ -13,24 +13,23 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /*
- * Finds streamable theme-song audio on YouTube for every platform, through YouTube's internal
- * (unofficial) InnerTube API: a WEB search to find the video, then a player request that returns
- * direct AAC audio URLs.
+ * Finds streamable YouTube media for every platform through YouTube's internal (unofficial)
+ * InnerTube API: a WEB search to find videos and a visionOS player request that returns direct
+ * stream URLs. Used for theme-song audio and for short video clips.
  */
-internal class YoutubeAudioApi(private val client: HttpClient) {
+internal class YoutubeApi(private val client: HttpClient) {
     private val cacheMutex = Mutex()
     private val queryMatches = HashMap<String, String>()
-    private val urlCache = HashMap<String, Pair<String, TimeMark>>()
+    private val audioUrlCache = HashMap<String, Pair<String, TimeMark>>()
+    private val clipUrlCache = HashMap<String, Pair<String, TimeMark>>()
     private var visitorData: String? = null
 
     suspend fun audioUrl(url: String): String? {
         val videoId = videoId(url) ?: return null
-        cacheMutex.withLock { urlCache[videoId] }?.let { (cachedUrl, mark) ->
+        cacheMutex.withLock { audioUrlCache[videoId] }?.let { (cachedUrl, mark) ->
             if (mark.elapsedNow() < URL_CACHE_TTL) return cachedUrl
         }
-        val visitorData = visitorData() ?: return null
-        val response = post(PLAYER_URL, playerBody(videoId, visitorData), PLAYER_USER_AGENT) ?: return null
-        val formats = response.obj("streamingData")?.get("adaptiveFormats") as? JsonArray ?: return null
+        val formats = playerResponse(videoId)?.obj("streamingData")?.get("adaptiveFormats") as? JsonArray ?: return null
         val streamUrl = formats.mapNotNull { it as? JsonObject }
             .filter { format ->
                 format.str("mimeType")?.startsWith("audio/mp4") == true && !format.str("url").isNullOrBlank()
@@ -38,17 +37,22 @@ internal class YoutubeAudioApi(private val client: HttpClient) {
             .maxByOrNull { it.int("bitrate") ?: 0 }
             ?.str("url")
             ?: return null
-        cacheMutex.withLock { urlCache[videoId] = streamUrl to TimeSource.Monotonic.markNow() }
+        cacheMutex.withLock { audioUrlCache[videoId] = streamUrl to TimeSource.Monotonic.markNow() }
         return streamUrl
     }
 
     suspend fun searchAudioUrl(query: String, requiredTitle: String): String? {
         val trimmedQuery = query.trim().ifBlank { return null }
         cacheMutex.withLock { queryMatches[trimmedQuery] }?.let { videoId -> audioUrl(videoId)?.let { return it } }
-        val response = post(SEARCH_URL, searchBody(trimmedQuery)) ?: return null
+        val response = searchResponse(trimmedQuery) ?: return null
         val requiredNorm = normalize(requiredTitle)
-        val candidates = mutableListOf<Pair<SearchResult, String>>()
-        collectVideos(response, candidates, requiredNorm)
+        val candidates = searchVideos(response)
+            .map { video -> video to normalize(video.title) }
+            .filter { (video, norm) ->
+                (requiredNorm.isBlank() || norm.containsPhrase(requiredNorm)) &&
+                    EXCLUDE_KEYWORDS.none { norm.containsPhrase(it) } &&
+                    video.durationSeconds in MIN_THEME_DURATION_S..MAX_THEME_DURATION_S
+            }
         val match = candidates.firstOrNull { (_, norm) -> THEME_KEYWORDS.any { norm.containsPhrase(it) } }
             ?: candidates.firstOrNull { (_, norm) -> CREDITS_KEYWORDS.any { norm.containsPhrase(it) } }
             ?: candidates.firstOrNull { (_, norm) -> OFFICIAL_AUDIO_KEYWORDS.any { norm.containsPhrase(it) } }
@@ -58,39 +62,81 @@ internal class YoutubeAudioApi(private val client: HttpClient) {
         return audio
     }
 
-    private data class SearchResult(val videoId: String, val title: String, val durationSeconds: Int)
+    suspend fun clipStreamUrl(watchUrl: String, maxVideoHeight: Int = Int.MAX_VALUE): String? {
+        val videoId = videoId(watchUrl) ?: return null
+        val cacheKey = "$videoId|$maxVideoHeight"
+        cacheMutex.withLock { clipUrlCache[cacheKey] }?.let { (cachedUrl, mark) ->
+            if (mark.elapsedNow() < URL_CACHE_TTL) return cachedUrl
+        }
+        val streamingData = playerResponse(videoId)?.obj("streamingData")
+        val hls = streamingData?.str("hlsManifestUrl")?.takeIf(String::isNotBlank)
+        val progressive = (streamingData?.get("formats") as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .filter { format ->
+                format.str("mimeType")?.startsWith("video/mp4") == true &&
+                    !format.str("url").isNullOrBlank() &&
+                    (format.int("height") ?: 0) <= maxVideoHeight
+            }
+            .maxByOrNull { it.int("height") ?: 0 }
+            ?.str("url")
+        val url = (if (maxVideoHeight == Int.MAX_VALUE) hls ?: progressive else progressive ?: hls) ?: return null
+        cacheMutex.withLock { clipUrlCache[cacheKey] = url to TimeSource.Monotonic.markNow() }
+        return url
+    }
 
-    private fun collectVideos(
-        element: JsonElement,
-        out: MutableList<Pair<SearchResult, String>>,
-        requiredNorm: String
-    ) {
+    suspend fun searchShortClipKeys(title: String, maxVideoHeight: Int, maxResults: Int): List<String> {
+        val titleNorm = normalize(title)
+        if (titleNorm.isBlank()) return emptyList()
+        val checked = HashSet<String>()
+        val playable = ArrayList<String>()
+        for (suffix in SHORT_QUERY_SUFFIXES) {
+            val candidates = searchResponse("$title $suffix")
+                ?.let(::searchVideos)
+                .orEmpty()
+                .filter { it.durationSeconds in 1..MAX_SHORT_DURATION_S }
+                .filter { normalize(it.title).containsPhrase(titleNorm) }
+            for (video in candidates) {
+                if (!checked.add(video.videoId)) continue
+                if (clipStreamUrl(video.videoId, maxVideoHeight) != null) playable += video.videoId
+                if (playable.size >= maxResults) return playable
+            }
+        }
+        return playable
+    }
+
+    private data class SearchVideo(val videoId: String, val title: String, val durationSeconds: Int)
+
+    private suspend fun playerResponse(videoId: String): JsonObject? {
+        val visitorData = visitorData() ?: return null
+        return post(PLAYER_URL, playerBody(videoId, visitorData), PLAYER_USER_AGENT)
+    }
+
+    private suspend fun searchResponse(query: String): JsonObject? = post(SEARCH_URL, searchBody(query))
+
+    private fun searchVideos(response: JsonElement): List<SearchVideo> {
+        val out = mutableListOf<SearchVideo>()
+        collectVideos(response, out)
+        return out
+    }
+
+    private fun collectVideos(element: JsonElement, out: MutableList<SearchVideo>) {
         when (element) {
             is JsonObject -> {
-                element["videoRenderer"]?.let { renderer ->
-                    val video = (renderer as? JsonObject)?.toSearchResult()
-                    if (video != null) {
-                        val norm = normalize(video.title)
-                        val matches = (requiredNorm.isBlank() || norm.containsPhrase(requiredNorm)) &&
-                            EXCLUDE_KEYWORDS.none { norm.containsPhrase(it) } &&
-                            video.durationSeconds in MIN_THEME_DURATION_S..MAX_THEME_DURATION_S
-                        if (matches) out += video to norm
-                    }
-                }
-                element.values.forEach { collectVideos(it, out, requiredNorm) }
+                (element["videoRenderer"] as? JsonObject)?.toSearchVideo()?.let(out::add)
+                element.values.forEach { collectVideos(it, out) }
             }
-            is JsonArray -> element.forEach { collectVideos(it, out, requiredNorm) }
+            is JsonArray -> element.forEach { collectVideos(it, out) }
             else -> Unit
         }
     }
 
-    private fun JsonObject.toSearchResult(): SearchResult? {
+    private fun JsonObject.toSearchVideo(): SearchVideo? {
         val id = str("videoId") ?: return null
         val title = obj("title")?.get("runs")?.jsonArray
             ?.joinToString("") { (it as? JsonObject)?.str("text").orEmpty() }
             ?.takeIf(String::isNotBlank) ?: return null
         val duration = obj("lengthText")?.str("simpleText")?.let(::parseDuration) ?: return null
-        return SearchResult(id, title, duration)
+        return SearchVideo(id, title, duration)
     }
 
     private suspend fun post(url: String, body: String, userAgent: String? = null): JsonObject? = runCatching {
@@ -165,6 +211,9 @@ internal class YoutubeAudioApi(private val client: HttpClient) {
             "first look", "motion poster", "glimpse", "reaction", "explained",
             "announcement", "sneak peek", "behind the scene", "deleted scene"
         )
+
+        const val MAX_SHORT_DURATION_S = 60
+        val SHORT_QUERY_SUFFIXES = listOf("clip", "#shorts")
 
         val NON_ALNUM = Regex("[^a-z0-9]+")
         val ID_REGEX = Regex("[A-Za-z0-9_-]{11}")

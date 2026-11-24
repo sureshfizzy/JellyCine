@@ -26,6 +26,7 @@ import com.jellycine.ui.theme.JellyCineTheme
 import com.jellycine.ui.screens.dashboard.settings.*
 import com.jellycine.ui.screens.dashboard.DashboardDestination
 import com.jellycine.ui.screens.dashboard.DashboardShell
+import com.jellycine.ui.screens.dashboard.media.ClipsFeedScreen
 import com.jellycine.ui.screens.detail.DefaultDetailPlatform
 import com.jellycine.ui.screens.detail.DetailPlatform
 import com.jellycine.ui.screens.detail.DetailScreenContainer
@@ -188,6 +189,11 @@ private fun Dashboard(
                     awardsRepository = awardsRepository,
                     onItemClick = openDetail,
                     onNavigateToViewAll = openViewAll
+                )
+            } else if (route == DashboardDestination.Favorites.route && preferences != null) {
+                ClipsFeedScreen(
+                    mediaRepository = mediaRepository,
+                    preferences = preferences
                 )
             } else if (route == DashboardDestination.Search.route) {
                 SearchContainer(

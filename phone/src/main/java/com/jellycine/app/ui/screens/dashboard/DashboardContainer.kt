@@ -28,7 +28,7 @@ import com.jellycine.app.ui.screens.dashboard.home.Dashboard
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.app.ui.screens.dashboard.media.MyMedia
 import com.jellycine.app.ui.screens.dashboard.media.Discover
-import com.jellycine.app.ui.screens.dashboard.media.ClipsFeedScreen
+import com.jellycine.ui.screens.dashboard.media.ClipsFeedScreen
 import com.jellycine.app.ui.screens.dashboard.search.SearchContainer
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -233,7 +233,11 @@ fun DashboardContainer(
             DashboardDestination.Favorites.route -> {
                 ContentWrapper {
                     if (isOnline) {
-                        ClipsFeedScreen(modifier = Modifier.fillMaxSize())
+                        ClipsFeedScreen(
+                            mediaRepository = mediaRepository,
+                            preferences = preferences,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     } else {
                         MyMedia(
                             onLibraryClick = { contentType, parentId, title ->

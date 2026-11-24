@@ -1,108 +1,67 @@
-package com.jellycine.app.ui.screens.dashboard.media
+package com.jellycine.ui.screens.dashboard.media
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import android.content.Intent
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.background
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlin.math.abs
-import coil3.compose.AsyncImage
-import com.jellycine.app.ui.components.common.InlineTrailerPlayer
-import com.jellycine.app.ui.components.common.createInlineExoPlayer
-import com.jellycine.data.model.ClipFeedFilters
-import com.jellycine.data.model.ClipFeedItem
-import com.jellycine.preferences.Preferences
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.player.core.RemoteTrailerUrl
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.jellycine.preferences.Preferences
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.*
+import kotlin.math.abs
 
 private const val FEED_MAX_HEIGHT_PHONE = 720
-private const val PLAYER_POOL_SIZE = 3
+const val CLIP_PLAYER_POOL_SIZE = 3
 private val FLOATING_NAV_HEIGHT = 68.dp + 20.dp + 8.dp
 private const val FIRST_BATCH_TITLES = 8
 private const val MAX_TITLES_PER_BATCH = 30
+
+interface ClipsPlatform {
+    val languageTag: String
+
+    fun share(text: String)
+
+    /**
+     * Plays the resolved [streamUrl] (null while it is still being resolved) filling the available
+     * space. [slot] is stable per page (page % pool size) so platforms may reuse a small pool of
+     * players. Calls [onCompleted] when playback ends.
+     */
+    @Composable
+    fun ClipVideo(
+        streamUrl: String?,
+        slot: Int,
+        isActive: Boolean,
+        paused: Boolean,
+        muted: Boolean,
+        onCompleted: () -> Unit,
+        modifier: Modifier
+    )
+}
+
+@Composable
+expect fun rememberClipsPlatform(): ClipsPlatform
 
 private suspend fun MediaRepository.loadShorts(
     maxVideoHeight: Int,
@@ -114,7 +73,7 @@ private suspend fun MediaRepository.loadShorts(
         .take(titleLimit)
         .map { title ->
             async {
-                gate.withPermit { RemoteTrailerUrl.searchShortClipKeys(title.title, maxVideoHeight) }
+                gate.withPermit { searchShortClipKeys(title.title, maxVideoHeight) }
                     .map { key -> title.copy(youtubeKey = key) }
             }
         }
@@ -126,20 +85,22 @@ private suspend fun MediaRepository.loadShorts(
 
 @Composable
 fun ClipsFeedScreen(
+    mediaRepository: MediaRepository,
+    preferences: Preferences,
     modifier: Modifier = Modifier,
     topOverlay: @Composable () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isTablet = configuration.screenWidthDp >= 600
-    val preferences = remember { Preferences(context) }
+    val platform = rememberClipsPlatform()
+    val density = LocalDensity.current
+    val screenWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val isTablet = screenWidthDp >= 600.dp
     val maxQuality by preferences.clipsMaxQuality()
         .collectAsStateWithLifecycle(initialValue = preferences.getClipsMaxQuality())
     val contentType by preferences.clipsContentType()
         .collectAsStateWithLifecycle(initialValue = preferences.getClipsContentType())
     val trendingWindow by preferences.clipsTrendingWindow()
         .collectAsStateWithLifecycle(initialValue = preferences.getClipsTrendingWindow())
-    val language = configuration.locales[0].toLanguageTag().takeIf { it != "und" } ?: "en-US"
+    val language = platform.languageTag.takeIf { it != "und" && it.isNotBlank() } ?: "en-US"
     val excludedGenres by preferences.clipsExcludedGenres()
         .collectAsStateWithLifecycle(initialValue = preferences.getClipsExcludedGenres())
     val feedMaxHeight = when {
@@ -155,15 +116,7 @@ fun ClipsFeedScreen(
             excludedGenreIds = excludedGenres
         )
     }
-    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val scope = rememberCoroutineScope()
-    val players = remember { List(PLAYER_POOL_SIZE) { createInlineExoPlayer(context) } }
-
-    DisposableEffect(players) {
-        onDispose {
-            players.forEach { it.release() }
-        }
-    }
 
     var clips by remember { mutableStateOf<List<ClipFeedItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -178,7 +131,7 @@ fun ClipsFeedScreen(
         error = null
         isAppending = false
         isLoading = true
-        val first = withContext(Dispatchers.IO) {
+        val first = withContext(Dispatchers.Default) {
             mediaRepository.loadShorts(feedMaxHeight, filters, FIRST_BATCH_TITLES)
         }
         if (first.isEmpty()) {
@@ -189,7 +142,9 @@ fun ClipsFeedScreen(
         isLoading = false
         if (first.isNotEmpty()) {
             isAppending = true
-            val more = withContext(Dispatchers.IO) { mediaRepository.loadShorts(feedMaxHeight, filters) }
+            val more = withContext(Dispatchers.Default) {
+                mediaRepository.loadShorts(feedMaxHeight, filters)
+            }
             val existing = clips.mapTo(HashSet()) { it.youtubeKey }
             clips = clips + more.filter { it.youtubeKey !in existing }
             isAppending = false
@@ -202,12 +157,14 @@ fun ClipsFeedScreen(
         snapshotFlow { pagerState.currentPage }.collect { current ->
             for (offset in 1..2) {
                 clips.getOrNull(current + offset)?.let { ahead ->
-                    launch { RemoteTrailerUrl.prefetch(ahead.youtubeWatchUrl, feedMaxHeight) }
+                    launch { mediaRepository.getClipStreamUrl(ahead.youtubeWatchUrl, feedMaxHeight) }
                 }
             }
             if (current >= clips.size - 3 && !isAppending) {
                 isAppending = true
-                val more = withContext(Dispatchers.IO) { mediaRepository.loadShorts(feedMaxHeight, filters) }
+                val more = withContext(Dispatchers.Default) {
+                    mediaRepository.loadShorts(feedMaxHeight, filters)
+                }
                 if (more.isNotEmpty()) {
                     val existing = clips.mapTo(HashSet()) { it.youtubeKey }
                     clips = clips + more.filter { it.youtubeKey !in existing }
@@ -251,9 +208,12 @@ fun ClipsFeedScreen(
                     }
                     ClipPage(
                         clip = clip,
+                        mediaRepository = mediaRepository,
+                        platform = platform,
+                        slot = page % CLIP_PLAYER_POOL_SIZE,
                         isActive = pagerState.currentPage == page,
                         loadEnabled = abs(pagerState.currentPage - page) <= 1,
-                        player = players[page % players.size],
+                        maxVideoHeight = feedMaxHeight,
                         muted = muted,
                         onToggleMute = {
                             muted = !muted
@@ -370,19 +330,26 @@ private fun ClipsFeedLoader(modifier: Modifier = Modifier) {
 @Composable
 private fun ClipPage(
     clip: ClipFeedItem,
+    mediaRepository: MediaRepository,
+    platform: ClipsPlatform,
+    slot: Int,
     isActive: Boolean,
     loadEnabled: Boolean,
-    player: ExoPlayer,
+    maxVideoHeight: Int,
     muted: Boolean,
     onToggleMute: () -> Unit,
     onCompleted: () -> Unit
 ) {
-    val context = LocalContext.current
     var expanded by remember(clip.youtubeKey) { mutableStateOf(false) }
     var paused by remember(clip.youtubeKey) { mutableStateOf(false) }
+    var streamUrl by remember(clip.youtubeKey, maxVideoHeight) { mutableStateOf<String?>(null) }
+    LaunchedEffect(clip.youtubeKey, maxVideoHeight, loadEnabled) {
+        if (loadEnabled && streamUrl == null) {
+            streamUrl = mediaRepository.getClipStreamUrl(clip.youtubeWatchUrl, maxVideoHeight)
+        }
+    }
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottom = navInset + FLOATING_NAV_HEIGHT
-    val owns = { player.currentMediaItem?.mediaId == clip.youtubeWatchUrl }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AsyncImage(
@@ -392,18 +359,16 @@ private fun ClipPage(
             modifier = Modifier.fillMaxSize()
         )
 
-        InlineTrailerPlayer(
-            player = player,
-            trailerUrl = clip.youtubeWatchUrl,
-            isVisible = isActive,
-            loadEnabled = loadEnabled,
-            showBuiltInMute = false,
-            mutedOverride = muted,
-            modifier = Modifier.fillMaxSize(),
-            onPlaybackCompleted = onCompleted
+        platform.ClipVideo(
+            streamUrl = streamUrl,
+            slot = slot,
+            isActive = isActive,
+            paused = paused,
+            muted = muted,
+            onCompleted = onCompleted,
+            modifier = Modifier.fillMaxSize()
         )
 
-        // Tap anywhere to pause / resume
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -411,14 +376,10 @@ private fun ClipPage(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
-                    if (isActive && owns()) {
-                        paused = !paused
-                        player.playWhenReady = !paused
-                    }
+                    if (isActive) paused = !paused
                 }
         )
 
-        // Top + bottom scrims for legibility
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -454,7 +415,6 @@ private fun ClipPage(
             }
         }
 
-        // Right action rail
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -485,14 +445,7 @@ private fun ClipPage(
                     .background(Color.Black.copy(alpha = 0.4f))
                     .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                     .clickable {
-                        runCatching {
-                            val send = Intent(Intent.ACTION_SEND)
-                                .setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "${clip.title} ${clip.youtubeWatchUrl}")
-                            context.startActivity(
-                                Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
+                        platform.share("${clip.title} ${clip.youtubeWatchUrl}")
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -516,7 +469,6 @@ private fun ClipPage(
             )
         }
 
-        // Bottom info
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)

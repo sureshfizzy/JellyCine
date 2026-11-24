@@ -7,7 +7,7 @@ import com.jellycine.data.DataModuleConfig
 import com.jellycine.data.api.MediaServerApi
 import com.jellycine.data.api.ThemerrDbApi
 import com.jellycine.data.api.TmdbApi
-import com.jellycine.data.api.YoutubeAudioApi
+import com.jellycine.data.api.YoutubeApi
 import com.jellycine.data.datastore.HomeSnapshotStore
 import com.jellycine.data.model.*
 import com.jellycine.data.network.HttpStatusException
@@ -52,7 +52,7 @@ class MediaRepository(
 
     fun createExternalHttpClient(): HttpClient = platform.createExternalHttpClient()
     private val themerrDbApi by lazy { ThemerrDbApi(platform.createExternalHttpClient()) }
-    private val youtubeAudioApi by lazy { YoutubeAudioApi(platform.createExternalHttpClient()) }
+    private val youtubeApi by lazy { YoutubeApi(platform.createExternalHttpClient()) }
     private val themerrUrlCache = mutableMapOf<String, ThemerrCacheEntry>()
     private val themerrCacheMutex = Mutex()
     private val sessionMutex = Mutex()
@@ -567,12 +567,12 @@ class MediaRepository(
     ): String? = coroutineScope {
         val search = async {
             getThemeYoutubeSearchQuery(itemId, preloadedItem)
-                ?.let { runCatching { youtubeAudioApi.searchAudioUrl(it.query, it.title) }.getOrNull() }
+                ?.let { runCatching { youtubeApi.searchAudioUrl(it.query, it.title) }.getOrNull() }
         }
         val themerrUrl = getThemerrThemeYoutubeUrl(itemId, preloadedItem)
         if (!themerrUrl.isNullOrBlank()) {
             search.cancel()
-            runCatching { youtubeAudioApi.audioUrl(themerrUrl) }.getOrNull()
+            runCatching { youtubeApi.audioUrl(themerrUrl) }.getOrNull()
         } else {
             search.await()
         }
@@ -1232,6 +1232,12 @@ class MediaRepository(
         withContext(ioDispatcher) {
             runCatching { tmdbApi.fetchTrendingClips(filters) }.getOrDefault(emptyList())
         }
+
+    suspend fun searchShortClipKeys(title: String, maxVideoHeight: Int, maxResults: Int = 2): List<String> =
+        runCatching { youtubeApi.searchShortClipKeys(title, maxVideoHeight, maxResults) }.getOrDefault(emptyList())
+
+    suspend fun getClipStreamUrl(watchUrl: String, maxVideoHeight: Int = Int.MAX_VALUE): String? =
+        runCatching { youtubeApi.clipStreamUrl(watchUrl, maxVideoHeight) }.getOrNull()
 
     suspend fun getTmdbReviews(item: BaseItemDto): List<TmdbReview> = withContext(ioDispatcher) {
         if (!platform.isInternetAvailable()) return@withContext emptyList()
