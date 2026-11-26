@@ -1,72 +1,41 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import coil3.compose.AsyncImage
 import coil3.request.*
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import androidx.annotation.StringRes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.shared.R
 import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
-import com.jellycine.ui.components.common.FilterChip as MediaFilterChip
-import com.jellycine.ui.components.common.PosterCountBadge
-import com.jellycine.ui.components.common.WatchedIndicatorBadge
+import com.jellycine.ui.components.common.*
 import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.util.image.DisableEmbyPosterEnhancers
-import com.jellycine.util.image.WarmImageUrl
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
+import com.jellycine.util.image.*
+import com.jellycine.data.repository.*
 import com.jellycine.data.model.BaseItemDto
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -852,7 +821,7 @@ private fun SortBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 sortOptions.forEach { option ->
-                    MediaFilterChip(
+                    SortChip(
                         label = stringResource(sortOptionLabelRes(option.sortBy, option.sortOrder)),
                         isSelected = currentSortBy == option.sortBy && currentSortOrder == option.sortOrder,
                         onClick = { onSortSelected(option.sortBy, option.sortOrder) }
@@ -919,7 +888,7 @@ private fun SortBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     availableGenres.forEach { genre ->
-                        MediaFilterChip(
+                        SortChip(
                             label = genre,
                             isSelected = selectedGenres.contains(genre),
                             onClick = { onGenreToggle(genre) }

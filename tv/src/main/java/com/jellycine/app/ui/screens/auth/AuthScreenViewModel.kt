@@ -2,28 +2,36 @@ package com.jellycine.app.ui.screens.auth
 
 import android.app.Application
 import androidx.annotation.StringRes
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import com.jellycine.shared.R
 import com.jellycine.app.ui.screens.dashboard.home.CachedData
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import com.jellycine.data.network.*
+import com.jellycine.data.repository.*
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 
 class AuthScreenViewModel(application: Application) : AndroidViewModel(application) {
     
     private val authRepository = AuthRepositoryProvider.getInstance(application)
     private val mediaRepository = MediaRepositoryProvider.getInstance(application)
     private var quickConnectPollingJob: Job? = null
+    private var discoveryJob: Job? = null
     
     private val _uiState = MutableStateFlow(AuthScreenUiState())
     val uiState: StateFlow<AuthScreenUiState> = _uiState.asStateFlow()
 
+    private val _discoveredServers = MutableStateFlow<List<DiscoveredServer>>(emptyList())
+    val discoveredServers: StateFlow<List<DiscoveredServer>> = _discoveredServers.asStateFlow()
+
+    private val _isDiscovering = MutableStateFlow(false)
+    val isDiscovering: StateFlow<Boolean> = _isDiscovering.asStateFlow()
+
     // Authentication state flow
     val isAuthenticated: Flow<Boolean> = authRepository.isAuthenticated
+
+    init {
+        discoverServers()
+    }
     
     fun updateServerUrl(url: String) {
         _uiState.value = _uiState.value.copy(
@@ -208,6 +216,24 @@ class AuthScreenViewModel(application: Application) : AndroidViewModel(applicati
                 quickConnectCode = null,
                 loginErrorMessage = string(R.string.auth_error_quick_connect_timed_out)
             )
+        }
+    }
+
+    fun discoverServers() {
+        discoveryJob?.cancel()
+        discoveryJob = viewModelScope.launch {
+            _isDiscovering.value = true
+            _discoveredServers.value = emptyList()
+            try {
+                ServerDiscovery.discoverServers(getApplication<Application>()).collect { server ->
+                    _discoveredServers.value = _discoveredServers.value + server
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            } finally {
+                _isDiscovering.value = false
+            }
         }
     }
 
