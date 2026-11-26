@@ -1,127 +1,53 @@
 package com.jellycine.app.ui.screens.dashboard.home
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.rounded.ExitToApp
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.preferences.Preferences
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.rememberImageUrl
+import com.jellycine.util.image.*
 import com.jellycine.ui.components.common.*
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.HomeLibrarySectionData
-import com.jellycine.data.model.PersistedHomeSnapshot
-import com.jellycine.data.model.UserItemDataDto
-import com.jellycine.data.network.NetworkModule
-import com.jellycine.data.network.NetworkStatus
-import com.jellycine.data.network.isAuthenticationStatusFailure
-import com.jellycine.data.network.sameServerUrl
-import com.jellycine.data.network.trimTrailingSlash
+import com.jellycine.data.model.*
+import com.jellycine.data.network.*
 import com.jellycine.data.preferences.NetworkPreferences
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.app.ui.screens.auth.ServerSwitchDialogsHost
-import com.jellycine.app.ui.screens.auth.ServerSwitchViewModel
-import com.jellycine.app.ui.screens.auth.ProfileImageLoader
-import com.jellycine.app.ui.screens.auth.rememberServerSwitchDialogsState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import com.jellycine.data.repository.*
+import com.jellycine.app.ui.screens.auth.*
+import kotlinx.coroutines.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.foundation.border
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import com.jellycine.shared.R
-import com.jellycine.app.ui.screens.dashboard.PosterSkeleton
-import com.jellycine.app.ui.screens.dashboard.GenreSectionSkeleton
+import com.jellycine.app.ui.screens.dashboard.*
 import com.jellycine.detail.CodecUtils
-import androidx.compose.foundation.gestures.ScrollableDefaults
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.Immutable
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.ui.draw.drawWithCache
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.foundation.gestures.FlingBehavior
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.*
+import kotlinx.coroutines.sync.*
+import androidx.compose.ui.focus.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.map
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
+import kotlinx.coroutines.flow.*
+import coil3.compose.*
 import coil3.imageLoader
 import coil3.request.*
 import coil3.size.Precision
-import com.jellycine.util.image.imageTagFor
-import com.jellycine.util.image.WarmImageUrl
 import com.jellycine.playback.UserDataRefreshSignals
 import java.util.concurrent.ConcurrentHashMap
-import com.jellycine.data.repository.SavedServer
 
 @Stable
 @Immutable
@@ -1353,19 +1279,21 @@ fun Dashboard(
     }
 
     val lazyColumnState = dashboardScrollState ?: rememberLazyListState()
-    val dashboardBringIntoViewSpec = remember {
+    val density = LocalDensity.current
+    val dashboardBringIntoViewSpec = remember(density) {
+        val leadingSpace = with(density) { 56.dp.toPx() }
+        val trailingSpace = with(density) { 88.dp.toPx() }
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(
                 offset: Float,
                 size: Float,
                 containerSize: Float
             ): Float {
-                val leadingEdge = offset
-                val trailingEdge = offset + size
-                val topPadding = 80f
+                val leadingDistance = offset - leadingSpace
+                val trailingDistance = offset + size - (containerSize - trailingSpace)
                 return when {
-                    leadingEdge < topPadding -> leadingEdge - topPadding
-                    trailingEdge > containerSize -> trailingEdge - containerSize + topPadding
+                    leadingDistance < 0f -> leadingDistance
+                    trailingDistance > 0f -> minOf(trailingDistance, leadingDistance)
                     else -> 0f
                 }
             }
@@ -2340,12 +2268,13 @@ private fun HomeMyMediaSection(
                 }
             }
             libraries.isNotEmpty() -> {
+                val rowEntryFocusRequester = remember { FocusRequester() }
                 LazyRow(
                     state = lazyRowState,
                     horizontalArrangement = Arrangement.spacedBy(ScrollOptimization.listItemSpacing),
                     contentPadding = ScrollOptimization.optimizedContentPadding,
                     flingBehavior = flingBehavior,
-                    modifier = ScrollOptimization.getScrollContainerModifier().focusGroup()
+                    modifier = ScrollOptimization.getScrollContainerModifier().focusRestorer(rowEntryFocusRequester).focusGroup()
                 ) {
                     itemsIndexed(
                         items = libraries,
@@ -2362,6 +2291,7 @@ private fun HomeMyMediaSection(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (libraries.firstOrNull()?.id == library.id) initialFocusRequester else null,
                                 returnFocusRequester = if (libraries.firstOrNull()?.id == library.id) returnFocusRequester else null,
+                                rowEntryFocusRequester = if (libraries.firstOrNull()?.id == library.id) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
                             ),
                             mediaRepository = mediaRepository,
@@ -2437,12 +2367,13 @@ private fun ContinueWatchingSection(
                     }
                 }
 
+                val rowEntryFocusRequester = remember { FocusRequester() }
                 LazyRow(
                     state = lazyRowState,
                     horizontalArrangement = Arrangement.spacedBy(ScrollOptimization.listItemSpacing),
                     contentPadding = ScrollOptimization.optimizedContentPadding,
                     flingBehavior = flingBehavior,
-                    modifier = ScrollOptimization.getScrollContainerModifier().focusGroup()
+                    modifier = ScrollOptimization.getScrollContainerModifier().focusRestorer(rowEntryFocusRequester).focusGroup()
                 ) {
                     items(
                         count = renderedCount.coerceAtMost(items.size),
@@ -2461,6 +2392,7 @@ private fun ContinueWatchingSection(
                                         cardFocusRequester = cardFocusRequester,
                                         initialFocusRequester = if (index == 0) initialFocusRequester else null,
                                         returnFocusRequester = if (index == 0) returnFocusRequester else null,
+                                        rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                                         onReturnTargetChanged = onReturnTargetChanged
                                     ),
                                     mediaRepository = mediaRepository,
@@ -2703,11 +2635,13 @@ private fun entryCardModifier(
     cardFocusRequester: FocusRequester,
     initialFocusRequester: FocusRequester?,
     returnFocusRequester: FocusRequester?,
+    rowEntryFocusRequester: FocusRequester?,
     onReturnTargetChanged: ((FocusRequester) -> Unit)? = null
 ): Modifier {
     val dpadFocusRequester = initialFocusRequester ?: cardFocusRequester
     return Modifier
         .focusRequester(dpadFocusRequester)
+        .then(rowEntryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
         .onFocusChanged { state ->
             if (state.isFocused) {
                 onReturnTargetChanged?.invoke(dpadFocusRequester)
@@ -2749,6 +2683,8 @@ private fun BurstLibrarySection(
         }
     }
 
+    val rowEntryFocusRequester = remember { FocusRequester() }
+
     Column {
         Row(
             modifier = Modifier
@@ -2765,24 +2701,6 @@ private fun BurstLibrarySection(
                 modifier = Modifier.weight(1f)
             )
 
-            IconButton(
-                onClick = {
-                    val contentType = when (section.collectionType) {
-                        "movies" -> "MOVIES"
-                        "tvshows" -> "SERIES"
-                        else -> "ALL"
-                    }
-                    onNavigateToViewAll(contentType, section.libraryId, sectionTitle)
-                },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.dashboard_view_all),
-                    tint = Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
         }
 
         if (section.items.isEmpty()) {
@@ -2806,7 +2724,9 @@ private fun BurstLibrarySection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(horizontal = 16.dp),
             flingBehavior = libraryFlingBehavior,
-            modifier = Modifier.fillMaxWidth().focusGroup()
+            modifier = Modifier.fillMaxWidth()
+                .focusRestorer(rowEntryFocusRequester)
+                .focusGroup()
         ) {
             itemsIndexed(
                 items = section.items,
@@ -2822,6 +2742,7 @@ private fun BurstLibrarySection(
                         cardFocusRequester = cardFocusRequester,
                         initialFocusRequester = if (index == 0) initialFocusRequester else null,
                         returnFocusRequester = if (index == 0) returnFocusRequester else null,
+                        rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                         onReturnTargetChanged = onReturnTargetChanged
                     ),
                     mediaRepository = mediaRepository,
@@ -2829,6 +2750,54 @@ private fun BurstLibrarySection(
                     onClick = stableOnClick
                 )
             }
+            item(key = "view_all", contentType = "view_all_card") {
+                ViewAllCard(
+                    onClick = {
+                        val contentType = when (section.collectionType) {
+                            "movies" -> "MOVIES"
+                            "tvshows" -> "SERIES"
+                            else -> "ALL"
+                        }
+                        onNavigateToViewAll(contentType, section.libraryId, sectionTitle)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewAllCard(onClick: () -> Unit) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .width(112.dp)
+            .height(166.dp)
+            .onFocusChanged { state -> isFocused = state.isFocused },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isFocused) Color.White else Color.White.copy(alpha = 0.1f),
+            contentColor = if (isFocused) Color.Black else Color.White
+        )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.dashboard_view_all),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -2859,13 +2828,8 @@ internal fun LibraryItemCard(
     }
 
     var isFocused by remember(item.id) { mutableStateOf(false) }
-    var navigatingVertically by remember { mutableStateOf(false) }
-    var navJob by remember { mutableStateOf<Job?>(null) }
-    val focusManager = LocalFocusManager.current
-    val coroutineScope = rememberCoroutineScope()
 
     val expanded = isFocused && !landscapeLayout
-    val showBackdrop = expanded && !navigatingVertically
 
     // Dimensions
     val baseWidth = if (landscapeLayout) 200.dp else 112.dp
@@ -2883,8 +2847,6 @@ internal fun LibraryItemCard(
         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
         label = "card_height"
     )
-    val displayWidth = if (navigatingVertically) baseWidth else cardWidth
-    val displayHeight = if (navigatingVertically) baseHeight else cardHeight
 
     // Preload logo for expanded state
     val preloadLogoUrl = if (!landscapeLayout) {
@@ -2908,32 +2870,12 @@ internal fun LibraryItemCard(
     val metadataFontSize = if (landscapeLayout) 14.sp else 12.sp
     val metadataLineHeight = if (landscapeLayout) 16.sp else 13.sp
 
-    Column(modifier = modifier.width(displayWidth)) {
+    Column(modifier = modifier.width(cardWidth)) {
         Card(
             modifier = cardModifier
-                .width(displayWidth)
-                .height(displayHeight)
-                .onFocusChanged { state ->
-                    isFocused = state.isFocused
-                    if (!state.isFocused) navigatingVertically = false
-                }
-                .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown &&
-                        isFocused && !landscapeLayout &&
-                        (event.key == Key.DirectionDown || event.key == Key.DirectionUp)
-                    ) {
-                        val direction = if (event.key == Key.DirectionDown)
-                            FocusDirection.Down else FocusDirection.Up
-                        navJob?.cancel()
-                        navigatingVertically = true
-                        navJob = coroutineScope.launch {
-                            delay(50)
-                            focusManager.moveFocus(direction)
-                            navigatingVertically = false
-                        }
-                        true
-                    } else false
-                },
+                .width(cardWidth)
+                .height(cardHeight)
+                .onFocusChanged { state -> isFocused = state.isFocused },
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -2965,8 +2907,8 @@ internal fun LibraryItemCard(
 
                 // Expanded overlay: backdrop + gradient + logo
                 val backdropAlpha by animateFloatAsState(
-                    targetValue = if (showBackdrop) 1f else 0f,
-                    animationSpec = tween(if (showBackdrop) 280 else 150, easing = LinearOutSlowInEasing),
+                    targetValue = if (expanded) 1f else 0f,
+                    animationSpec = tween(if (expanded) 280 else 150, easing = LinearOutSlowInEasing),
                     label = "backdrop_alpha"
                 )
                 if (backdropAlpha > 0f) {
@@ -3019,7 +2961,7 @@ internal fun LibraryItemCard(
                 }
 
                 // Badges
-                if (!showBackdrop) {
+                if (!expanded) {
                     val episodeCount = when {
                         item.type == "Series" && item.userData?.unplayedItemCount != null -> item.userData?.unplayedItemCount
                         useWatchedSeriesBadge -> null
@@ -3483,6 +3425,8 @@ private fun ProgressiveMovieGenreSection(
         }
     }
 
+    val rowEntryFocusRequester = remember { FocusRequester() }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3502,19 +3446,6 @@ private fun ProgressiveMovieGenreSection(
                 color = Color.White
             )
 
-            IconButton(
-                onClick = {
-                    onNavigateToViewAll("MOVIES_GENRE", genre.id, genreTitle)
-                },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.dashboard_view_all),
-                    tint = Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
         }
 
         when {
@@ -3536,6 +3467,7 @@ private fun ProgressiveMovieGenreSection(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRestorer(rowEntryFocusRequester)
                         .focusGroup()
                 ) {
                     items(
@@ -3550,11 +3482,19 @@ private fun ProgressiveMovieGenreSection(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (index == 0) initialFocusRequester else null,
                                 returnFocusRequester = if (index == 0) returnFocusRequester else null,
+                                rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
                             ),
                             mediaRepository = mediaRepository,
                             disableImageEnhancers = disablePosterEnhancers,
                             onClick = { onItemClick(genreMovies[index]) }
+                        )
+                    }
+                    item(key = "view_all", contentType = "view_all_card") {
+                        ViewAllCard(
+                            onClick = {
+                                onNavigateToViewAll("MOVIES_GENRE", genre.id, genreTitle)
+                            }
                         )
                     }
                 }
@@ -3624,6 +3564,8 @@ private fun ProgressiveTVShowGenreSection(
         }
     }
 
+    val rowEntryFocusRequester = remember { FocusRequester() }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3643,19 +3585,6 @@ private fun ProgressiveTVShowGenreSection(
                 color = Color.White
             )
 
-            IconButton(
-                onClick = {
-                    onNavigateToViewAll("TVSHOWS_GENRE", genre.id, genreTitle)
-                },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.dashboard_view_all),
-                    tint = Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
         }
 
         when {
@@ -3674,7 +3603,9 @@ private fun ProgressiveTVShowGenreSection(
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.fillMaxWidth().focusGroup()
+                    modifier = Modifier.fillMaxWidth()
+                        .focusRestorer(rowEntryFocusRequester)
+                        .focusGroup()
                 ) {
                     itemsIndexed(
                         items = genreShows,
@@ -3688,11 +3619,19 @@ private fun ProgressiveTVShowGenreSection(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (genreShows.firstOrNull()?.id == show.id) initialFocusRequester else null,
                                 returnFocusRequester = if (genreShows.firstOrNull()?.id == show.id) returnFocusRequester else null,
+                                rowEntryFocusRequester = if (genreShows.firstOrNull()?.id == show.id) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
                             ),
                             mediaRepository = mediaRepository,
                             disableImageEnhancers = disablePosterEnhancers,
                             onClick = { onItemClick(show) }
+                        )
+                    }
+                    item(key = "view_all", contentType = "view_all_card") {
+                        ViewAllCard(
+                            onClick = {
+                                onNavigateToViewAll("TVSHOWS_GENRE", genre.id, genreTitle)
+                            }
                         )
                     }
                 }
