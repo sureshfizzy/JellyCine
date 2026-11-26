@@ -647,7 +647,6 @@
     <string name="detail_person_read_more">اقرأ المزيد</string>
     <string name="detail_person_read_less">اقرأ أقل</string>
     <string name="settings_screen_time">مدة استخدام الشاشة</string>
-    <string name="settings_screen_time_subtitle">عرض نشاط الساعة والإحصائيات</string>
     <string name="screen_time_back">إلى الخلف</string>
     <string name="screen_time_total">المجموع</string>
     <string name="screen_time_daily_average">المتوسط اليومي</string>

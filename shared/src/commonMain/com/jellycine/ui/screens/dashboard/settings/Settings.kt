@@ -45,7 +45,6 @@ fun Settings(
     onNavigateToCacheSettings: (() -> Unit)? = null,
     onNavigateToAbout: (() -> Unit)? = null,
     onNavigateToServerInfo: (() -> Unit)? = null,
-    onNavigateToScreenTime: (() -> Unit)? = null,
     onOpenLanguageSettings: (() -> Unit)? = null,
     onExportLogs: (() -> Unit)? = null,
     onUserClick: (serverName: String?, users: List<SavedServer>) -> Unit = { _, _ -> },
@@ -139,39 +138,22 @@ fun Settings(
                 )
             }
 
-            if (onNavigateToScreenTime != null || onNavigateToConnections != null) {
+            onNavigateToConnections?.let { openConnections ->
                 item {
                     SettingsSection {
-                        onNavigateToScreenTime?.let { openScreenTime ->
-                            SettingsItem(
-                                icon = Icons.Rounded.Timer,
-                                title = stringResource(Res.string.settings_screen_time),
-                                subtitle = stringResource(Res.string.settings_screen_time_subtitle),
-                                accentColor = Color(0xFF22D3EE),
-                                onClick = openScreenTime
-                            )
-                        }
-                        if (onNavigateToScreenTime != null && onNavigateToConnections != null) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
-                        }
-                        onNavigateToConnections?.let { openConnections ->
-                            SettingsItem(
-                                icon = Icons.Rounded.Link,
-                                title = stringResource(Res.string.settings_connections),
-                                subtitle = stringResource(
-                                    if (discordAvailable) {
-                                        Res.string.settings_connections_subtitle
-                                    } else {
-                                        Res.string.settings_seerr
-                                    }
-                                ),
-                                accentColor = Color(0xFF8B5CF6),
-                                onClick = openConnections
-                            )
-                        }
+                        SettingsItem(
+                            icon = Icons.Rounded.Link,
+                            title = stringResource(Res.string.settings_connections),
+                            subtitle = stringResource(
+                                if (discordAvailable) {
+                                    Res.string.settings_connections_subtitle
+                                } else {
+                                    Res.string.settings_seerr
+                                }
+                            ),
+                            accentColor = Color(0xFF8B5CF6),
+                            onClick = openConnections
+                        )
                     }
                 }
             }

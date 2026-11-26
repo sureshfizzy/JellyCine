@@ -241,7 +241,6 @@ fun DashboardContainer(
                         onNavigateToCacheSettings = onNavigateToCacheSettings,
                         onNavigateToAbout = onNavigateToAbout,
                         onNavigateToServerInfo = onNavigateToServerInfo,
-                        onNavigateToScreenTime = onNavigateToScreenTime,
                         onNavigateToRequestedItem = onNavigateToDetail,
                         onAddServer = onAddServer,
                         onAddUser = onAddUser

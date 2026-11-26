@@ -582,7 +582,6 @@
     <string name="detail_person_read_more">Đọc thêm</string>
     <string name="detail_person_read_less">Đọc ít hơn</string>
     <string name="settings_screen_time">Thời gian sử dụng màn hình</string>
-    <string name="settings_screen_time_subtitle">Xem hoạt động đồng hồ và số liệu thống kê</string>
     <string name="screen_time_back">Trở lại</string>
     <string name="screen_time_total">Tổng</string>
     <string name="screen_time_daily_average">Trung bình hàng ngày</string>

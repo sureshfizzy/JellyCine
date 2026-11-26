@@ -608,7 +608,6 @@
     <string name="detail_person_read_more">Leggi di più</string>
     <string name="detail_person_read_less">Leggi meno</string>
     <string name="settings_screen_time">Tempo sullo schermo</string>
-    <string name="settings_screen_time_subtitle">Visualizza l\'attività e le statistiche del tuo orologio</string>
     <string name="screen_time_back">Indietro</string>
     <string name="screen_time_total">Totale</string>
     <string name="screen_time_daily_average">Media giornaliera</string>

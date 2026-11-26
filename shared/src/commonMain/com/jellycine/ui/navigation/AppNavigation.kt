@@ -207,10 +207,8 @@ private fun Dashboard(
                     onNavigateToAbout = { settingsPage = SettingsPage.ABOUT },
                     onNavigateToPlayerSettings = playerPreferences?.let { { settingsPage = SettingsPage.PLAYER } },
                     onNavigateToInterfaceSettings = { settingsPage = SettingsPage.INTERFACE },
-                    onNavigateToClipsSettings = { settingsPage = SettingsPage.CLIPS },
                     onNavigateToCacheSettings = { settingsPage = SettingsPage.CACHE },
-                    onNavigateToConnections = { settingsPage = SettingsPage.CONNECTIONS },
-                    onNavigateToScreenTime = { settingsPage = SettingsPage.SCREEN_TIME }
+                    onNavigateToConnections = { settingsPage = SettingsPage.CONNECTIONS }
                 )
             } else {
                 Box(

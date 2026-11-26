@@ -582,7 +582,6 @@
     <string name="detail_person_read_more">อ่านเพิ่มเติม</string>
     <string name="detail_person_read_less">อ่านน้อยลง</string>
     <string name="settings_screen_time">เวลาหน้าจอ</string>
-    <string name="settings_screen_time_subtitle">ดูกิจกรรมและสถิติของนาฬิกาของคุณ</string>
     <string name="screen_time_back">ย้อนกลับ</string>
     <string name="screen_time_total">ทั้งหมด</string>
     <string name="screen_time_daily_average">ค่าเฉลี่ยรายวัน</string>

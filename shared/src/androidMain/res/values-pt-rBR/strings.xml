@@ -608,7 +608,6 @@
     <string name="detail_person_read_more">Leia mais</string>
     <string name="detail_person_read_less">Leia menos</string>
     <string name="settings_screen_time">Tempo de tela</string>
-    <string name="settings_screen_time_subtitle">Veja a atividade e as estatísticas do seu relógio</string>
     <string name="screen_time_back">Voltar</string>
     <string name="screen_time_total">Total</string>
     <string name="screen_time_daily_average">Média diária</string>

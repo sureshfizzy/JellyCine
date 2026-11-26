@@ -621,7 +621,6 @@
     <string name="detail_person_read_more">Čtěte více</string>
     <string name="detail_person_read_less">Číst méně</string>
     <string name="settings_screen_time">Čas obrazovky</string>
-    <string name="settings_screen_time_subtitle">Zobrazení sledovací aktivity a statistik</string>
     <string name="screen_time_back">Zpět</string>
     <string name="screen_time_total">Celkem</string>
     <string name="screen_time_daily_average">Denní průměr</string>

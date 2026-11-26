@@ -582,7 +582,6 @@
     <string name="detail_person_read_more">もっと読む</string>
     <string name="detail_person_read_less">もっと読む</string>
     <string name="settings_screen_time">スクリーンタイム</string>
-    <string name="settings_screen_time_subtitle">ウォッチのアクティビティと統計を表示する</string>
     <string name="screen_time_back">戻る</string>
     <string name="screen_time_total">合計</string>
     <string name="screen_time_daily_average">日次平均</string>
