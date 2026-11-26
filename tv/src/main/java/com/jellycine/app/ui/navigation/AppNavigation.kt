@@ -4,29 +4,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
+import androidx.navigation.compose.*
+import androidx.compose.animation.core.*
+import androidx.compose.animation.*
+import androidx.navigation.*
 import com.jellycine.app.ui.screens.dashboard.DashboardContainer
 import com.jellycine.app.ui.screens.auth.AuthScreen
-import com.jellycine.app.ui.screens.detail.DetailScreenContainer
-import com.jellycine.app.ui.screens.detail.PersonScreenContainer
-import com.jellycine.app.ui.screens.dashboard.settings.CacheSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.AboutScreen
-import com.jellycine.app.ui.screens.dashboard.settings.PlayerSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.SubtitleSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.InterfaceSettingsScreen
+import com.jellycine.app.ui.screens.detail.*
+import com.jellycine.app.ui.screens.dashboard.settings.*
 import com.jellycine.app.ui.screens.player.PlayerScreen
 import com.jellycine.auth.AuthStateManager
+import com.jellycine.data.model.ContentType
 import androidx.media3.common.util.UnstableApi
 
 // Pure Animation helpers - no sliding, only fade with content transforms
@@ -37,6 +25,8 @@ private fun textTransition(duration: Int = 400): EnterTransition {
 private fun textExitTransition(duration: Int = 300): ExitTransition {
     return fadeOut(animationSpec = tween(duration, easing = LinearOutSlowInEasing))
 }
+
+private const val DASHBOARD_ROUTE_KEY = "dashboard_route"
 
 @UnstableApi
 @Composable
@@ -193,8 +183,16 @@ fun AppNavigation() {
                         textExitTransition(300)
                     }
                 }
-            ) {
+            ) { dashboardEntry ->
+                val requestedRoute by dashboardEntry.savedStateHandle
+                    .getStateFlow<String?>(DASHBOARD_ROUTE_KEY, null)
+                    .collectAsState()
+
                 DashboardContainer(
+                    requestedRoute = requestedRoute,
+                    onRequestedRouteHandled = {
+                        dashboardEntry.savedStateHandle[DASHBOARD_ROUTE_KEY] = null
+                    },
                     onLogout = {
                         navController.navigate("auth") {
                             popUpTo("dashboard") { inclusive = true }
@@ -404,23 +402,23 @@ fun AppNavigation() {
                     java.net.URLDecoder.decode(it, "UTF-8")
                 } ?: "View All"
 
-                val contentType = when (contentTypeString.uppercase()) {
-                    "MOVIES" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.MOVIES
-                    "SERIES" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.SERIES
-                    "EPISODES" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.EPISODES
-                    "MOVIES_GENRE" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.MOVIES_GENRE
-                    "TVSHOWS_GENRE" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.TVSHOWS_GENRE
-                    else -> com.jellycine.app.ui.screens.dashboard.media.ContentType.ALL
-                }
+                val contentType = ContentType.entries
+                    .firstOrNull { it.name.equals(contentTypeString, ignoreCase = true) }
+                    ?: ContentType.ALL
 
                 com.jellycine.app.ui.screens.dashboard.media.ViewAllScreen(
                     contentType = contentType,
                     parentId = parentId,
                     genreId = genreId,
                     title = title,
+                    onDestinationSelected = { destination ->
+                        navController.getBackStackEntry("dashboard")
+                            .savedStateHandle[DASHBOARD_ROUTE_KEY] = destination.route
+                        navController.popBackStack("dashboard", inclusive = false)
+                    },
                     onItemClick = { item ->
                         item.id?.let { itemId ->
-                            val mergeVersions = parentId == com.jellycine.app.ui.screens.dashboard.media.WATCHED_VIEW_ALL_PARENT_ID
+                            val mergeVersions = parentId == com.jellycine.ui.screens.dashboard.media.WATCHED_VIEW_ALL_PARENT_ID
                             navController.navigate("detail/$itemId${if (mergeVersions) "?mergeVersions=true" else ""}")
                         }
                     }

@@ -1,35 +1,20 @@
 package com.jellycine.data.repository
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.*
 import com.jellycine.data.DataModuleConfig
-import com.jellycine.data.api.MediaServerApi
-import com.jellycine.data.api.ThemerrDbApi
-import com.jellycine.data.api.TmdbApi
-import com.jellycine.data.api.YoutubeApi
+import com.jellycine.data.api.*
 import com.jellycine.data.datastore.HomeSnapshotStore
 import com.jellycine.data.model.*
-import com.jellycine.data.network.HttpStatusException
-import com.jellycine.data.network.JellyCineJson
-import com.jellycine.data.network.ServerType
-import com.jellycine.data.network.trimTrailingSlash
+import com.jellycine.data.network.*
 import com.jellycine.data.preferences.NetworkTimeoutConfig
-import com.jellycine.data.security.AuthSessionIds
-import com.jellycine.data.security.LEGACY_ACCESS_TOKEN_KEY
-import com.jellycine.data.security.TokenStore
+import com.jellycine.data.security.*
 import com.jellycine.data.util.*
 import io.ktor.client.HttpClient
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.*
 
 data class EpisodeNavigationIds(
     val previousEpisodeId: String? = null,
@@ -743,7 +728,8 @@ class MediaRepository(
         anyProviderIdEquals: String? = null,
         studioIds: String? = null,
         fields: String? = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,ProductionYear,OfficialRating,Overview",
-        enableUserData: Boolean? = null
+        enableUserData: Boolean? = null,
+        nameLessThan: String? = null
     ): Result<QueryResult<BaseItemDto>> {
         return try {
             val api = getApi() ?: return Result.failure(Exception(platform.text(MediaMessage.DATA_ERROR_API_NOT_AVAILABLE)))
@@ -765,7 +751,8 @@ class MediaRepository(
                 anyProviderIdEquals = anyProviderIdEquals,
                 studioIds = studioIds,
                 fields = fields,
-                enableUserData = enableUserData
+                enableUserData = enableUserData,
+                nameLessThan = nameLessThan
             )
 
             if (response.isSuccessful && response.body() != null) {

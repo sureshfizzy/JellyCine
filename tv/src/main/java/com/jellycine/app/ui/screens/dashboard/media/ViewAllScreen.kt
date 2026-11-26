@@ -1,307 +1,329 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.*
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import coil3.compose.AsyncImage
-import coil3.request.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
-import androidx.annotation.StringRes
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.first
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jellycine.shared.R
+import coil3.compose.AsyncImage
+import com.jellycine.app.ui.screens.dashboard.*
 import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
-import com.jellycine.ui.components.common.*
-import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.util.image.*
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
-import com.jellycine.data.model.BaseItemDto
+import com.jellycine.playback.UserDataRefreshSignals
+import com.jellycine.shared.R
+import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.media.*
+import com.jellycine.util.image.*
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private val PosterShape = RoundedCornerShape(12.dp)
+private val GridTopPadding = 12.dp
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ViewAllScreen(
+internal fun ViewAllScreen(
     contentType: ContentType,
     parentId: String? = null,
     title: String = "",
     genreId: String? = null,
+    onDestinationSelected: (DashboardDestination) -> Unit = {},
     onItemClick: (BaseItemDto) -> Unit,
     viewModel: ViewAllViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val items by viewModel.items.collectAsStateWithLifecycle()
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
-    
-    var showSortSheet by remember { mutableStateOf(false) }
+
     val gridState = rememberLazyGridState()
     val resolvedTitle = title.takeIf { it.isNotBlank() } ?: stringResource(R.string.view_all_title)
     val isWatchedViewAll = parentId == WATCHED_VIEW_ALL_PARENT_ID
     val isWatchedEpisodeViewAll = isWatchedViewAll && contentType == ContentType.EPISODES
-    val filterSignature = remember(
-        uiState.sortBy,
-        uiState.sortOrder,
-        uiState.selectedGenres
-    ) {
-        listOf(
-            uiState.sortBy,
-            uiState.sortOrder,
-            uiState.selectedGenres.toList().sorted().joinToString("|")
-        ).joinToString("::")
-    }
-    var lastAppliedFilterSignature by rememberSaveable(contentType, parentId, genreId) {
-        mutableStateOf(filterSignature)
-    }
-    val genreIncludeItemTypes = remember(contentType, isWatchedViewAll) {
-        if (isWatchedViewAll) {
-            null
-        } else when (contentType) {
-            ContentType.MOVIES, ContentType.MOVIES_GENRE -> "Movie"
-            ContentType.SERIES, ContentType.TVSHOWS_GENRE -> "Series"
-            ContentType.ALL -> "Movie,Series"
-            ContentType.EPISODES -> null
-        }
-    }
-    var serverGenres by rememberSaveable(contentType, parentId, genreId) {
-        mutableStateOf(emptyList<String>())
-    }
-    LaunchedEffect(contentType, parentId, genreId, genreIncludeItemTypes) {
-        if (genreIncludeItemTypes == null) {
-            serverGenres = emptyList()
-        } else {
-            mediaRepository.getFilteredGenres(
-                parentId = parentId,
-                includeItemTypes = genreIncludeItemTypes
-            ).fold(
-                onSuccess = { genres ->
-                    serverGenres = genres.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
-                },
-                onFailure = {
-                    serverGenres = emptyList()
-                }
-            )
-        }
-    }
-    val availableGenres = remember(serverGenres, uiState.selectedGenres) {
-        serverGenres
-            .plus(uiState.selectedGenres)
-            .distinct()
-            .sorted()
-    }
-    val displayItems = remember(items, uiState.selectedGenres) {
-        val filteredItems = if (uiState.selectedGenres.size > 1) {
-            items.filter { item ->
-                val itemGenres = item.genres.orEmpty().toSet()
-                uiState.selectedGenres.all { genre -> itemGenres.contains(genre) }
-            }
-        } else {
-            items
-        }
-        filteredItems.distinctBy(::viewAllItemKey)
-    }
-    val headerTotalCount = uiState.totalItems
+    var openPanel by remember { mutableStateOf<ViewAllPanel?>(null) }
 
-    // Load initial data
+    val displayItems = remember(uiState.items) {
+        uiState.items.distinctBy(::viewAllItemKey)
+    }
+
+    val restoreFocusRequester = remember { FocusRequester() }
+    var focusedItemKey by rememberSaveable(contentType, parentId, genreId) {
+        mutableStateOf<String?>(null)
+    }
+    var handledResetToken by rememberSaveable(contentType, parentId, genreId) {
+        mutableIntStateOf(0)
+    }
+    var focusedItemIndex by rememberSaveable(contentType, parentId, genreId) {
+        mutableIntStateOf(0)
+    }
+    var pendingFocus by remember { mutableStateOf(true) }
+    var posterHadFocus by remember { mutableStateOf(false) }
+    val keyIndex = remember(displayItems, focusedItemKey) {
+        displayItems.indexOfFirst { viewAllItemKey(it) == focusedItemKey }
+    }
+    val focusedIndex = if (keyIndex >= 0) {
+        keyIndex
+    } else {
+        focusedItemIndex.coerceIn(0, displayItems.lastIndex.coerceAtLeast(0))
+    }
+    val focusedItem = displayItems.getOrNull(focusedIndex)
+    val leadingBlanks = uiState.leadingBlanks
+    SideEffect {
+        if (keyIndex >= 0) focusedItemIndex = keyIndex
+    }
+    val focusedPosterRemoved = remember(displayItems) {
+        posterHadFocus && focusedItemKey != null &&
+            displayItems.none { viewAllItemKey(it) == focusedItemKey }
+    }
+    LaunchedEffect(displayItems) {
+        if (focusedPosterRemoved) pendingFocus = true
+    }
+
     LaunchedEffect(contentType, parentId, genreId) {
         viewModel.ensureItemsLoaded(contentType, parentId, genreId)
     }
 
-    LaunchedEffect(userDataRefreshEvent, contentType, parentId, genreId) {
-        if (userDataRefreshEvent == null || !contentType.includesSeriesItems()) {
-            return@LaunchedEffect
-        }
-        viewModel.loadItems(contentType, parentId, refresh = true, genreId = genreId)
+    LaunchedEffect(userDataRefreshEvent) {
+        if (userDataRefreshEvent != null) viewModel.onUserDataChanged()
     }
 
-    LaunchedEffect(filterSignature) {
-        if (lastAppliedFilterSignature != filterSignature) {
-            gridState.scrollToItem(0)
-            lastAppliedFilterSignature = filterSignature
+    LaunchedEffect(uiState.resetToken) {
+        if (uiState.resetToken == 0 || uiState.resetToken == handledResetToken) return@LaunchedEffect
+        val jumpKey = uiState.jumpKey
+        val index = displayItems.indexOfFirst { viewAllItemKey(it) == jumpKey }.coerceAtLeast(0)
+        focusedItemKey = jumpKey
+        gridState.scrollToItem(if (index == 0) 0 else index + leadingBlanks)
+        if (jumpKey != null) pendingFocus = true
+        handledResetToken = uiState.resetToken
+    }
+
+    val currentItemCount by rememberUpdatedState(displayItems.size)
+    val currentResetToken by rememberUpdatedState(uiState.resetToken)
+    val currentLeadingBlanks by rememberUpdatedState(leadingBlanks)
+    LaunchedEffect(gridState) {
+        snapshotFlow {
+            val visible = gridState.layoutInfo.visibleItemsInfo
+            listOf(
+                visible.firstOrNull()?.index?.minus(currentLeadingBlanks),
+                visible.lastOrNull()?.index?.minus(currentLeadingBlanks),
+                currentItemCount,
+                currentResetToken
+            )
+        }.collect { (firstVisible, lastVisible, itemCount) ->
+            if (firstVisible == null || lastVisible == null || itemCount == null || itemCount == 0) return@collect
+            if (lastVisible >= itemCount - VIEW_ALL_COLUMNS * 2) viewModel.loadMoreItems()
+            if (firstVisible < VIEW_ALL_COLUMNS) viewModel.loadPreviousItems()
         }
     }
 
-    LaunchedEffect(
-        gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index,
-        items.size
-    ) {
-        val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        val loadMore = when {
-            items.isEmpty() -> true
-            else -> lastVisibleIndex >= displayItems.size - 5
-        }
+    var railHasFocus by remember { mutableStateOf(false) }
+    val railSlotWidth by animateDpAsState(
+        targetValue = if (railHasFocus) 130.dp else 48.dp,
+        label = "view_all_rail_slot_width"
+    )
 
-        if (loadMore && uiState.hasMorePages && !uiState.isLoading) {
-            viewModel.loadMoreItems(contentType, parentId, genreId)
-        }
-    }
-
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
+        Box(
+            modifier = Modifier
+                .width(railSlotWidth)
+                .fillMaxHeight()
         ) {
-            Surface(
+            TvSidebarRail(
+                destinations = remember { onlineDestinations() },
+                currentRoute = if (isWatchedViewAll) {
+                    DashboardDestination.Library.route
+                } else {
+                    DashboardDestination.Home.route
+                },
+                onMoveRight = { false },
+                onDestinationSelected = onDestinationSelected,
+                onRailFocusChanged = {
+                    railHasFocus = it
+                    if (it) posterHadFocus = false
+                },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding(),
-                color = Color.Black
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = resolvedTitle,
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (headerTotalCount > 0) {
-                            Text(
-                                text = stringResource(R.string.view_all_count, displayItems.size, headerTotalCount),
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                    }
-                }
-            }
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp, top = 112.dp)
+            )
+        }
 
-            Box(
-                modifier = Modifier.fillMaxSize()
-            ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val isGenreFiltered = uiState.selectedGenres.size > 1
+                val isCountKnown = !isGenreFiltered ||
+                    (uiState.windowStart == 0 && !uiState.hasMorePages)
+                val position = if (focusedItem != null && isCountKnown) {
+                    val offset = if (isGenreFiltered) 0 else uiState.windowStart
+                    val total = if (isGenreFiltered) displayItems.size else uiState.totalItems
+                    stringResource(
+                        R.string.view_all_position,
+                        resolvedTitle,
+                        "%,d".format(offset + focusedIndex + 1),
+                        "%,d".format(total)
+                    )
+                } else {
+                    resolvedTitle
+                }
+                SpotlightHero(
+                    item = focusedItem,
+                    position = position,
+                    mediaRepository = mediaRepository
+                )
+
+                if (!isWatchedViewAll) {
+                    ViewAllToolbar(
+                        uiState = uiState,
+                        onOpenSort = { openPanel = ViewAllPanel.SORT },
+                        onOpenGenres = { openPanel = ViewAllPanel.GENRES },
+                        onWatchFilterSelected = viewModel::setWatchFilter,
+                        onClearFilters = viewModel::clearFilters,
+                        modifier = Modifier.onFocusChanged { state ->
+                            if (state.hasFocus) posterHadFocus = false
+                        }
+                    )
+                }
+
+                val gridCells = if (isWatchedEpisodeViewAll) {
+                    GridCells.Adaptive(200.dp)
+                } else {
+                    GridCells.Fixed(VIEW_ALL_COLUMNS)
+                }
+                val gridPadding = PaddingValues(
+                    start = 32.dp,
+                    top = GridTopPadding,
+                    end = if (isWatchedViewAll) 32.dp else 48.dp,
+                    bottom = 96.dp
+                )
+
                 when {
-                    uiState.isLoading && items.isEmpty() -> {
+                    uiState.isLoading && displayItems.isEmpty() -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(3),
-                            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            columns = gridCells,
+                            contentPadding = gridPadding,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            userScrollEnabled = false,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(15) {
+                            items(VIEW_ALL_COLUMNS * 2) {
                                 SkeletonPosterCard()
                             }
                         }
                     }
-                    
-                    uiState.error != null && items.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(32.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.view_all_error_title),
-                                    color = Color.White,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = uiState.error ?: stringResource(R.string.view_all_error_message),
-                                    color = Color.White.copy(alpha = 0.7f),
-                                    fontSize = 14.sp,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(top = 8.dp)
-                                )
-                                Button(
-                                    onClick = { viewModel.loadItems(contentType, parentId, refresh = true, genreId = genreId) },
-                                    modifier = Modifier.padding(top = 24.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF0080FF)
-                                    ),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(
-                                        stringResource(R.string.try_again),
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
+
+                    uiState.error != null && displayItems.isEmpty() -> {
+                        ViewAllMessage(
+                            title = stringResource(R.string.view_all_error_title),
+                            message = uiState.error ?: stringResource(R.string.view_all_error_message),
+                            actionLabel = stringResource(R.string.try_again),
+                            onAction = {
+                                pendingFocus = true
+                                viewModel.reload()
                             }
-                        }
+                        )
                     }
-                    
+
                     displayItems.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.view_all_empty_title),
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = stringResource(R.string.view_all_empty_message),
-                                    color = Color.White.copy(alpha = 0.6f),
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
+                        val hasFilters = uiState.watchFilter != WatchFilter.ALL ||
+                            uiState.selectedGenres.isNotEmpty()
+                        ViewAllMessage(
+                            title = stringResource(R.string.view_all_empty_title),
+                            message = stringResource(R.string.view_all_empty_message),
+                            actionLabel = if (hasFilters) {
+                                stringResource(R.string.view_all_clear_filters)
+                            } else {
+                                null
+                            },
+                            onAction = {
+                                pendingFocus = true
+                                viewModel.clearFilters()
+                            },
+                            requestFocus = pendingFocus,
+                            onFocusRequested = { pendingFocus = false }
+                        )
+                    }
+
+                    else -> {
+                        val density = LocalDensity.current
+                        val rowSnapSpec = remember(density) {
+                            val topSpace = with(density) { GridTopPadding.toPx() }
+                            object : BringIntoViewSpec {
+                                override fun calculateScrollDistance(
+                                    offset: Float,
+                                    size: Float,
+                                    containerSize: Float
+                                ): Float = offset - topSpace
                             }
                         }
-                    }
-                    
-                    else -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
+
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides rowSnapSpec) {
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
+                                columns = gridCells,
                                 state = gridState,
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    top = 16.dp,
-                                    end = 16.dp,
-                                    bottom = 120.dp
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.fillMaxSize()
+                                contentPadding = gridPadding,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .focusGroup()
                             ) {
                                 items(
+                                    count = leadingBlanks,
+                                    key = { "blank_$it" }
+                                ) {}
+
+                                itemsIndexed(
                                     items = displayItems,
-                                    key = ::viewAllItemKey
-                                ) { item ->
+                                    key = { _, item -> viewAllItemKey(item) }
+                                ) { index, item ->
+                                    val itemKey = viewAllItemKey(item)
+                                    val isRestoreTarget = pendingFocus && index == focusedIndex
+                                    val focusModifier = Modifier
+                                        .then(
+                                            if (isRestoreTarget) {
+                                                Modifier.focusRequester(restoreFocusRequester)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .onFocusChanged { state ->
+                                            if (state.isFocused) {
+                                                focusedItemKey = itemKey
+                                                focusedItemIndex = index
+                                                posterHadFocus = true
+                                            }
+                                        }
+
                                     if (isWatchedEpisodeViewAll) {
                                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                             LibraryItemCard(
                                                 item = item,
+                                                cardModifier = focusModifier.focusBorder(PosterShape),
                                                 mediaRepository = mediaRepository,
                                                 disableImageEnhancers = true,
                                                 watchedFeedStyle = true,
@@ -312,13 +334,21 @@ fun ViewAllScreen(
                                         PosterCard(
                                             item = item,
                                             mediaRepository = mediaRepository,
+                                            modifier = focusModifier,
                                             watchedViewAll = isWatchedViewAll,
                                             onClick = { onItemClick(item) }
                                         )
                                     }
+
+                                    if (isRestoreTarget) {
+                                        LaunchedEffect(Unit) {
+                                            restoreFocusRequester.requestFocus()
+                                            pendingFocus = false
+                                        }
+                                    }
                                 }
 
-                                if (uiState.hasMorePages) {
+                                if (uiState.hasMorePages && uiState.isLoading) {
                                     item(span = { GridItemSpan(maxLineSpan) }) {
                                         Box(
                                             modifier = Modifier
@@ -326,47 +356,12 @@ fun ViewAllScreen(
                                                 .padding(24.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            if (uiState.isLoading) {
-                                                CircularProgressIndicator(
-                                                    color = Color(0xFF0080FF),
-                                                    modifier = Modifier.size(28.dp),
-                                                    strokeWidth = 3.dp
-                                                )
-                                            }
+                                            CircularProgressIndicator(
+                                                color = ViewAllAccent,
+                                                modifier = Modifier.size(28.dp),
+                                                strokeWidth = 3.dp
+                                            )
                                         }
-                                    }
-                                }
-                            }
-
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = uiState.isLoading && displayItems.isNotEmpty(),
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 8.dp),
-                                enter = fadeIn(),
-                                exit = fadeOut()
-                            ) {
-                                Surface(
-                                    color = Color(0xCC111111),
-                                    shape = RoundedCornerShape(999.dp),
-                                    tonalElevation = 2.dp
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = Color(0xFF0080FF),
-                                            modifier = Modifier.size(16.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.loading),
-                                            color = Color.White,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
                                     }
                                 }
                             }
@@ -374,163 +369,66 @@ fun ViewAllScreen(
                     }
                 }
             }
-        }
 
-        if (!isWatchedEpisodeViewAll) {
-            SortFAB(
-                onClick = { showSortSheet = true },
-                modifier = Modifier.align(Alignment.BottomEnd)
-            )
-        }
-
-        if (showSortSheet && !isWatchedEpisodeViewAll) {
-            SortBottomSheet(
-                currentSortBy = uiState.sortBy,
-                currentSortOrder = uiState.sortOrder,
-                availableGenres = availableGenres,
-                selectedGenres = uiState.selectedGenres,
-                onSortSelected = { sortBy, sortOrder ->
-                    viewModel.setSort(sortBy, sortOrder, contentType, parentId, genreId)
-                },
-                onGenreToggle = { genre ->
-                    viewModel.toggleGenreFilter(genre, contentType, parentId, genreId)
-                },
-                onClearFilters = { viewModel.clearFilters(contentType, parentId, genreId) },
-                onDismiss = { showSortSheet = false }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RecentlyAddedCard(
-    item: BaseItemDto,
-    mediaRepository: MediaRepository,
-    onClick: () -> Unit = {}
-) {
-    val context = LocalContext.current
-    val disablePosterEnhancers = DisableEmbyPosterEnhancers()
-    var imageUrl by remember(item.id) { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(item.id, disablePosterEnhancers) {
-        val itemId = item.id
-        if (itemId != null) {
-            try {
-                val actualItemId = if (item.type == "Episode" && !item.seriesId.isNullOrBlank()) {
-                    item.seriesId ?: itemId
-                } else {
-                    itemId
-                }
-
-                val url = mediaRepository.getImageUrl(
-                    itemId = actualItemId,
-                    width = 200,
-                    height = 300,
-                    quality = 90,
-                    enableImageEnhancers = !disablePosterEnhancers
-                ).first()
-                imageUrl = url
-            } catch (e: Exception) {
-            }
-        }
-    }
-
-    Card(
-        modifier = Modifier
-            .width(120.dp)
-            .height(180.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        onClick = onClick
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Color.Gray.copy(alpha = 0.3f),
-                        RoundedCornerShape(8.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = item.name?.take(2)?.uppercase() ?: stringResource(R.string.view_all_unknown_initial),
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.8f)
-                            )
-                        )
-                    )
-                    .padding(8.dp)
-            ) {
-                Text(
-                    text = item.name ?: stringResource(R.string.search_result_unknown_title),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+            if (!isWatchedViewAll) {
+                AlphabetRail(
+                    onLetterSelected = viewModel::jumpToLetter,
+                    onMoveLeft = {
+                        val hasPosters = displayItems.isNotEmpty()
+                        if (hasPosters) pendingFocus = true
+                        hasPosters
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .onFocusChanged { state ->
+                            if (state.hasFocus) posterHadFocus = false
+                        }
                 )
             }
         }
     }
+
+    openPanel?.let { panel ->
+        ViewAllDrawer(
+            panel = panel,
+            uiState = uiState,
+            onSortSelected = { sortBy, sortOrder ->
+                openPanel = null
+                viewModel.setSort(sortBy, sortOrder)
+            },
+            onGenreToggle = viewModel::toggleGenreFilter,
+            onClearFilters = viewModel::clearFilters,
+            onDismiss = { openPanel = null }
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PosterCard(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
+    modifier: Modifier = Modifier,
     watchedViewAll: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val disablePosterEnhancers = DisableEmbyPosterEnhancers()
-    var imageUrl by remember(item.id, watchedViewAll) { mutableStateOf<String?>(null) }
-    var isLoading by remember(item.id, watchedViewAll) { mutableStateOf(true) }
+    var isFocused by remember(item.id) { mutableStateOf(false) }
+    val focusScale by animateFloatAsState(
+        targetValue = if (isFocused) 1.12f else 1f,
+        label = "poster_focus_scale"
+    )
+    val dimAlpha by animateFloatAsState(
+        targetValue = if (isFocused) 0f else 0.4f,
+        label = "poster_dim"
+    )
 
-    LaunchedEffect(item.id, disablePosterEnhancers, watchedViewAll) {
-        val itemId = item.id
-        if (itemId != null) {
-            try {
-                val actualItemId = if (item.type == "Episode" && !item.seriesId.isNullOrBlank()) {
-                    item.seriesId ?: itemId
-                } else {
-                    itemId
-                }
-
-                val url = mediaRepository.getImageUrl(
-                    itemId = actualItemId,
-                    width = 300,
-                    height = 450,
-                    quality = 90,
-                    enableImageEnhancers = !disablePosterEnhancers && !watchedViewAll
-                ).first()
-                imageUrl = url
-                isLoading = false
-            } catch (e: Exception) {
-                imageUrl = null
-                isLoading = false
-            }
-        }
-    }
+    val imageUrl = rememberImageUrl(
+        itemId = item.seriesId?.takeIf { item.type == "Episode" && it.isNotBlank() } ?: item.id,
+        width = 300,
+        height = 450,
+        enableImageEnhancers = !disablePosterEnhancers && !watchedViewAll,
+        mediaRepository = mediaRepository
+    )
 
     val displayName = if (item.type == "Episode" && !item.seriesName.isNullOrBlank()) {
         item.seriesName!!
@@ -539,115 +437,84 @@ private fun PosterCard(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .zIndex(if (isFocused) 1f else 0f)
+            .onFocusChanged { state -> isFocused = state.isFocused }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         WarmImageUrl(imageUrl = imageUrl, allowRgb565 = true)
 
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2f / 3f),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.Transparent
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            onClick = onClick
+                .aspectRatio(2f / 3f)
+                .graphicsLayer {
+                    scaleX = focusScale
+                    scaleY = focusScale
+                }
+                .shadow(if (isFocused) 16.dp else 0.dp, PosterShape)
+                .clip(PosterShape)
+                .border(
+                    width = 1.dp,
+                    color = if (isFocused) Color.White.copy(alpha = 0.35f) else Color.Transparent,
+                    shape = PosterShape
+                )
         ) {
-            Box(
-                modifier = Modifier.fillMaxSize()
-            ) {
+            if (imageUrl == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFF1A1A2E),
+                                    Color(0xFF16213E)
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = displayName.take(2).uppercase(),
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
+                    model = imageUrl,
                     contentDescription = displayName,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    placeholder = null,
-                    error = null,
-                    fallback = null
+                    contentScale = ContentScale.Crop
                 )
-
-                if (imageUrl == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFF1A1A2E),
-                                        Color(0xFF16213E)
-                                    )
-                                ),
-                                shape = RoundedCornerShape(16.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                color = Color.White.copy(alpha = 0.6f),
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(
-                                text = displayName.take(2).uppercase(),
-                                color = Color.White.copy(alpha = 0.8f),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-
-                // Episode/item count badge
-                val itemCount = when {
-                    item.type == "Series" -> {
-                        when {
-                            item.userData?.unplayedItemCount != null -> item.userData?.unplayedItemCount
-                            item.episodeCount != null && item.episodeCount!! > 0 -> item.episodeCount
-                            item.recursiveItemCount != null && item.recursiveItemCount!! > 0 -> item.recursiveItemCount
-                            item.childCount != null && item.childCount!! > 0 -> item.childCount
-                            else -> null
-                        }
-                    }
-                    else -> null
-                }
-
-                val isFullyWatched = item.type == "Series" &&
-                    item.userData?.unplayedItemCount == 0
-
-                itemCount?.takeIf { it > 0 && !watchedViewAll }?.let { count ->
-                    PosterCountBadge(
-                        count = count,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 4.dp)
-                    )
-                }
-
-                if (!watchedViewAll && (isFullyWatched || (itemCount == null && item.userData?.played == true))) {
-                    WatchedIndicatorBadge(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                    )
-                }
-
             }
+
+            if (!watchedViewAll) {
+                PosterStatusBadges(item)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = dimAlpha))
+            )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text(
             text = displayName,
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             lineHeight = 16.sp,
@@ -656,275 +523,12 @@ private fun PosterCard(
                 .padding(horizontal = 4.dp)
         )
 
-        item.productionYear?.let { year ->
-            Text(
-                text = year.toString(),
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SkeletonPosterCard() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.05f),
-                            Color.White.copy(alpha = 0.02f)
-                        )
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
+        Text(
+            text = item.productionYear?.toString().orEmpty(),
+            color = Color.White.copy(alpha = 0.6f),
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            textAlign = TextAlign.Center
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .height(13.dp)
-                .background(
-                    color = Color.White.copy(alpha = 0.08f),
-                    shape = RoundedCornerShape(6.dp)
-                )
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.4f)
-                .height(11.dp)
-                .background(
-                    color = Color.White.copy(alpha = 0.05f),
-                    shape = RoundedCornerShape(5.dp)
-                )
-        )
-    }
-}
-
-@Composable
-private fun SortFAB(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(end = 20.dp, bottom = 20.dp)
-            .size(56.dp),
-        containerColor = Color(0xFF1A1A1A),
-        contentColor = Color.White,
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = 8.dp,
-            pressedElevation = 12.dp
-        )
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.Sort,
-            contentDescription = stringResource(R.string.view_all_sort),
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun SortBottomSheet(
-    currentSortBy: String,
-    currentSortOrder: String,
-    availableGenres: List<String>,
-    selectedGenres: Set<String>,
-    onSortSelected: (String, String) -> Unit,
-    onGenreToggle: (String) -> Unit,
-    onClearFilters: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF0F0F0F),
-        scrimColor = Color.Black.copy(alpha = 0.7f),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = Color.White.copy(alpha = 0.4f)
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 560.dp)
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 24.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    color = Color(0xFF0080FF).copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Sort,
-                            contentDescription = null,
-                            tint = Color(0xFF0080FF),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Text(
-                    text = stringResource(R.string.view_all_sort_and_filter),
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            val sortOptions = listOf(
-                SortOption("DateCreated", "Descending"),
-                SortOption("SortName", "Ascending"),
-                SortOption("SortName", "Descending"),
-                SortOption("ProductionYear", "Descending"),
-                SortOption("ProductionYear", "Ascending"),
-                SortOption("CommunityRating", "Descending"),
-                SortOption("CommunityRating", "Ascending")
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                sortOptions.forEach { option ->
-                    SortChip(
-                        label = stringResource(sortOptionLabelRes(option.sortBy, option.sortOrder)),
-                        isSelected = currentSortBy == option.sortBy && currentSortOrder == option.sortOrder,
-                        onClick = { onSortSelected(option.sortBy, option.sortOrder) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(36.dp),
-                        color = Color(0xFFFF9F43).copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.LocalOffer,
-                                contentDescription = null,
-                                tint = Color(0xFFFF9F43),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.view_all_genres),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                if (selectedGenres.isNotEmpty()) {
-                    TextButton(onClick = onClearFilters) {
-                        Text(
-                            text = stringResource(R.string.view_all_clear_filters),
-                            color = Color(0xFF3AA0FF)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            if (availableGenres.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.view_all_no_genres),
-                    color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 14.sp
-                )
-            } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    availableGenres.forEach { genre ->
-                        SortChip(
-                            label = genre,
-                            isSelected = selectedGenres.contains(genre),
-                            onClick = { onGenreToggle(genre) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private data class SortOption(
-    val sortBy: String,
-    val sortOrder: String
-)
-
-private fun viewAllItemKey(item: BaseItemDto): String {
-    return item.id ?: "${item.name}_${item.type}_${item.seriesId}_${item.indexNumber ?: 0}"
-}
-
-private fun ContentType.includesSeriesItems(): Boolean {
-    return this == ContentType.SERIES ||
-        this == ContentType.TVSHOWS_GENRE ||
-        this == ContentType.ALL
-}
-
-@StringRes
-private fun sortOptionLabelRes(sortBy: String, sortOrder: String): Int {
-    return when (sortBy to sortOrder) {
-        "DateCreated" to "Descending" -> R.string.view_all_sort_recently_added
-        "SortName" to "Ascending" -> R.string.view_all_sort_name_az
-        "SortName" to "Descending" -> R.string.view_all_sort_name_za
-        "ProductionYear" to "Descending" -> R.string.view_all_sort_year_newest
-        "ProductionYear" to "Ascending" -> R.string.view_all_sort_year_oldest
-        "CommunityRating" to "Descending" -> R.string.view_all_sort_rating_high
-        "CommunityRating" to "Ascending" -> R.string.view_all_sort_rating_low
-        else -> R.string.view_all_sort_recently_added
     }
 }

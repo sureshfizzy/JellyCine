@@ -1,48 +1,24 @@
 package com.jellycine.app.ui.screens.dashboard
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.*
 import com.jellycine.app.ui.screens.dashboard.favorites.Favorites
 import com.jellycine.app.ui.screens.dashboard.home.Dashboard
 import com.jellycine.app.ui.screens.dashboard.media.Discover
 import com.jellycine.app.ui.screens.dashboard.search.SearchContainer
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.network.NetworkModule
-import com.jellycine.data.network.NetworkStatus
+import com.jellycine.data.network.*
 
 private fun dashboardEnterTransition(): EnterTransition {
     return fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing))
@@ -65,13 +41,16 @@ fun DashboardContainer(
     onNavigateToCacheSettings: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
     onAddServer: () -> Unit = {},
-    onAddUser: (serverUrl: String, serverName: String?) -> Unit = { _, _ -> }
+    onAddUser: (serverUrl: String, serverName: String?) -> Unit = { _, _ -> },
+    requestedRoute: String? = null,
+    onRequestedRouteHandled: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val dashboardFocus = rememberTvDashboardFocusState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: DashboardDestination.Home.route
     var railHasFocus by remember { mutableStateOf(false) }
+    val returnFocusKey = rememberSaveable { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
@@ -102,6 +81,14 @@ fun DashboardContainer(
         }
     }
 
+    LaunchedEffect(requestedRoute, navBackStackEntry) {
+        if (requestedRoute != null && navBackStackEntry != null) {
+            returnFocusKey.value = null
+            destinations.firstOrNull { it.route == requestedRoute }?.let(navigateToDestination)
+            onRequestedRouteHandled()
+        }
+    }
+
     LaunchedEffect(isNetworkAvailable, currentRoute) {
         val allowedRoutes = destinations.map(DashboardDestination::route).toSet()
         if (!allowedRoutes.contains(currentRoute)) {
@@ -123,82 +110,86 @@ fun DashboardContainer(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = DashboardDestination.Home.route,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = railSlotWidth)
+            CompositionLocalProvider(
+                LocalTvReturnFocus provides returnFocusKey.takeIf { requestedRoute == null }
             ) {
-                composable(
-                    route = DashboardDestination.Home.route,
-                    enterTransition = { dashboardEnterTransition() },
-                    exitTransition = { dashboardExitTransition() }
+                NavHost(
+                    navController = navController,
+                    startDestination = DashboardDestination.Home.route,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = railSlotWidth)
                 ) {
-                    Dashboard(
-                        onLogout = onLogout,
-                        onNavigateToDetail = onNavigateToDetail,
-                        onNavigateToViewAll = onNavigateToViewAll,
-                        onNavigateToPlayer = onNavigateToPlayer,
-                        onAddServer = onAddServer,
-                        onAddUser = onAddUser,
-                        isTabActive = true,
-                        sidebarFocusRequester = dashboardFocus.sidebar,
-                        headerFocusRequester = dashboardFocus.homeHeader,
-                        headerEndFocusRequester = dashboardFocus.homeHeaderEnd,
-                        contentFocusRequester = dashboardFocus.homeContent,
-                        onHomeReturnTargetChanged = dashboardFocus::updateHomeReturnFocus
-                    )
-                }
+                    composable(
+                        route = DashboardDestination.Home.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        Dashboard(
+                            onLogout = onLogout,
+                            onNavigateToDetail = onNavigateToDetail,
+                            onNavigateToViewAll = onNavigateToViewAll,
+                            onNavigateToPlayer = onNavigateToPlayer,
+                            onAddServer = onAddServer,
+                            onAddUser = onAddUser,
+                            isTabActive = true,
+                            sidebarFocusRequester = dashboardFocus.sidebar,
+                            headerFocusRequester = dashboardFocus.homeHeader,
+                            headerEndFocusRequester = dashboardFocus.homeHeaderEnd,
+                            contentFocusRequester = dashboardFocus.homeContent,
+                            onHomeReturnTargetChanged = dashboardFocus::updateHomeReturnFocus
+                        )
+                    }
 
-                composable(
-                    route = DashboardDestination.Library.route,
-                    enterTransition = { dashboardEnterTransition() },
-                    exitTransition = { dashboardExitTransition() }
-                ) {
-                    Discover(
-                        onItemClick = onNavigateToDetail,
-                        onWatchedItemClick = onNavigateToMergedDetail,
-                        onNavigateToViewAll = { contentType, parentId, title ->
-                            onNavigateToViewAll(contentType.name, parentId, title)
-                        }
-                    )
-                }
+                    composable(
+                        route = DashboardDestination.Library.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        Discover(
+                            onItemClick = onNavigateToDetail,
+                            onWatchedItemClick = onNavigateToMergedDetail,
+                            onNavigateToViewAll = { contentType, parentId, title ->
+                                onNavigateToViewAll(contentType.name, parentId, title)
+                            }
+                        )
+                    }
 
-                composable(
-                    route = DashboardDestination.Search.route,
-                    enterTransition = { dashboardEnterTransition() },
-                    exitTransition = { dashboardExitTransition() }
-                ) {
-                    SearchContainer(
-                        onNavigateToDetail = onNavigateToMergedDetail,
-                        onCancel = { navigateToDestination(DashboardDestination.Home) }
-                    )
-                }
+                    composable(
+                        route = DashboardDestination.Search.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        SearchContainer(
+                            onNavigateToDetail = onNavigateToMergedDetail,
+                            onCancel = { navigateToDestination(DashboardDestination.Home) }
+                        )
+                    }
 
-                composable(
-                    route = DashboardDestination.Favorites.route,
-                    enterTransition = { dashboardEnterTransition() },
-                    exitTransition = { dashboardExitTransition() }
-                ) {
-                    Favorites(onItemClick = onNavigateToDetail)
-                }
+                    composable(
+                        route = DashboardDestination.Favorites.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        Favorites(onItemClick = onNavigateToDetail)
+                    }
 
-                composable(
-                    route = DashboardDestination.Settings.route,
-                    enterTransition = { dashboardEnterTransition() },
-                    exitTransition = { dashboardExitTransition() }
-                ) {
-                    Settings(
-                        onLogout = onLogout,
-                        onNavigateToPlayerSettings = onNavigateToPlayerSettings,
-                        onNavigateToInterfaceSettings = onNavigateToInterfaceSettings,
-                        onNavigateToDownloads = onNavigateToDownloads,
-                        onNavigateToCacheSettings = onNavigateToCacheSettings,
-                        onNavigateToAbout = onNavigateToAbout,
-                        onAddServer = onAddServer,
-                        onAddUser = onAddUser
-                    )
+                    composable(
+                        route = DashboardDestination.Settings.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        Settings(
+                            onLogout = onLogout,
+                            onNavigateToPlayerSettings = onNavigateToPlayerSettings,
+                            onNavigateToInterfaceSettings = onNavigateToInterfaceSettings,
+                            onNavigateToDownloads = onNavigateToDownloads,
+                            onNavigateToCacheSettings = onNavigateToCacheSettings,
+                            onNavigateToAbout = onNavigateToAbout,
+                            onAddServer = onAddServer,
+                            onAddUser = onAddUser
+                        )
+                    }
                 }
             }
 

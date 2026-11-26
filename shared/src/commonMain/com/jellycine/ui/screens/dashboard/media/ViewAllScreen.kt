@@ -12,7 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.animation.*
 import androidx.compose.animation.core.spring
-import coil3.compose.AsyncImage
+import coil3.compose.*
 import coil3.request.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.*
-import coil3.compose.LocalPlatformContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
@@ -641,38 +640,8 @@ internal fun PosterCard(
                     )
                 }
 
-                // Episode/item count badge
-                val itemCount = when {
-                    item.type == "Series" -> {
-                        when {
-                            item.userData?.unplayedItemCount != null -> item.userData?.unplayedItemCount
-                            item.episodeCount != null && item.episodeCount!! > 0 -> item.episodeCount
-                            item.recursiveItemCount != null && item.recursiveItemCount!! > 0 -> item.recursiveItemCount
-                            item.childCount != null && item.childCount!! > 0 -> item.childCount
-                            else -> null
-                        }
-                    }
-                    else -> null
-                }
-
-                val isFullyWatched = item.type == "Series" &&
-                    item.userData?.unplayedItemCount == 0
-
-                itemCount?.takeIf { it > 0 && !watchedViewAll }?.let { count ->
-                    PosterCountBadge(
-                        count = count,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 4.dp)
-                    )
-                }
-
-                if (!watchedViewAll && (isFullyWatched || (itemCount == null && item.userData?.played == true))) {
-                    WatchedIndicatorBadge(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                    )
+                if (!watchedViewAll) {
+                    PosterStatusBadges(item)
                 }
 
             }
@@ -707,7 +676,7 @@ internal fun PosterCard(
 }
 
 @Composable
-internal fun SkeletonPosterCard() {
+fun SkeletonPosterCard() {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally

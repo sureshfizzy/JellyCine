@@ -1,69 +1,37 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.shared.R
-import com.jellycine.app.ui.screens.dashboard.home.UserProfileAvatar
-import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
-import androidx.compose.foundation.layout.statusBarsPadding
-import com.jellycine.util.image.disableEmbyPosterEnhancers
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.RecommendationDto
-import com.jellycine.data.model.title
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.AwardsRepositoryProvider
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
+import androidx.compose.ui.unit.*
+import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
+import com.jellycine.app.ui.screens.dashboard.home.*
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 import com.jellycine.recommendations.loadWatchedFeed
+import com.jellycine.shared.R
 import com.jellycine.ui.components.common.ShimmerPosterRail
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import com.jellycine.ui.screens.dashboard.media.WATCHED_VIEW_ALL_PARENT_ID
+import com.jellycine.util.image.disableEmbyPosterEnhancers
+import kotlinx.coroutines.*
 
 private data class RecommendationSectionUi(
     val title: String,
     val items: List<BaseItemDto>
 )
-
-internal const val WATCHED_VIEW_ALL_PARENT_ID = "__watched__"
 
 private data class RecommendationFeedState(
     val sections: List<RecommendationSectionUi>,
@@ -460,9 +428,13 @@ private fun RecommendationRail(
                 modifier = Modifier.weight(1f, fill = false)
             )
             if (isWatchedFeed) {
+                val returnTarget = rememberTvReturnTarget("watched_view_all:${section.title}")
                 IconButton(
-                    onClick = onViewAllClick,
-                    modifier = Modifier.size(32.dp)
+                    onClick = {
+                        returnTarget.markSelected()
+                        onViewAllClick()
+                    },
+                    modifier = returnTarget.modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,

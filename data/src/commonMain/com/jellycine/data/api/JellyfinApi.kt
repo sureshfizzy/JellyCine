@@ -1,24 +1,6 @@
 package com.jellycine.data.api
 
-import com.jellycine.data.model.ActivityLogResult
-import com.jellycine.data.model.AuthenticationRequest
-import com.jellycine.data.model.AuthenticationResult
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.PlaybackInfoResponse
-import com.jellycine.data.model.PlaybackInfoRequest
-import com.jellycine.data.model.PlaybackProgressRequest
-import com.jellycine.data.model.PlaybackStartRequest
-import com.jellycine.data.model.PlaybackStoppedRequest
-import com.jellycine.data.model.RecommendationDto
-import com.jellycine.data.model.RemoteSubtitleInfo
-import com.jellycine.data.model.QuickConnectDto
-import com.jellycine.data.model.QuickConnectResult
-import com.jellycine.data.model.QueryResult
-import com.jellycine.data.model.AdminSessionInfo
-import com.jellycine.data.model.ServerInfo
-import com.jellycine.data.model.SystemInfoFull
-import com.jellycine.data.model.ThemeMediaResult
-import com.jellycine.data.model.UserDto
+import com.jellycine.data.model.*
 import com.jellycine.data.network.ApiResponse
 
 interface MediaServerApi {
@@ -57,7 +39,8 @@ interface MediaServerApi {
         anyProviderIdEquals: String? = null,
         studioIds: String? = null,
         fields: String? = null,
-        enableUserData: Boolean? = null
+        enableUserData: Boolean? = null,
+        nameLessThan: String? = null
     ): ApiResponse<QueryResult<BaseItemDto>>
 
     suspend fun getStudios(

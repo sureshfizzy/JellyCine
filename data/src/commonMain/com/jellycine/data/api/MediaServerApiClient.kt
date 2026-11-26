@@ -1,38 +1,13 @@
 package com.jellycine.data.api
 
 import com.jellycine.data.util.currentTimeMillis
-import com.jellycine.data.model.ActivityLogResult
-import com.jellycine.data.model.AuthenticationRequest
-import com.jellycine.data.model.AuthenticationResult
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.RemoteSubtitleInfo
-import com.jellycine.data.model.PlaybackInfoRequest
-import com.jellycine.data.model.PlaybackInfoResponse
-import com.jellycine.data.model.PlaybackProgressRequest
-import com.jellycine.data.model.PlaybackStartRequest
-import com.jellycine.data.model.PlaybackStoppedRequest
-import com.jellycine.data.model.QuickConnectDto
-import com.jellycine.data.model.QuickConnectResult
-import com.jellycine.data.model.QueryResult
-import com.jellycine.data.model.RecommendationDto
-import com.jellycine.data.model.AdminSessionInfo
-import com.jellycine.data.model.ServerInfo
-import com.jellycine.data.model.SystemInfoFull
-import com.jellycine.data.model.ThemeMediaResult
-import com.jellycine.data.model.UserDto
-import com.jellycine.data.network.ApiHeaders
-import com.jellycine.data.network.ApiResponse
+import com.jellycine.data.model.*
+import com.jellycine.data.network.*
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.request.parameter
-import io.ktor.client.request.request
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpMethod
-import io.ktor.http.URLBuilder
-import io.ktor.http.contentType
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
 
 internal class MediaServerApiClient(
     private val client: HttpClient,
@@ -91,7 +66,8 @@ internal class MediaServerApiClient(
         anyProviderIdEquals: String?,
         studioIds: String?,
         fields: String?,
-        enableUserData: Boolean?
+        enableUserData: Boolean?,
+        nameLessThan: String?
     ): ApiResponse<QueryResult<BaseItemDto>> = get(
         endpoint = "Users/$userId/Items",
         queryParameters = listOf(
@@ -109,7 +85,8 @@ internal class MediaServerApiClient(
             "AnyProviderIdEquals" to anyProviderIdEquals,
             "StudioIds" to studioIds,
             "fields" to fields,
-            "EnableUserData" to enableUserData
+            "EnableUserData" to enableUserData,
+            "NameLessThan" to nameLessThan
         )
     )
 

@@ -2231,12 +2231,13 @@ private fun HomeMyMediaSection(
     val flingBehavior = ScrollOptimization.rememberUltraSmoothFlingBehavior()
     val firstLibraryId = libraries.firstOrNull()?.id
 
+    var rowContent by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(firstLibraryId, libraries.size) {
-        val hasScrolled = lazyRowState.firstVisibleItemIndex > 0 ||
-            lazyRowState.firstVisibleItemScrollOffset > 0
-        if (hasScrolled) {
+        val content = "$firstLibraryId:${libraries.size}"
+        if (rowContent != null && rowContent != content) {
             lazyRowState.scrollToItem(0)
         }
+        rowContent = content
     }
 
     Column(
@@ -2284,20 +2285,23 @@ private fun HomeMyMediaSection(
                         contentType = { _, _ -> "my_media_card" }
                     ) { _, library ->
                         val cardFocusRequester = remember(library.id, library.name) { FocusRequester() }
-                        val stableOnClick = remember(library.id, library.name) { { onLibraryClick(library) } }
+                        val returnTarget = rememberTvReturnTarget("library:${library.id}")
                         LibraryItemCard(
                             item = library,
-                            cardModifier = entryCardModifier(
+                            cardModifier = returnTarget.modifier.then(entryCardModifier(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (libraries.firstOrNull()?.id == library.id) initialFocusRequester else null,
                                 returnFocusRequester = if (libraries.firstOrNull()?.id == library.id) returnFocusRequester else null,
                                 rowEntryFocusRequester = if (libraries.firstOrNull()?.id == library.id) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
-                            ),
+                            )),
                             mediaRepository = mediaRepository,
                             disableImageEnhancers = disablePosterEnhancers,
                             useLandscapeLayout = true,
-                            onClick = stableOnClick
+                            onClick = {
+                                returnTarget.markSelected()
+                                onLibraryClick(library)
+                            }
                         )
                     }
                 }
@@ -2675,12 +2679,13 @@ private fun BurstLibrarySection(
     val firstSectionItemId = section.items.firstOrNull()?.id
     val sectionTitle = section.libraryName.ifBlank { stringResource(R.string.my_media_library_fallback) }
 
+    var rowContent by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(firstSectionItemId, section.items.size) {
-        val hasScrolled = libraryRowState.firstVisibleItemIndex > 0 ||
-            libraryRowState.firstVisibleItemScrollOffset > 0
-        if (hasScrolled) {
+        val content = "$firstSectionItemId:${section.items.size}"
+        if (rowContent != null && rowContent != content) {
             libraryRowState.scrollToItem(0)
         }
+        rowContent = content
     }
 
     val rowEntryFocusRequester = remember { FocusRequester() }
@@ -2751,8 +2756,11 @@ private fun BurstLibrarySection(
                 )
             }
             item(key = "view_all", contentType = "view_all_card") {
+                val returnTarget = rememberTvReturnTarget("library_view_all:${section.libraryId}")
                 ViewAllCard(
+                    modifier = returnTarget.modifier,
                     onClick = {
+                        returnTarget.markSelected()
                         val contentType = when (section.collectionType) {
                             "movies" -> "MOVIES"
                             "tvshows" -> "SERIES"
@@ -2767,12 +2775,12 @@ private fun BurstLibrarySection(
 }
 
 @Composable
-private fun ViewAllCard(onClick: () -> Unit) {
+private fun ViewAllCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .width(112.dp)
             .height(166.dp)
             .onFocusChanged { state -> isFocused = state.isFocused },
@@ -3491,8 +3499,11 @@ private fun ProgressiveMovieGenreSection(
                         )
                     }
                     item(key = "view_all", contentType = "view_all_card") {
+                        val returnTarget = rememberTvReturnTarget("genre_view_all:$genreId")
                         ViewAllCard(
+                            modifier = returnTarget.modifier,
                             onClick = {
+                                returnTarget.markSelected()
                                 onNavigateToViewAll("MOVIES_GENRE", genre.id, genreTitle)
                             }
                         )
@@ -3628,8 +3639,11 @@ private fun ProgressiveTVShowGenreSection(
                         )
                     }
                     item(key = "view_all", contentType = "view_all_card") {
+                        val returnTarget = rememberTvReturnTarget("genre_view_all:$genreId")
                         ViewAllCard(
+                            modifier = returnTarget.modifier,
                             onClick = {
+                                returnTarget.markSelected()
                                 onNavigateToViewAll("TVSHOWS_GENRE", genre.id, genreTitle)
                             }
                         )

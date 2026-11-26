@@ -2,8 +2,7 @@ package com.jellycine.ui.screens.dashboard.media
 
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -46,12 +45,7 @@ class ViewAllViewModel(
 
     /** Items to show: genre-filtered (all selected genres must match) and de-duplicated. */
     val displayItems: StateFlow<List<BaseItemDto>> = combine(_items, uiState.map { it.selectedGenres }) { items, genres ->
-        val filtered = if (genres.size > 1) {
-            items.filter { item -> item.genres.orEmpty().toSet().containsAll(genres) }
-        } else {
-            items
-        }
-        filtered.distinctBy(::viewAllItemKey)
+        items.matchingAllGenres(genres).distinctBy(::viewAllItemKey)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val availableGenres: StateFlow<List<String>> = combine(_serverGenres, uiState.map { it.selectedGenres }) { genres, selected ->
@@ -68,17 +62,8 @@ class ViewAllViewModel(
     private val isWatchedRequest = parentId == WATCHED_VIEW_ALL_PARENT_ID
     private val isFavoritesRequest = parentId == FAVORITES_VIEW_ALL_PARENT_ID
 
-    private val genreIncludeItemTypes: String? = if (isWatchedRequest || isFavoritesRequest) {
-        null
-    } else when (contentType) {
-        ContentType.MOVIES, ContentType.MOVIES_GENRE -> "Movie"
-        ContentType.SERIES, ContentType.TVSHOWS_GENRE -> "Series"
-        ContentType.ALL -> "Movie,Series"
-        ContentType.EPISODES,
-        ContentType.SEERR_STUDIO,
-        ContentType.SEERR_NETWORK,
-        ContentType.AWARD -> null
-    }
+    private val genreIncludeItemTypes: String? =
+        if (isWatchedRequest || isFavoritesRequest) null else contentType.genreItemTypes()
 
     private var currentPage = 0
     private val pageSize = 50
@@ -120,12 +105,6 @@ class ViewAllViewModel(
 
             try {
                 withContext(Dispatchers.Default) {
-                    val selectedGenres = _uiState.value.selectedGenres
-                        .toList()
-                        .sorted()
-                        .joinToString("|")
-                        .ifBlank { null }
-                    val selectedGenreIds = genreId?.takeIf { it.isNotBlank() }
                     val result = when (contentType) {
                         ContentType.SEERR_STUDIO -> {
                             val scopeId = authRepository.getActiveSessionSnapshot().activeServerId.orEmpty()
@@ -159,106 +138,23 @@ class ViewAllViewModel(
                                 )
                             }
                         }
-                        ContentType.MOVIES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Movie")
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else if (isFavoritesRequest) {
-                            mediaRepository.getFavoriteItems(includeItemTypes = "Movie")
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Movie,BoxSet",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.SERIES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Episode")
-                                .mapCatching { mediaRepository.loadSeriesForWatchedEpisodes(it).getOrThrow() }
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else if (isFavoritesRequest) {
-                            mediaRepository.getFavoriteItems(includeItemTypes = "Series")
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.EPISODES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Episode")
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else if (isFavoritesRequest) {
-                            mediaRepository.getFavoriteItems(includeItemTypes = "Episode")
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Episode",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "SeriesName,SeriesId,SeasonName,SeasonId,Overview,UserData"
-                        )
-                        ContentType.MOVIES_GENRE -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            genreIds = selectedGenreIds,
-                            includeItemTypes = "Movie",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.TVSHOWS_GENRE -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            genreIds = selectedGenreIds,
-                            includeItemTypes = "Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.ALL -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Movie,Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
                         ContentType.AWARD -> loadAwardItems(parentId)
+                        else -> mediaRepository.getViewAllItems(
+                            contentType = contentType,
+                            parentId = parentId,
+                            genreId = genreId,
+                            genres = _uiState.value.selectedGenres,
+                            sortBy = _uiState.value.sortBy,
+                            sortOrder = _uiState.value.sortOrder,
+                            startIndex = currentPage * pageSize,
+                            limit = pageSize
+                        )
                     }
 
                     result.fold(
                         onSuccess = { queryResult ->
-                            val newItems = (queryResult.items ?: emptyList()).let { fetchedItems ->
-                                val selectedGenresSet = _uiState.value.selectedGenres
-                                if (selectedGenresSet.size > 1) {
-                                    fetchedItems.filter { item ->
-                                        val itemGenres = item.genres.orEmpty().toSet()
-                                        selectedGenresSet.all { genre -> itemGenres.contains(genre) }
-                                    }
-                                } else {
-                                    fetchedItems
-                                }
-                            }
+                            val newItems = queryResult.items.orEmpty()
+                                .matchingAllGenres(_uiState.value.selectedGenres)
                             totalItems = queryResult.totalRecordCount ?: 0
                             hasMorePages = !isWatchedRequest &&
                                 contentType != ContentType.AWARD &&
@@ -391,10 +287,4 @@ val ViewAllSortOptions = listOf(
 
 fun viewAllItemKey(item: BaseItemDto): String {
     return item.id ?: "${item.name}_${item.type}_${item.seriesId}_${item.indexNumber ?: 0}"
-}
-
-private fun ContentType.includesSeriesItems(): Boolean {
-    return this == ContentType.SERIES ||
-        this == ContentType.TVSHOWS_GENRE ||
-        this == ContentType.ALL
 }

@@ -1,251 +1,298 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
 import android.content.Context
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.QueryResult
+import androidx.lifecycle.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.*
+import com.jellycine.data.repository.*
+import com.jellycine.data.model.*
+import com.jellycine.ui.screens.dashboard.media.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+
+internal const val VIEW_ALL_COLUMNS = 7
+private const val PAGE_SIZE = VIEW_ALL_COLUMNS * 8
 
 @HiltViewModel
 class ViewAllViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
-    private lateinit var mediaRepository: MediaRepository
+    private val mediaRepository: MediaRepository by lazy { MediaRepositoryProvider.getInstance(context) }
 
     private val _uiState = MutableStateFlow(ViewAllUiState())
     val uiState: StateFlow<ViewAllUiState> = _uiState.asStateFlow()
 
-    private val _items = MutableStateFlow<List<BaseItemDto>>(emptyList())
-    val items: StateFlow<List<BaseItemDto>> = _items.asStateFlow()
-
-    private var currentPage = 0
-    private val pageSize = 50
-    private var totalItems = 0
-    private var hasMorePages = true
-    private var currentRequestKey: String? = null
+    private var request: ViewAllRequest? = null
+    private var loadJob: Job? = null
+    private var nextIndex = 0
 
     fun ensureItemsLoaded(
         contentType: ContentType,
         parentId: String? = null,
         genreId: String? = null
     ) {
-        val requestKey = "$contentType|${parentId.orEmpty()}|${genreId.orEmpty()}"
-
-        if (currentRequestKey == requestKey && _items.value.isNotEmpty()) return
-        loadItems(contentType, parentId, refresh = true, genreId = genreId)
+        val newRequest = ViewAllRequest(contentType, parentId, genreId)
+        if (request == newRequest && _uiState.value.items.isNotEmpty()) return
+        request = newRequest
+        loadGenres(newRequest)
+        reload()
     }
 
-    fun loadItems(
-        contentType: ContentType,
-        parentId: String? = null,
-        refresh: Boolean = false,
-        genreId: String? = null
-    ) {
-        currentRequestKey = "$contentType|${parentId.orEmpty()}|${genreId.orEmpty()}"
-
-        if (refresh) {
-            currentPage = 0
-            hasMorePages = true
-        }
-
-        if (!hasMorePages && !refresh) return
-
+    private fun loadGenres(request: ViewAllRequest) {
+        val includeItemTypes = request.contentType.genreItemTypes()
+            ?.takeIf { request.parentId != WATCHED_VIEW_ALL_PARENT_ID }
+            ?: return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            val genres = mediaRepository.getFilteredGenres(request.parentId, includeItemTypes)
+                .getOrNull()
+                .orEmpty()
+                .mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
+            _uiState.update { it.copy(availableGenres = genres.sorted().distinct()) }
+        }
+    }
 
-            try {
-                if (!::mediaRepository.isInitialized) {
-                    mediaRepository = MediaRepositoryProvider.getInstance(context)
-                }
+    fun onUserDataChanged() {
+        val includesSeries = request?.contentType?.includesSeriesItems() == true
+        if (includesSeries || _uiState.value.watchFilter != WatchFilter.ALL) refreshLoadedItems()
+    }
 
-                withContext(Dispatchers.IO) {
-                    val selectedGenres = _uiState.value.selectedGenres
-                        .toList()
-                        .sorted()
-                        .joinToString("|")
-                        .ifBlank { null }
-                    val selectedGenreIds = genreId?.takeIf { it.isNotBlank() }
-                    val isWatchedRequest = parentId == WATCHED_VIEW_ALL_PARENT_ID
-                    val result = when (contentType) {
-                        ContentType.MOVIES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Movie")
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Movie,BoxSet",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.SERIES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Episode")
-                                .mapCatching { mediaRepository.loadSeriesForWatchedEpisodes(it).getOrThrow() }
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.EPISODES -> if (isWatchedRequest) {
-                            mediaRepository.loadWatchedItems("Episode")
-                                .map { QueryResult(items = it, totalRecordCount = it.size, startIndex = 0) }
-                        } else mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Episode",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "SeriesName,SeriesId,SeasonName,SeasonId,Overview,UserData"
-                        )
-                        ContentType.MOVIES_GENRE -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            genreIds = selectedGenreIds,
-                            includeItemTypes = "Movie",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.TVSHOWS_GENRE -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            genreIds = selectedGenreIds,
-                            includeItemTypes = "Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                        ContentType.ALL -> mediaRepository.getUserItems(
-                            parentId = parentId,
-                            genres = selectedGenres,
-                            includeItemTypes = "Movie,Series",
-                            sortBy = _uiState.value.sortBy,
-                            sortOrder = _uiState.value.sortOrder,
-                            limit = pageSize,
-                            startIndex = currentPage * pageSize,
-                            recursive = true,
-                            fields = "ChildCount,RecursiveItemCount,EpisodeCount,SeriesName,SeriesId,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData"
-                        )
-                    }
+    fun reload() {
+        load(jumpLetter = null)
+    }
 
-                    result.fold(
-                        onSuccess = { queryResult ->
-                            val newItems = (queryResult.items ?: emptyList()).let { fetchedItems ->
-                                val selectedGenresSet = _uiState.value.selectedGenres
-                                if (selectedGenresSet.size > 1) {
-                                    fetchedItems.filter { item ->
-                                        val itemGenres = item.genres.orEmpty().toSet()
-                                        selectedGenresSet.all { genre -> itemGenres.contains(genre) }
-                                    }
-                                } else {
-                                    fetchedItems
-                                }
-                            }
-                            totalItems = queryResult.totalRecordCount ?: 0
-                            hasMorePages = !isWatchedRequest && (currentPage + 1) * pageSize < totalItems
+    fun jumpToLetter(letter: Char) {
+        _uiState.update { it.copy(sortBy = "SortName", sortOrder = "Ascending") }
+        load(jumpLetter = letter)
+    }
 
-                            withContext(Dispatchers.Main) {
-                                if (refresh) {
-                                    _items.value = newItems
-                                } else {
-                                    _items.value = _items.value + newItems
-                                }
-                                currentPage++
-                                _uiState.value = _uiState.value.copy(
-                                    isLoading = false,
-                                    totalItems = totalItems,
-                                    hasMorePages = hasMorePages
-                                )
-                            }
-                        },
-                        onFailure = { exception ->
-                            withContext(Dispatchers.Main) {
-                                _uiState.value = _uiState.value.copy(
-                                    isLoading = false,
-                                    error = exception.message ?: "Unknown error occurred"
-                                )
-                            }
-                        }
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
+    fun setSort(sortBy: String, sortOrder: String) {
+        _uiState.update { it.copy(sortBy = sortBy, sortOrder = sortOrder) }
+        reload()
+    }
+
+    fun setWatchFilter(watchFilter: WatchFilter) {
+        _uiState.update { it.copy(watchFilter = watchFilter) }
+        reload()
+    }
+
+    fun toggleGenreFilter(genre: String) {
+        _uiState.update { state ->
+            val genres = LinkedHashSet(state.selectedGenres)
+            if (!genres.remove(genre)) genres.add(genre)
+            state.copy(selectedGenres = genres)
+        }
+        reload()
+    }
+
+    fun clearFilters() {
+        _uiState.update { it.copy(watchFilter = WatchFilter.ALL, selectedGenres = emptySet()) }
+        reload()
+    }
+
+    private fun load(jumpLetter: Char?) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+
+            var start = 0
+            if (jumpLetter != null && jumpLetter.isLetter()) {
+                start = fetch(startIndex = 0, limit = 1, nameLessThan = jumpLetter.toString())
+                    .getOrElse { return@launch showLoadError(it) }
+                    .totalRecordCount ?: 0
+            }
+
+            var page = fetchUntilMatch(start).getOrElse { return@launch showLoadError(it) }
+            if (page.items.isEmpty() && start > 0 && page.total > 0) {
+                start = page.total - 1
+                page = fetchUntilMatch(start).getOrElse { return@launch showLoadError(it) }
+            }
+
+            val items = page.items.matchingGenres()
+            val jumpKey = items.firstOrNull()?.takeIf { jumpLetter != null }?.let(::viewAllItemKey)
+            nextIndex = start + page.items.size
+            _uiState.update {
+                it.copy(
                     isLoading = false,
-                    error = e.message ?: "Unknown error occurred"
+                    items = items,
+                    windowStart = start,
+                    leadingBlanks = 0,
+                    totalItems = page.total,
+                    hasMorePages = hasMorePages(page.items.size, page.total),
+                    resetToken = it.resetToken + 1,
+                    jumpKey = jumpKey
                 )
             }
         }
     }
 
-    fun loadMoreItems(contentType: ContentType, parentId: String? = null, genreId: String? = null) {
-        loadItems(contentType, parentId, refresh = false, genreId = genreId)
-    }
-
-    fun setSort(sortBy: String, sortOrder: String, contentType: ContentType, parentId: String? = null, genreId: String? = null) {
-        _uiState.value = _uiState.value.copy(sortBy = sortBy, sortOrder = sortOrder)
-        loadItems(contentType, parentId, refresh = true, genreId = genreId)
-    }
-
-    fun toggleGenreFilter(genre: String, contentType: ContentType, parentId: String? = null, genreId: String? = null) {
-        val currentGenres = LinkedHashSet(_uiState.value.selectedGenres)
-        if (currentGenres.contains(genre)) {
-            currentGenres.remove(genre)
-        } else {
-            currentGenres.add(genre)
+    private fun refreshLoadedItems() {
+        if (loadJob?.isActive == true) return
+        val start = _uiState.value.windowStart
+        val limit = (nextIndex - start).coerceAtLeast(PAGE_SIZE)
+        loadPage {
+            var from = start
+            var page = fetch(from, limit).getOrElse { return@loadPage Result.failure(it) }
+            while (page.items.orEmpty().matchingGenres().isEmpty() && from > 0) {
+                from = (minOf(from, page.totalRecordCount ?: 0) - PAGE_SIZE).coerceAtLeast(0)
+                page = fetch(from, PAGE_SIZE).getOrElse { return@loadPage Result.failure(it) }
+            }
+            val fetched = page.items.orEmpty()
+            val total = page.totalRecordCount ?: 0
+            nextIndex = from + fetched.size
+            val state = _uiState.value
+            Result.success(
+                state.copy(
+                    items = fetched.matchingGenres(),
+                    windowStart = from,
+                    leadingBlanks = if (from == start) state.leadingBlanks else 0,
+                    totalItems = total,
+                    hasMorePages = hasMorePages(fetched.size, total)
+                )
+            )
         }
-        _uiState.value = _uiState.value.copy(selectedGenres = currentGenres)
-        loadItems(contentType, parentId, refresh = true, genreId = genreId)
     }
 
-    fun clearFilters(contentType: ContentType, parentId: String? = null, genreId: String? = null) {
-        _uiState.value = _uiState.value.copy(
-            selectedGenres = emptySet()
+    fun loadMoreItems() {
+        if (loadJob?.isActive == true || !_uiState.value.hasMorePages) return
+        val start = nextIndex
+        loadPage {
+            fetchUntilMatch(start).map { page ->
+                nextIndex = start + page.items.size
+                _uiState.value.copy(
+                    items = _uiState.value.items + page.items.matchingGenres(),
+                    totalItems = page.total,
+                    hasMorePages = hasMorePages(page.items.size, page.total)
+                )
+            }
+        }
+    }
+
+    fun loadPreviousItems() {
+        if (loadJob?.isActive == true || _uiState.value.windowStart == 0) return
+        loadPage {
+            var start = _uiState.value.windowStart
+            var total = _uiState.value.totalItems
+            var previous = emptyList<BaseItemDto>()
+            while (start > 0 && previous.isEmpty()) {
+                val from = (start - PAGE_SIZE).coerceAtLeast(0)
+                val page = fetch(from, start - from).getOrElse { return@loadPage Result.failure(it) }
+                previous = page.items.orEmpty().matchingGenres()
+                total = page.totalRecordCount ?: total
+                start = from
+            }
+            val state = _uiState.value
+            Result.success(
+                state.copy(
+                    items = previous + state.items,
+                    windowStart = start,
+                    leadingBlanks = (state.leadingBlanks - previous.size).mod(VIEW_ALL_COLUMNS),
+                    totalItems = total
+                )
+            )
+        }
+    }
+
+    private fun loadPage(request: suspend () -> Result<ViewAllUiState>) {
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            request().fold(
+                onSuccess = { state -> _uiState.value = state.copy(isLoading = false, error = null) },
+                onFailure = { exception ->
+                    _uiState.update { it.copy(isLoading = false, error = exception.errorMessage()) }
+                }
+            )
+        }
+    }
+
+    private suspend fun fetchUntilMatch(startIndex: Int): Result<FetchedItems> {
+        val items = mutableListOf<BaseItemDto>()
+        while (true) {
+            val page = fetch(startIndex + items.size, PAGE_SIZE).getOrElse { return Result.failure(it) }
+            val fetched = page.items.orEmpty()
+            val total = page.totalRecordCount ?: 0
+            items += fetched
+            if (fetched.isEmpty() || items.matchingGenres().isNotEmpty() || startIndex + items.size >= total) {
+                return Result.success(FetchedItems(items, total))
+            }
+        }
+    }
+
+    private fun showLoadError(exception: Throwable) {
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                error = exception.errorMessage(),
+                items = emptyList(),
+                windowStart = 0,
+                leadingBlanks = 0,
+                totalItems = 0,
+                hasMorePages = false
+            )
+        }
+    }
+
+    private fun Throwable.errorMessage(): String = message ?: "Unknown error occurred"
+
+    private fun hasMorePages(fetchedCount: Int, total: Int): Boolean {
+        return request?.parentId != WATCHED_VIEW_ALL_PARENT_ID && fetchedCount > 0 && nextIndex < total
+    }
+
+    private fun List<BaseItemDto>.matchingGenres(): List<BaseItemDto> {
+        return matchingAllGenres(_uiState.value.selectedGenres)
+    }
+
+    private suspend fun fetch(
+        startIndex: Int,
+        limit: Int,
+        nameLessThan: String? = null
+    ): Result<QueryResult<BaseItemDto>> = withContext(Dispatchers.IO) {
+        val current = request ?: return@withContext Result.success(QueryResult<BaseItemDto>(items = emptyList()))
+        val state = _uiState.value
+        mediaRepository.getViewAllItems(
+            contentType = current.contentType,
+            parentId = current.parentId,
+            genreId = current.genreId,
+            genres = state.selectedGenres,
+            sortBy = state.sortBy,
+            sortOrder = state.sortOrder,
+            startIndex = startIndex,
+            limit = limit,
+            filters = state.watchFilter.apiValue,
+            nameLessThan = nameLessThan
         )
-        loadItems(contentType, parentId, refresh = true, genreId = genreId)
     }
 }
+
+private data class FetchedItems(
+    val items: List<BaseItemDto>,
+    val total: Int
+)
+
+private data class ViewAllRequest(
+    val contentType: ContentType,
+    val parentId: String?,
+    val genreId: String?
+)
 
 data class ViewAllUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
+    val items: List<BaseItemDto> = emptyList(),
+    val windowStart: Int = 0,
+    val leadingBlanks: Int = 0,
     val sortBy: String = "DateCreated",
     val sortOrder: String = "Descending",
+    val watchFilter: WatchFilter = WatchFilter.ALL,
     val selectedGenres: Set<String> = emptySet(),
+    val availableGenres: List<String> = emptyList(),
     val totalItems: Int = 0,
-    val hasMorePages: Boolean = true
+    val hasMorePages: Boolean = false,
+    val resetToken: Int = 0,
+    val jumpKey: String? = null
 )
 
-enum class ContentType {
-    ALL, MOVIES, SERIES, EPISODES, MOVIES_GENRE, TVSHOWS_GENRE
+enum class WatchFilter(val apiValue: String?) {
+    ALL(null), UNWATCHED("IsUnplayed"), FAVORITES("IsFavorite")
 }

@@ -329,6 +329,8 @@
     <!-- View All -->
     <string name="view_all_title">View All</string>
     <string name="view_all_count">%1$d of %2$d items</string>
+    <string name="view_all_position">%1$s · %2$s of %3$s</string>
+    <string name="view_all_filter_all">All</string>
     <string name="view_all_error_title">Something went wrong</string>
     <string name="view_all_error_message">Unable to load content</string>
     <string name="view_all_empty_title">No content found</string>

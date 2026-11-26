@@ -3,43 +3,31 @@ package com.jellycine.app.ui.screens.dashboard.media
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import coil3.compose.AsyncImage
 import coil3.request.*
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import com.jellycine.shared.R
 import com.jellycine.util.image.disableEmbyPosterEnhancers
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.*
 
 @Composable
 fun MyMedia(
-    onLibraryClick: (com.jellycine.app.ui.screens.dashboard.media.ContentType, String?, String) -> Unit = { _, _, _ -> }
+    onLibraryClick: (com.jellycine.data.model.ContentType, String?, String) -> Unit = { _, _, _ -> }
 ) {
     var libraryViews by remember { mutableStateOf<List<com.jellycine.data.model.BaseItemDto>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -299,9 +287,9 @@ fun MyMedia(
                                     imageUrl = library.id?.let { id -> libraryImageUrls[id] },
                                     onClick = {
                                         val contentType = when (library.collectionType) {
-                                            "movies" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.MOVIES
-                                            "tvshows" -> com.jellycine.app.ui.screens.dashboard.media.ContentType.SERIES
-                                            else -> com.jellycine.app.ui.screens.dashboard.media.ContentType.ALL
+                                            "movies" -> com.jellycine.data.model.ContentType.MOVIES
+                                            "tvshows" -> com.jellycine.data.model.ContentType.SERIES
+                                            else -> com.jellycine.data.model.ContentType.ALL
                                         }
                                         onLibraryClick(
                                             contentType,
