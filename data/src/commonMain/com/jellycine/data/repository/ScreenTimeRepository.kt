@@ -3,14 +3,7 @@ package com.jellycine.data.repository
 import com.jellycine.data.model.*
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.todayIn
+import kotlinx.datetime.*
 
 private const val TICKS_PER_MINUTE = 600_000_000L
 
@@ -25,7 +18,7 @@ suspend fun loadScreenTimeItems(mediaRepository: MediaRepository): List<BaseItem
         sortBy = "DatePlayed",
         sortOrder = "Descending",
         filters = "IsPlayed",
-        fields = "SeriesName,SeriesId,IndexNumber,ParentIndexNumber,RunTimeTicks,UserData,UserDataLastPlayedDate,DateCreated,ProviderIds",
+        fields = "SeriesName,SeriesId,IndexNumber,ParentIndexNumber,RunTimeTicks,UserData,UserDataLastPlayedDate,DateCreated,ProviderIds,Genres,ProductionYear",
         enableUserData = true
     ).getOrNull() ?: return emptyList()
 
@@ -116,7 +109,7 @@ private fun buildDailyBreakdown(
     return result
 }
 
-private fun buildPeakHours(items: List<BaseItemDto>): List<PeakHourBucket> {
+internal fun buildPeakHours(items: List<BaseItemDto>): List<PeakHourBucket> {
     val hours = items.mapNotNull { resolveItemHour(it) }
     val morning = hours.count { it in 6..11 }
     val afternoon = hours.count { it in 12..17 }

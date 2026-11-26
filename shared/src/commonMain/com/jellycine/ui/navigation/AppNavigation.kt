@@ -17,6 +17,7 @@ import com.jellycine.ui.screens.auth.AuthScreen
 import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.ui.screens.dashboard.home.HomeScreen
 import com.jellycine.ui.screens.dashboard.media.*
+import com.jellycine.ui.screens.dashboard.memory.MemoryScreen
 import com.jellycine.ui.screens.dashboard.search.*
 import com.jellycine.ui.screens.dashboard.settings.*
 import com.jellycine.ui.screens.detail.*
@@ -139,6 +140,7 @@ private fun Dashboard(
         viewAllStack = viewAllStack + ViewAllRoute(contentType, parentId, title)
     }
     var settingsPage by remember { mutableStateOf<SettingsPage?>(null) }
+    var screenTimePeriod by remember { mutableStateOf(ScreenTimePeriod.WEEK) }
     val settingsViewModel: SettingsViewModel? = if (preferences != null && networkSettings != null) {
         viewModel {
             SettingsViewModel(
@@ -179,10 +181,15 @@ private fun Dashboard(
                     onItemClick = openDetail,
                     onNavigateToViewAll = openViewAll
                 )
-            } else if (route == DashboardDestination.Favorites.route && preferences != null) {
-                ClipsFeedScreen(
+            } else if (route == DashboardDestination.Favorites.route) {
+                MemoryScreen(
                     mediaRepository = mediaRepository,
-                    preferences = preferences
+                    authRepository = authRepository,
+                    onOpenScreenTime = { period ->
+                        screenTimePeriod = period
+                        settingsPage = SettingsPage.SCREEN_TIME
+                    },
+                    onItemClick = openDetail
                 )
             } else if (route == DashboardDestination.Search.route) {
                 SearchContainer(
@@ -320,10 +327,11 @@ private fun Dashboard(
                             onBackPressed = { settingsPage = SettingsPage.PLAYER }
                         )
                     }
-                    SettingsPage.SCREEN_TIME -> ScreenTimeScreen(
-                        viewModel = viewModel { ScreenTimeViewModel(mediaRepository) },
-                        onBack = closePage
-                    )
+                    SettingsPage.SCREEN_TIME -> {
+                        val screenTimeViewModel = viewModel { ScreenTimeViewModel(mediaRepository) }
+                        LaunchedEffect(Unit) { screenTimeViewModel.loadScreenTime(screenTimePeriod) }
+                        ScreenTimeScreen(viewModel = screenTimeViewModel, onBack = closePage)
+                    }
                     SettingsPage.CLIPS -> ClipsSettingsScreen(
                         preferences = preferences,
                         onBackPressed = closePage

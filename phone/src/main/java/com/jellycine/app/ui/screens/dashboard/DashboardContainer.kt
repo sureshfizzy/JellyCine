@@ -8,49 +8,29 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.*
 import coil3.request.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import com.jellycine.preferences.Preferences
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.app.ui.screens.auth.ServerSwitchViewModel
-import com.jellycine.app.ui.screens.auth.UserSwitchDialog
+import com.jellycine.app.ui.screens.auth.*
 import com.jellycine.app.ui.screens.dashboard.home.Dashboard
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
-import com.jellycine.app.ui.screens.dashboard.media.MyMedia
-import com.jellycine.app.ui.screens.dashboard.media.Discover
-import com.jellycine.ui.screens.dashboard.media.ClipsFeedScreen
+import com.jellycine.app.ui.screens.dashboard.media.*
+import com.jellycine.ui.screens.dashboard.memory.MemoryScreen
 import com.jellycine.app.ui.screens.dashboard.search.SearchContainer
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.animation.core.*
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jellycine.ui.screens.dashboard.DashboardDestination
-import com.jellycine.ui.screens.dashboard.DashboardShell
-import com.jellycine.data.network.NetworkModule
-import com.jellycine.data.network.NetworkStatus
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.data.repository.SeerrRepository
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import com.jellycine.ui.screens.dashboard.*
+import com.jellycine.data.network.*
+import com.jellycine.data.repository.*
 import com.jellycine.ui.screens.dashboard.home.AccountOverview
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -233,10 +213,12 @@ fun DashboardContainer(
             DashboardDestination.Favorites.route -> {
                 ContentWrapper {
                     if (isOnline) {
-                        ClipsFeedScreen(
+                        MemoryScreen(
                             mediaRepository = mediaRepository,
-                            preferences = preferences,
-                            modifier = Modifier.fillMaxSize()
+                            authRepository = authRepository,
+                            modifier = Modifier.fillMaxSize(),
+                            onOpenScreenTime = { onNavigateToScreenTime() },
+                            onItemClick = onNavigateToMergedDetail
                         )
                     } else {
                         MyMedia(

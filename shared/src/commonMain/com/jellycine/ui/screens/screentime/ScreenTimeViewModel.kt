@@ -1,18 +1,9 @@
 package com.jellycine.ui.screens.screentime
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import com.jellycine.data.repository.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 class ScreenTimeViewModel(private val mediaRepository: MediaRepository) : ViewModel() {
 
@@ -53,9 +44,7 @@ class ScreenTimeViewModel(private val mediaRepository: MediaRepository) : ViewMo
         loadJob = viewModelScope.launch {
             val (startDate, endDate) = resolveRange(period, currentLocalDate(), year, monthOffset, weekOffset)
 
-            val prevDays = startDate.daysUntil(endDate) + 1
-            val prevEnd = startDate.minus(1, DateTimeUnit.DAY)
-            val prevStart = prevEnd.minus(prevDays - 1, DateTimeUnit.DAY)
+            val (prevStart, prevEnd) = previousRange(startDate, endDate)
 
             val playedItems = loadScreenTimeItems(mediaRepository)
             val currentItems = filterScreenTimeItems(playedItems, startDate, endDate)

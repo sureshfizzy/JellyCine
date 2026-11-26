@@ -1,36 +1,19 @@
 package com.jellycine.ui.screens.dashboard
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.*
+import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
+import androidx.compose.ui.unit.*
+import kotlin.math.*
 
 class DashboardShellScope internal constructor(
     val currentRoute: String,
@@ -63,7 +46,6 @@ fun DashboardShell(
     val showThresholdPx = with(density) { 14.dp.toPx() }
     var isBottomBarVisible by remember { mutableStateOf(true) }
     var accumulatedScrollPx by remember { mutableFloatStateOf(0f) }
-    val keepBottomBarVisible = remember { mutableStateOf(false) }
 
     val navigateTo: (DashboardDestination) -> Unit = { destination ->
         if (
@@ -81,7 +63,6 @@ fun DashboardShell(
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (!isNetworkAvailable) return Offset.Zero
-                if (keepBottomBarVisible.value) return Offset.Zero
                 if (source != NestedScrollSource.UserInput) return Offset.Zero
 
                 val deltaY = available.y
@@ -108,7 +89,6 @@ fun DashboardShell(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (!isNetworkAvailable) return Velocity.Zero
-                if (keepBottomBarVisible.value) return Velocity.Zero
                 if (available.y < -500f) {
                     isBottomBarVisible = false
                 } else if (available.y > 500f) {
@@ -123,13 +103,6 @@ fun DashboardShell(
     LaunchedEffect(currentRoute, isOnline) {
         isBottomBarVisible = true
         accumulatedScrollPx = 0f
-        keepBottomBarVisible.value = currentRoute == DashboardDestination.Favorites.route && isOnline
-    }
-    LaunchedEffect(keepBottomBarVisible.value) {
-        if (keepBottomBarVisible.value) {
-            isBottomBarVisible = true
-            accumulatedScrollPx = 0f
-        }
     }
     LaunchedEffect(isNetworkAvailable) {
         if (!isNetworkAvailable) {

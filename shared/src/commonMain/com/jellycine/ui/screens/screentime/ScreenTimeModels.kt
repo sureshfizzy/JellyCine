@@ -1,12 +1,8 @@
 package com.jellycine.ui.screens.screentime
 
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.ScreenTimeStats
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.currentLocalDate
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
+import kotlinx.datetime.*
 
 enum class ScreenTimePeriod {
     WEEK, MONTH, YEAR
@@ -47,6 +43,12 @@ internal fun resolveRange(
     }
     ScreenTimePeriod.YEAR -> LocalDate(year, 1, 1) to
         if (year == today.year) today else LocalDate(year, 12, 31)
+}
+
+/** The range of the same length that ends the day before [start]. */
+internal fun previousRange(start: LocalDate, end: LocalDate): Pair<LocalDate, LocalDate> {
+    val previousEnd = start.minus(1, DateTimeUnit.DAY)
+    return previousEnd.minus(start.daysUntil(end), DateTimeUnit.DAY) to previousEnd
 }
 
 /** 0-based week-of-month for [date], using the locale's first day of week. */

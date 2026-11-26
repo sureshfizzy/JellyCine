@@ -1,26 +1,23 @@
 package com.jellycine.ui.components.screentime
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jellycine.resources.Res
-import com.jellycine.resources.screen_time_no_change
+import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 private val CardBackground = Color(0xFF1A1A1A)
 private val CardBorder = Color.White.copy(alpha = 0.08f)
 private val PositiveColor = Color(0xFF4ADE80)
 private val NegativeColor = Color(0xFFFF6B6B)
-private val AccentBlue = Color(0xFF67E8F9)
+internal val AccentBlue = Color(0xFF67E8F9)
 private val SubtextColor = Color.White.copy(alpha = 0.5f)
 
 @Composable
@@ -105,6 +102,6 @@ private const val NO_CHANGE_SENTINEL = "__no_change__"
 
 fun formatDelta(deltaMinutes: Long): String {
     if (deltaMinutes == 0L) return NO_CHANGE_SENTINEL
-    val prefix = if (deltaMinutes > 0) "+" else ""
+    val prefix = if (deltaMinutes > 0) "+" else "-"
     return "$prefix${formatMinutes(kotlin.math.abs(deltaMinutes))}"
 }
