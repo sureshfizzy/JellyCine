@@ -36,6 +36,8 @@ interface PlayerEngine {
 }
 
 interface PlayerEngineListener {
+    fun onPlayWhenReadyChanged(playWhenReady: Boolean) = Unit
+
     fun onBuffering()
     fun onReady()
     fun onEnded()
