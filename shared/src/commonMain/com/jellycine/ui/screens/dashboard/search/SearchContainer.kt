@@ -1,43 +1,32 @@
 package com.jellycine.ui.screens.dashboard.search
 
 import androidx.compose.foundation.text.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.unit.*
+import androidx.lifecycle.*
+import androidx.lifecycle.compose.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.SearchMediaType
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.util.ConcurrentCache
-import com.jellycine.util.platformBitmapConfig
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import com.jellycine.util.*
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.*
 import coil3.PlatformContext
-import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.*
 import kotlinx.coroutines.delay
@@ -105,45 +94,40 @@ private class SearchBurstImagePrefetcher {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchContainer(
-    mediaRepository: MediaRepository,
-    authRepository: AuthRepository,
-    disablePosterEnhancers: Boolean,
-    modifier: Modifier = Modifier,
-    seerr: SearchSeerrSource? = null,
-    onNavigateToDetail: (BaseItemDto) -> Unit = {},
-    onCancel: () -> Unit = {}
+fun SeerrConnectionEffect(
+    viewModel: SearchViewModel,
+    authRepository: AuthRepository
 ) {
-    val viewModel: SearchViewModel = viewModel { SearchViewModel(mediaRepository, authRepository, seerr) }
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val selectedDiscoveryTab by viewModel.selectedDiscoveryTab.collectAsStateWithLifecycle()
-    val selectedSearchTypes by viewModel.selectedSearchTypes.collectAsStateWithLifecycle()
-
-    val context = LocalPlatformContext.current
     val activeServerId by authRepository.getActiveServerId().collectAsStateWithLifecycle(
         initialValue = authRepository.getActiveSessionSnapshot().activeServerId
     )
-    val prefetcher = remember(disablePosterEnhancers) { SearchBurstImagePrefetcher() }
-    val focusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isSearchActive = searchQuery.isNotEmpty()
-    val hasSearchResults = remember(
-        uiState.movieResults,
-        uiState.showResults,
-        uiState.episodeResults,
-        uiState.seerrMovieResults,
-        uiState.seerrShowResults
-    ) {
-        uiState.movieResults.isNotEmpty() ||
-            uiState.showResults.isNotEmpty() ||
-            uiState.episodeResults.isNotEmpty() ||
-            uiState.seerrMovieResults.isNotEmpty() ||
-            uiState.seerrShowResults.isNotEmpty()
+
+    LaunchedEffect(activeServerId) {
+        viewModel.refreshSeerrConnectionState(activeServerId)
     }
+
+    DisposableEffect(lifecycleOwner, activeServerId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshSeerrConnectionState(activeServerId)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+}
+
+@Composable
+fun SearchPrefetchEffect(
+    uiState: SearchUiState,
+    isSearchActive: Boolean,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean
+) {
+    val context = LocalPlatformContext.current
+    val prefetcher = remember(disablePosterEnhancers) { SearchBurstImagePrefetcher() }
     val burstPrefetchItems = remember(
         isSearchActive,
         uiState.movieResults,
@@ -162,20 +146,6 @@ fun SearchContainer(
         }
     }
 
-    LaunchedEffect(activeServerId) {
-        viewModel.refreshSeerrConnectionState(activeServerId)
-    }
-
-    DisposableEffect(lifecycleOwner, activeServerId) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshSeerrConnectionState(activeServerId)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     LaunchedEffect(burstPrefetchItems.hashCode(), disablePosterEnhancers) {
         if (burstPrefetchItems.isEmpty()) return@LaunchedEffect
         prefetcher.preload(
@@ -185,6 +155,37 @@ fun SearchContainer(
             enableImageEnhancers = !disablePosterEnhancers
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchContainer(
+    mediaRepository: MediaRepository,
+    authRepository: AuthRepository,
+    disablePosterEnhancers: Boolean,
+    modifier: Modifier = Modifier,
+    seerr: SearchSeerrSource? = null,
+    onNavigateToDetail: (BaseItemDto) -> Unit = {},
+    onCancel: () -> Unit = {}
+) {
+    val viewModel: SearchViewModel = viewModel { SearchViewModel(mediaRepository, authRepository, seerr) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedDiscoveryTab by viewModel.selectedDiscoveryTab.collectAsStateWithLifecycle()
+    val selectedSearchTypes by viewModel.selectedSearchTypes.collectAsStateWithLifecycle()
+
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isSearchActive = searchQuery.isNotEmpty()
+
+    SeerrConnectionEffect(viewModel = viewModel, authRepository = authRepository)
+
+    SearchPrefetchEffect(
+        uiState = uiState,
+        isSearchActive = isSearchActive,
+        mediaRepository = mediaRepository,
+        disablePosterEnhancers = disablePosterEnhancers
+    )
 
     Box(
         modifier = modifier
@@ -200,7 +201,7 @@ fun SearchContainer(
             ) {
                 if (uiState.isSearching) {
                     SearchResultsViewSkeleton()
-                } else if (hasSearchResults) {
+                } else if (uiState.hasSearchResults) {
                     SearchResultsView(
                         uiState = uiState,
                         mediaRepository = mediaRepository,
@@ -220,8 +221,7 @@ fun SearchContainer(
                 }
             }
         } else {
-            val showSeerrDiscovery = selectedDiscoveryTab.seerrCategory != null && uiState.isSeerrConnected &&
-                (uiState.seerrDiscoveryLoading || uiState.seerrDiscoveryItems.isNotEmpty())
+            val showSeerrDiscovery = uiState.showsSeerrDiscovery(selectedDiscoveryTab)
             ImmersiveSection(
                 mediaRepository = mediaRepository,
                 movies = if (showSeerrDiscovery) uiState.seerrDiscoveryItems else uiState.suggestions,
@@ -232,7 +232,7 @@ fun SearchContainer(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = 20.dp),
-                discoveryTabs = if (uiState.isSeerrConnected) SearchDiscoveryTab.entries.toList() else listOf(SearchDiscoveryTab.SUGGESTIONS),
+                discoveryTabs = uiState.discoveryTabs,
                 selectedDiscoveryTab = selectedDiscoveryTab,
                 onDiscoveryTabClick = viewModel::selectDiscoveryTab
             )
@@ -265,7 +265,7 @@ fun SearchContainer(
 }
 
 @Composable
-private fun SearchTypeChips(
+fun SearchTypeChips(
     selectedTypes: Set<SearchMediaType>,
     onToggle: (SearchMediaType) -> Unit,
     modifier: Modifier = Modifier
@@ -307,7 +307,7 @@ private fun SearchMediaType.label(): String = when (this) {
     SearchMediaType.EPISODE -> stringResource(Res.string.search_results_episodes)
 }
 
-private fun BaseItemDto.withJellyfinNavigationId(): BaseItemDto {
+fun BaseItemDto.withJellyfinNavigationId(): BaseItemDto {
     val jellyfinMediaId = providerIds?.get("jellyfin")?.takeIf { it.isNotBlank() } ?: return this
     return copy(id = jellyfinMediaId)
 }

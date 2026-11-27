@@ -1,11 +1,8 @@
 package com.jellycine.ui.screens.dashboard.search
 
-import com.jellycine.data.repository.SeerrRepository
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.jellycine.data.repository.*
+import androidx.lifecycle.*
 import com.jellycine.data.model.*
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.MediaRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.*
 
@@ -497,3 +494,21 @@ data class SearchUiState(
     val seerrDiscoveryLoading: Boolean = false,
     val error: String? = null
 )
+
+val SearchUiState.hasSearchResults: Boolean
+    get() = movieResults.isNotEmpty() ||
+        showResults.isNotEmpty() ||
+        episodeResults.isNotEmpty() ||
+        seerrMovieResults.isNotEmpty() ||
+        seerrShowResults.isNotEmpty()
+
+val SearchUiState.discoveryTabs: List<SearchDiscoveryTab>
+    get() = if (isSeerrConnected) {
+        SearchDiscoveryTab.entries.toList()
+    } else {
+        listOf(SearchDiscoveryTab.SUGGESTIONS)
+    }
+
+fun SearchUiState.showsSeerrDiscovery(tab: SearchDiscoveryTab): Boolean =
+    tab.seerrCategory != null && isSeerrConnected &&
+        (seerrDiscoveryLoading || seerrDiscoveryItems.isNotEmpty())

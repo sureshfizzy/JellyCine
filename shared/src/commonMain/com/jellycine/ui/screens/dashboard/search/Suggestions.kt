@@ -6,26 +6,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.jellycine.ui.components.common.containerWidthDp
-import com.jellycine.ui.components.common.isTabletLayout
+import com.jellycine.ui.components.common.*
 import com.jellycine.util.image.logoImage
 import com.jellycine.data.model.BaseItemDto
 import coil3.compose.*
@@ -46,7 +41,20 @@ internal fun suggestionsPagerBottomPadding() =
 fun SuggestionsStoriesView(
     mediaRepository: MediaRepository,
     suggestions: List<BaseItemDto>,
-    onItemClick: (BaseItemDto) -> Unit
+    onItemClick: (BaseItemDto) -> Unit,
+    background: @Composable (BaseItemDto) -> Unit = { item ->
+        SuggestionsBackground(item = item, mediaRepository = mediaRepository)
+    },
+    carousel: @Composable (PagerState) -> Unit = { pagerState ->
+        SuggestionsPager(
+            pagerState = pagerState,
+            suggestions = suggestions,
+            mediaRepository = mediaRepository,
+            onItemClick = onItemClick
+        )
+    },
+    detailsModifier: Modifier? = null,
+    dotsBottomPadding: Dp = 118.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 ) {
     if (suggestions.isEmpty()) {
         Box(
@@ -76,89 +84,22 @@ fun SuggestionsStoriesView(
         pageCount = { if (itemCount <= 1) 1 else Int.MAX_VALUE }
     )
     val currentItemIndex = ((pagerState.currentPage % itemCount) + itemCount) % itemCount
-    val screenWidthDp = containerWidthDp()
-    val isTablet = isTabletLayout(screenWidthDp)
-    val tabletPageWidth = 320.dp
-    val navigationBarInset = WindowInsets.navigationBars
+    val detailsBottomPadding = 160.dp + WindowInsets.navigationBars
         .asPaddingValues()
         .calculateBottomPadding()
-    val horizontalContentPadding = if (isTablet) {
-        ((screenWidthDp - tabletPageWidth) / 2).coerceAtLeast(24.dp)
-    } else {
-        60.dp
-    }
-    val pagerTopPadding = suggestionsPagerTopPadding()
-    val pagerBottomPadding = suggestionsPagerBottomPadding()
-    val detailsBottomPadding = 160.dp + navigationBarInset
-    val indicatorBottomPadding = 118.dp + navigationBarInset
 
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
         val currentItem = suggestions[currentItemIndex]
 
-        SuggestionImage(
-            item = currentItem,
-            mediaRepository = mediaRepository,
-            contentDescription = stringResource(Res.string.cd_backdrop),
-            modifier = Modifier.fillMaxSize()
-        )
-        
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.3f),
-                            Color.Black.copy(alpha = 0.6f),
-                            Color.Black.copy(alpha = 0.9f)
-                        ),
-                        radius = 1200f
-                    )
-                )
-        )
-        
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.2f),
-                            Color.Black.copy(alpha = 0.8f)
-                        ),
-                        startY = 0f,
-                        endY = Float.POSITIVE_INFINITY
-                    )
-                )
-        )
-        
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = pagerTopPadding, bottom = pagerBottomPadding),
-            contentPadding = PaddingValues(horizontal = horizontalContentPadding),
-            pageSpacing = 16.dp,
-            pageSize = if (isTablet) PageSize.Fixed(tabletPageWidth) else PageSize.Fill
-        ) { page ->
-            val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-            val itemIndex = ((page % itemCount) + itemCount) % itemCount
+        background(currentItem)
 
-            SuggestionsCard(
-                item = suggestions[itemIndex],
-                isActive = itemIndex == currentItemIndex,
-                pageOffset = pageOffset,
-                onItemClick = { onItemClick(suggestions[itemIndex]) },
-                mediaRepository = mediaRepository
-            )
-        }
+        carousel(pagerState)
 
         SuggestionCrossfade(
             target = currentItem,
-            modifier = Modifier
+            modifier = detailsModifier ?: Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = detailsBottomPadding)
                 .padding(horizontal = 32.dp)
@@ -166,7 +107,7 @@ fun SuggestionsStoriesView(
                 .height(80.dp),
             label = "suggestion_details"
         ) { item ->
-            SuggestionDetails(item = item, mediaRepository = mediaRepository)
+            SuggestionDetails(item = item, mediaRepository = mediaRepository, expanded = detailsModifier != null)
         }
 
         if (suggestions.size > 1) {
@@ -185,7 +126,7 @@ fun SuggestionsStoriesView(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = indicatorBottomPadding),
+                    .padding(bottom = dotsBottomPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -242,6 +183,89 @@ fun SuggestionsStoriesView(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SuggestionsBackground(item: BaseItemDto, mediaRepository: MediaRepository) {
+    SuggestionImage(
+        item = item,
+        mediaRepository = mediaRepository,
+        contentDescription = stringResource(Res.string.cd_backdrop),
+        modifier = Modifier.fillMaxSize()
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.3f),
+                        Color.Black.copy(alpha = 0.6f),
+                        Color.Black.copy(alpha = 0.9f)
+                    ),
+                    radius = 1200f
+                )
+            )
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.2f),
+                        Color.Black.copy(alpha = 0.8f)
+                    ),
+                    startY = 0f,
+                    endY = Float.POSITIVE_INFINITY
+                )
+            )
+    )
+}
+
+@Composable
+private fun SuggestionsPager(
+    pagerState: PagerState,
+    suggestions: List<BaseItemDto>,
+    mediaRepository: MediaRepository,
+    onItemClick: (BaseItemDto) -> Unit
+) {
+    val itemCount = suggestions.size
+    val currentItemIndex = pagerState.currentPage.mod(itemCount)
+    val screenWidthDp = containerWidthDp()
+    val isTablet = isTabletLayout(screenWidthDp)
+    val tabletPageWidth = 320.dp
+    val horizontalContentPadding = if (isTablet) {
+        ((screenWidthDp - tabletPageWidth) / 2).coerceAtLeast(24.dp)
+    } else {
+        60.dp
+    }
+    val pagerTopPadding = suggestionsPagerTopPadding()
+    val pagerBottomPadding = suggestionsPagerBottomPadding()
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = pagerTopPadding, bottom = pagerBottomPadding),
+        contentPadding = PaddingValues(horizontal = horizontalContentPadding),
+        pageSpacing = 16.dp,
+        pageSize = if (isTablet) PageSize.Fixed(tabletPageWidth) else PageSize.Fill
+    ) { page ->
+        val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+        val itemIndex = page.mod(itemCount)
+
+        SuggestionsCard(
+            item = suggestions[itemIndex],
+            isActive = itemIndex == currentItemIndex,
+            pageOffset = pageOffset,
+            onItemClick = { onItemClick(suggestions[itemIndex]) },
+            mediaRepository = mediaRepository
+        )
     }
 }
 
@@ -329,19 +353,22 @@ private fun SuggestionsCard(
 }
 
 @Composable
-private fun SuggestionImage(
+fun SuggestionImage(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
     contentDescription: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageType: String = "Primary",
+    width: Int? = null
 ) {
     val context = LocalPlatformContext.current
     val directUrl = item.imageUrl?.takeIf { it.isNotBlank() }
-    val imageUrl by produceState(directUrl, item.id, directUrl) {
+    val imageUrl by produceState(directUrl, item.id, directUrl, imageType) {
         value = directUrl ?: item.id?.let { itemId ->
             mediaRepository.getImageUrlString(
                 itemId = itemId,
-                imageType = "Primary",
+                imageType = imageType,
+                width = width,
                 enableImageEnhancers = false
             )
         } ?: value
@@ -368,32 +395,56 @@ private fun SuggestionImage(
 }
 
 @Composable
-private fun SuggestionDetails(item: BaseItemDto, mediaRepository: MediaRepository) {
+private fun SuggestionDetails(item: BaseItemDto, mediaRepository: MediaRepository, expanded: Boolean) {
     val context = LocalPlatformContext.current
     val logoUrl by produceState<String?>(null, item.id) {
-        value = logoImage(item = item, mediaRepository = mediaRepository)
-            ?: mediaRepository.getTmdbLogoUrl(item)
+        value = (logoImage(item = item, mediaRepository = mediaRepository)
+            ?: mediaRepository.getTmdbLogoUrl(item)).orEmpty()
     }
+    val logoWidth = if (expanded) 240.dp else 180.dp
+    val logoHeight = if (expanded) 44.dp else 40.dp
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(width = 180.dp, height = 40.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.height(logoHeight), contentAlignment = Alignment.Center) {
+            if (expanded && logoUrl?.isBlank() == true) {
+                Text(
+                    text = item.name.orEmpty(),
+                    color = Color.White,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             logoUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 AsyncImage(
                     model = ImageRequest.Builder(context).data(url).crossfade(300).build(),
                     contentDescription = item.name,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.size(width = logoWidth, height = logoHeight),
                     contentScale = ContentScale.Fit
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(if (expanded) 4.dp else 20.dp))
         Box(modifier = Modifier.height(20.dp), contentAlignment = Alignment.Center) {
-            SuggestionMeta(item)
+            SuggestionMeta(item = item, showGenres = expanded)
+        }
+        if (expanded) {
+            Text(
+                text = item.overview.orEmpty(),
+                color = Color.White.copy(alpha = 0.68f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 560.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun SuggestionMeta(item: BaseItemDto) {
+private fun SuggestionMeta(item: BaseItemDto, showGenres: Boolean) {
     val typeText = when (item.type) {
         "Movie" -> stringResource(Res.string.suggestions_type_movie)
         "Series" -> stringResource(Res.string.suggestions_type_tv_series)
@@ -415,6 +466,9 @@ private fun SuggestionMeta(item: BaseItemDto) {
         if (typeText.isNotBlank()) {
             if (needsSep) append("  •  ")
             append(typeText)
+        }
+        if (showGenres) {
+            item.genres?.take(3)?.takeIf { it.isNotEmpty() }?.let { append("  •  ${it.joinToString(", ")}") }
         }
     }
     Text(

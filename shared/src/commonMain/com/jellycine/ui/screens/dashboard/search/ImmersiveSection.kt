@@ -3,21 +3,16 @@ package com.jellycine.ui.screens.dashboard.search
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.PlatformContext
-import coil3.SingletonImageLoader
+import androidx.compose.ui.unit.*
+import coil3.*
 import coil3.compose.LocalPlatformContext
 import coil3.request.*
 import com.jellycine.data.model.BaseItemDto
@@ -50,7 +45,15 @@ fun ImmersiveSection(
     modifier: Modifier = Modifier,
     discoveryTabs: List<SearchDiscoveryTab> = emptyList(),
     selectedDiscoveryTab: SearchDiscoveryTab? = null,
-    onDiscoveryTabClick: (SearchDiscoveryTab) -> Unit = {}
+    onDiscoveryTabClick: (SearchDiscoveryTab) -> Unit = {},
+    placeholder: @Composable () -> Unit = { SuggestionsShimmer() },
+    stories: @Composable () -> Unit = {
+        SuggestionsStoriesView(
+            mediaRepository = mediaRepository,
+            suggestions = movies,
+            onItemClick = onItemClick
+        )
+    }
 ) {
     val context = LocalPlatformContext.current
     val imageLoader = SingletonImageLoader.get(context)
@@ -166,13 +169,9 @@ fun ImmersiveSection(
             .height(containerHeightDp())
     ) {
         if (isLoading || !isFirstImageReady) {
-            SuggestionsShimmer()
+            placeholder()
         } else {
-            SuggestionsStoriesView(
-                mediaRepository = mediaRepository,
-                suggestions = movies,
-                onItemClick = onItemClick
-            )
+            stories()
         }
 
         if (discoveryTabs.isNotEmpty()) {
@@ -197,19 +196,23 @@ fun ImmersiveSection(
 }
 
 @Composable
-private fun SuggestionsShimmer() {
+fun suggestionsShimmerBrush(): Brush {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val offset by transition.animateFloat(
         initialValue = -1f, targetValue = 2f,
         animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
         label = "offset"
     )
-    val brush = Brush.linearGradient(
+    return Brush.linearGradient(
         listOf(Color(0xFF111111), Color(0xFF1A1A1A), Color(0xFF222222), Color(0xFF1A1A1A), Color(0xFF111111)),
         start = androidx.compose.ui.geometry.Offset(offset * 1000f, 0f),
         end = androidx.compose.ui.geometry.Offset(offset * 1000f + 600f, 0f)
     )
+}
 
+@Composable
+private fun SuggestionsShimmer() {
+    val brush = suggestionsShimmerBrush()
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A))) {
@@ -248,13 +251,14 @@ private fun SuggestionsShimmer() {
 }
 
 @Composable
-private fun DiscoveryTabChip(
+fun DiscoveryTabChip(
     tab: SearchDiscoveryTab,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = Modifier.selectable(
+        modifier = modifier.selectable(
             selected = selected,
             onClick = onClick
         ),

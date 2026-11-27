@@ -20,72 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
-import androidx.lifecycle.*
 import androidx.lifecycle.compose.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.shared.R
 import com.jellycine.util.image.disableEmbyPosterEnhancers
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
-import coil3.imageLoader
-import coil3.request.*
-import kotlinx.coroutines.delay
-import java.util.concurrent.ConcurrentHashMap
 import com.jellycine.ui.screens.dashboard.search.*
-
-private object SearchBurstImagePrefetcher {
-    private val prefetchedPrimary = ConcurrentHashMap.newKeySet<String>()
-
-    fun clear() { prefetchedPrimary.clear() }
-
-    suspend fun preload(
-        items: List<BaseItemDto>,
-        mediaRepository: com.jellycine.data.repository.MediaRepository,
-        context: android.content.Context,
-        enableImageEnhancers: Boolean
-    ) {
-        if (items.isEmpty()) return
-        val imageLoader = context.imageLoader
-        val distinctItems = items.asSequence()
-            .filter { !it.id.isNullOrBlank() }
-            .distinctBy { it.id }
-            .toList()
-            .take(36)
-
-        suspend fun enqueuePrimary(item: BaseItemDto) {
-            val itemId = item.id ?: return
-            if (!prefetchedPrimary.add(itemId)) return
-            val enhancers = !item.type.equals("Episode", ignoreCase = true) && enableImageEnhancers
-            val url = mediaRepository.getImageUrlString(
-                itemId = itemId,
-                imageType = "Primary",
-                width = 300,
-                height = 450,
-                quality = 80,
-                enableImageEnhancers = enhancers
-            )
-            if (!url.isNullOrBlank()) {
-                imageLoader.enqueue(
-                    ImageRequest.Builder(context)
-                        .data(url)
-                        .memoryCachePolicy(CachePolicy.ENABLED)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .networkCachePolicy(CachePolicy.ENABLED)
-                        .crossfade(false)
-                        .allowHardware(true)
-                        .allowRgb565(true)
-                        .build()
-                )
-            }
-        }
-
-        distinctItems.take(10).forEach { enqueuePrimary(it) }
-        if (distinctItems.size > 10) {
-            delay(200)
-            distinctItems.drop(10).forEach { enqueuePrimary(it) }
-        }
-    }
-}
 
 @Composable
 fun SearchContainer(
@@ -107,54 +48,22 @@ fun SearchContainer(
     val selectedDiscoveryTab by viewModel.selectedDiscoveryTab.collectAsStateWithLifecycle()
     val selectedSearchTypes by viewModel.selectedSearchTypes.collectAsStateWithLifecycle()
 
-    val activeServerId by authRepository.getActiveServerId().collectAsStateWithLifecycle(
-        initialValue = authRepository.getActiveSessionSnapshot().activeServerId
-    )
     val disablePosterEnhancers = disableEmbyPosterEnhancers()
-    val pagerFocusRequester = remember { FocusRequester() }
-    val searchIconFocusRequester = remember { FocusRequester() }
+    val carouselFocusRequester = remember { FocusRequester() }
+    val selectedTabFocusRequester = remember { FocusRequester() }
     val keyboardFocusRequester = remember { FocusRequester() }
-    val lifecycleOwner = LocalLifecycleOwner.current
 
     var isKeyboardOpen by remember { mutableStateOf(false) }
     val isSearchActive = searchQuery.isNotEmpty()
-    val hasSearchResults = remember(
-        uiState.movieResults, uiState.showResults, uiState.episodeResults,
-        uiState.seerrMovieResults, uiState.seerrShowResults
-    ) {
-        uiState.movieResults.isNotEmpty() || uiState.showResults.isNotEmpty() ||
-            uiState.episodeResults.isNotEmpty() || uiState.seerrMovieResults.isNotEmpty() ||
-            uiState.seerrShowResults.isNotEmpty()
-    }
 
-    LaunchedEffect(disablePosterEnhancers) { SearchBurstImagePrefetcher.clear() }
+    SeerrConnectionEffect(viewModel = viewModel, authRepository = authRepository)
 
-    LaunchedEffect(activeServerId) { viewModel.refreshSeerrConnectionState(activeServerId) }
-
-    DisposableEffect(lifecycleOwner, activeServerId) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshSeerrConnectionState(activeServerId)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val burstPrefetchItems = remember(isSearchActive, uiState.movieResults, uiState.showResults, uiState.episodeResults) {
-        if (isSearchActive) {
-            buildList {
-                addAll(uiState.movieResults.take(12))
-                addAll(uiState.showResults.take(12))
-                addAll(uiState.episodeResults.take(12))
-            }.filter { it.id != null && !it.name.isNullOrBlank() }.distinctBy { it.id }
-        } else emptyList()
-    }
-
-    LaunchedEffect(burstPrefetchItems.hashCode(), disablePosterEnhancers) {
-        if (burstPrefetchItems.isEmpty()) return@LaunchedEffect
-        SearchBurstImagePrefetcher.preload(burstPrefetchItems, mediaRepository, context, !disablePosterEnhancers)
-    }
+    SearchPrefetchEffect(
+        uiState = uiState,
+        isSearchActive = isSearchActive,
+        mediaRepository = mediaRepository,
+        disablePosterEnhancers = disablePosterEnhancers
+    )
 
     LaunchedEffect(isKeyboardOpen) {
         if (isKeyboardOpen) keyboardFocusRequester.requestFocus()
@@ -170,46 +79,62 @@ fun SearchContainer(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        val showSeerrDiscovery = selectedDiscoveryTab.seerrCategory != null && uiState.isSeerrConnected &&
-            (uiState.seerrDiscoveryLoading || uiState.seerrDiscoveryItems.isNotEmpty())
+        val showSeerrDiscovery = uiState.showsSeerrDiscovery(selectedDiscoveryTab)
 
         if (!isKeyboardOpen) {
+            val suggestions = if (showSeerrDiscovery) uiState.seerrDiscoveryItems else uiState.suggestions
+            val openSuggestion: (BaseItemDto) -> Unit = {
+                onNavigateToDetail(it.withJellyfinNavigationId())
+            }
+
             ImmersiveSection(
-                movies = if (showSeerrDiscovery) uiState.seerrDiscoveryItems else uiState.suggestions,
+                mediaRepository = mediaRepository,
+                movies = suggestions,
                 isLoading = if (showSeerrDiscovery) uiState.seerrDiscoveryLoading else uiState.SuggestionsLoading,
-                onItemClick = { onNavigateToDetail(it.withJellyfinNavigationId()) },
+                onItemClick = openSuggestion,
                 modifier = Modifier.fillMaxSize(),
-                pagerFocusRequester = pagerFocusRequester,
-                onUpPressed = { searchIconFocusRequester.requestFocus() }
+                placeholder = { SuggestionsSkeleton() },
+                stories = {
+                    TvSuggestionsStories(
+                        suggestions = suggestions,
+                        onItemClick = openSuggestion,
+                        mediaRepository = mediaRepository,
+                        carouselFocusRequester = carouselFocusRequester,
+                        onUpPressed = { selectedTabFocusRequester.requestFocus() }
+                    )
+                }
             )
 
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(start = 32.dp, top = 18.dp, end = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val tabs = if (uiState.isSeerrConnected) SearchDiscoveryTab.entries.toList() else listOf(SearchDiscoveryTab.SUGGESTIONS)
-                    tabs.forEach { tab ->
+                    uiState.discoveryTabs.forEach { tab ->
                         DiscoveryTabChip(
                             tab = tab,
                             selected = tab == selectedDiscoveryTab,
-                            onClick = { viewModel.selectDiscoveryTab(tab) }
+                            onClick = { viewModel.selectDiscoveryTab(tab) },
+                            modifier = if (tab == selectedDiscoveryTab) {
+                                Modifier.focusRequester(selectedTabFocusRequester)
+                            } else {
+                                Modifier
+                            }
                         )
                     }
                 }
 
-                SearchIconButton(
-                    focusRequester = searchIconFocusRequester,
-                    onClick = { isKeyboardOpen = true },
-                    onDownPressed = { pagerFocusRequester.requestFocus() }
-                )
+                SearchIconButton(onClick = { isKeyboardOpen = true })
             }
         }
 
@@ -282,7 +207,7 @@ fun SearchContainer(
 
                         if (uiState.isSearching) {
                             SearchResultsViewSkeleton(modifier = Modifier.weight(1f))
-                        } else if (hasSearchResults) {
+                        } else if (uiState.hasSearchResults) {
                             SearchResultsView(
                                 uiState = uiState,
                                 mediaRepository = mediaRepository,
@@ -331,30 +256,25 @@ fun SearchContainer(
 }
 
 @Composable
-private fun SearchIconButton(
-    focusRequester: FocusRequester,
-    onClick: () -> Unit,
-    onDownPressed: () -> Unit = {}
-) {
+private fun SearchIconButton(onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier
-            .size(48.dp)
-            .focusRequester(focusRequester)
+            .size(32.dp)
             .onFocusChanged { isFocused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
                     when (event.key) {
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> { onClick(); true }
-                        Key.DirectionDown -> { onDownPressed(); true }
                         else -> false
                     }
                 } else false
             }
             .clickable { onClick() }
             .focusable(),
-        color = if (isFocused) Color.White else Color.White.copy(alpha = 0.15f),
+        color = if (isFocused) Color.White else Color.Transparent,
+        border = BorderStroke(2.dp, if (isFocused) Color.White else Color.White.copy(alpha = 0.15f)),
         shape = CircleShape
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -362,7 +282,7 @@ private fun SearchIconButton(
                 imageVector = Icons.Default.Search,
                 contentDescription = stringResource(R.string.search),
                 tint = if (isFocused) Color.Black else Color.White,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -433,48 +353,4 @@ private fun KeyboardKey(label: String, onClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
     }
-}
-
-@Composable
-private fun SearchTypeChips(
-    selectedTypes: Set<SearchMediaType>,
-    onToggle: (SearchMediaType) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SearchMediaType.entries.forEach { type ->
-            val selected = type in selectedTypes
-            Card(
-                modifier = Modifier.clickable { onToggle(type) },
-                colors = CardDefaults.cardColors(
-                    containerColor = if (selected) Color.White else Color.White.copy(alpha = 0.12f)
-                ),
-                shape = RoundedCornerShape(18.dp)
-            ) {
-                Text(
-                    text = type.label(),
-                    color = if (selected) Color.Black else Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchMediaType.label(): String = when (this) {
-    SearchMediaType.MOVIE -> stringResource(R.string.movies)
-    SearchMediaType.SERIES -> stringResource(R.string.search_results_shows)
-    SearchMediaType.EPISODE -> stringResource(R.string.search_results_episodes)
-}
-
-private fun BaseItemDto.withJellyfinNavigationId(): BaseItemDto {
-    val jellyfinMediaId = providerIds?.get("jellyfin")?.takeIf { it.isNotBlank() } ?: return this
-    return copy(id = jellyfinMediaId)
 }
