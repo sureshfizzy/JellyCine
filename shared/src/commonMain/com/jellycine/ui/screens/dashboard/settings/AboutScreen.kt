@@ -12,25 +12,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import org.jetbrains.compose.resources.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jellycine.resources.*
-import org.jetbrains.compose.resources.stringResource
 
-private const val GithubUrl = "https://github.com/sureshfizzy/JellyCine"
-private const val PrivacyUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/PRIVACY"
-private const val LicenseUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/LICENSE"
-private const val BuyMeACoffeeUrl = "https://www.buymeacoffee.com/Sureshfizzy"
-private const val PatreonUrl = "https://www.patreon.com/c/sureshs/membership"
-private const val ContactEmail = "Sureshfizzy0503@gmail.com"
+const val GithubUrl = "https://github.com/sureshfizzy/JellyCine"
+const val PrivacyUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/PRIVACY"
+const val LicenseUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/LICENSE"
+const val BuyMeACoffeeUrl = "https://www.buymeacoffee.com/Sureshfizzy"
+const val PatreonUrl = "https://www.patreon.com/c/sureshs/membership"
+const val ContactEmail = "Sureshfizzy0503@gmail.com"
 private const val GithubIconUrl = "https://cdn.simpleicons.org/github/white?viewbox=auto"
 private const val BuyMeACoffeeIconUrl = "https://cdn.simpleicons.org/buymeacoffee?viewbox=auto"
 private const val PatreonIconUrl = "https://cdn.simpleicons.org/patreon/white?viewbox=auto"

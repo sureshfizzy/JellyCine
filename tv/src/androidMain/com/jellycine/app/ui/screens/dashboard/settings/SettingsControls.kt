@@ -14,21 +14,70 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.*
 import com.jellycine.app.ui.screens.dashboard.media.*
 import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
+import com.jellycine.data.preferences.NetworkPreferences
+import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
 import com.jellycine.ui.components.common.ProfileImageLoader
 
-private val CardSurface = Color.White.copy(alpha = 0.05f)
-private val CardBorder = Color.White.copy(alpha = 0.08f)
-private val MutedText = Color.White.copy(alpha = 0.64f)
+internal val CardSurface = Color.White.copy(alpha = 0.05f)
+internal val CardBorder = Color.White.copy(alpha = 0.08f)
+internal val MutedText = Color.White.copy(alpha = 0.64f)
 private val AdminText = Color(0xFF4FD06B)
-private val DangerText = Color(0xFFEF4444)
+
+internal object SettingsPalette {
+    val Blue = Color(0xFF3B82F6)
+    val Indigo = Color(0xFF6366F1)
+    val Purple = Color(0xFF8B5CF6)
+    val Cyan = Color(0xFF06B6D4)
+    val LightCyan = Color(0xFF22D3EE)
+    val SkyBlue = Color(0xFF5AA9FA)
+}
+
+internal val ThemeMusicModes = listOf(
+    Preferences.THEME_MUSIC_NO,
+    Preferences.THEME_MUSIC_ONCE,
+    Preferences.THEME_MUSIC_ENDLESS
+)
+
+internal fun themeMusicLabel(mode: String): Int = when (mode) {
+    Preferences.THEME_MUSIC_ONCE -> R.string.interface_theme_music_once
+    Preferences.THEME_MUSIC_ENDLESS -> R.string.interface_theme_music_endless
+    else -> R.string.interface_theme_music_no
+}
+
+internal fun <T> List<T>.after(current: T): T = this[(indexOf(current) + 1) % size]
+
+internal fun List<Int>.nextAbove(current: Int): Int = firstOrNull { it > current } ?: first()
+
+internal fun Modifier.onHorizontalKeys(onMove: ((Int) -> Unit)?): Modifier = onPreviewKeyEvent { event ->
+    val direction = when (event.key) {
+        Key.DirectionLeft -> -1
+        Key.DirectionRight -> 1
+        else -> 0
+    }
+    if (onMove == null || direction == 0) {
+        false
+    } else {
+        if (event.type == KeyEventType.KeyDown) onMove(direction)
+        true
+    }
+}
+
+@Composable
+internal fun imageCacheSizeLabel(sizeMb: Int): String {
+    return if (sizeMb == NetworkPreferences.AUTO_IMAGE_MEMORY_CACHE_MB) {
+        stringResource(R.string.settings_auto)
+    } else {
+        stringResource(R.string.cache_settings_cache_size_value_mb, sizeMb)
+    }
+}
 
 internal data class SettingsAccount(
     val username: String,
@@ -39,10 +88,13 @@ internal data class SettingsAccount(
     val isAdministrator: Boolean
 )
 
-internal sealed interface QuickSettingControl {
-    data object Picker : QuickSettingControl
-    data object Cycle : QuickSettingControl
-    data class Toggle(val checked: Boolean) : QuickSettingControl
+internal sealed interface SettingsControl {
+    data object Picker : SettingsControl
+    data object Cycle : SettingsControl
+    data object Adjust : SettingsControl
+    data object Link : SettingsControl
+    data object Info : SettingsControl
+    data class Toggle(val checked: Boolean) : SettingsControl
 }
 
 internal data class QuickSetting(
@@ -50,7 +102,7 @@ internal data class QuickSetting(
     val accentColor: Color,
     val label: String,
     val value: String,
-    val control: QuickSettingControl,
+    val control: SettingsControl,
     val onClick: () -> Unit
 )
 
@@ -60,7 +112,6 @@ internal data class SettingsArea(
     val accentColor: Color,
     val title: String,
     val summary: String,
-    val opensScreen: Boolean = true,
     val onClick: () -> Unit
 )
 
@@ -213,7 +264,7 @@ private fun AccountBar(
         SettingsChip(
             label = stringResource(R.string.logout),
             icon = Icons.AutoMirrored.Rounded.Logout,
-            color = DangerText,
+            color = MaterialTheme.colorScheme.error,
             onClick = onLogout
         )
     }
@@ -254,9 +305,10 @@ private fun QuickSettingCard(
                     modifier = Modifier.weight(1f)
                 )
                 when (val control = setting.control) {
-                    is QuickSettingControl.Toggle -> ToggleIndicator(control.checked)
-                    QuickSettingControl.Cycle -> TrailingIcon(Icons.Rounded.Autorenew)
-                    QuickSettingControl.Picker -> TrailingIcon(Icons.Rounded.ChevronRight)
+                    is SettingsControl.Toggle -> ToggleIndicator(control.checked)
+                    SettingsControl.Cycle -> TrailingIcon(Icons.Rounded.Autorenew)
+                    SettingsControl.Picker -> TrailingIcon(Icons.Rounded.ChevronRight)
+                    else -> Unit
                 }
             }
         }
@@ -272,7 +324,7 @@ private fun AreaTile(
 
     SettingsCard(
         onClick = {
-            if (area.opensScreen) returnTarget.markSelected()
+            returnTarget.markSelected()
             area.onClick()
         },
         modifier = modifier
@@ -309,7 +361,7 @@ private fun AreaTile(
 }
 
 @Composable
-private fun SettingsCard(
+internal fun SettingsCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusedScale: Float = 1.035f,
@@ -334,7 +386,7 @@ private fun SettingsCard(
 }
 
 @Composable
-private fun SettingsChip(
+internal fun SettingsChip(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -370,12 +422,13 @@ private fun SettingsChip(
 }
 
 @Composable
-private fun SettingsText(
+internal fun SettingsText(
     text: String,
     size: TextUnit,
     weight: FontWeight = FontWeight.Normal,
     color: Color = Color.White,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1
 ) {
     Text(
         text = text,
@@ -383,14 +436,14 @@ private fun SettingsText(
         fontSize = size,
         lineHeight = size * 1.35f,
         fontWeight = weight,
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )
 }
 
 @Composable
-private fun SettingsLabel(text: String) {
+internal fun SettingsLabel(text: String) {
     Text(
         text = text.uppercase(),
         color = Color.White.copy(alpha = 0.42f),
@@ -402,7 +455,7 @@ private fun SettingsLabel(text: String) {
 }
 
 @Composable
-private fun TrailingIcon(icon: ImageVector) {
+internal fun TrailingIcon(icon: ImageVector) {
     Icon(
         imageVector = icon,
         contentDescription = null,
@@ -412,7 +465,7 @@ private fun TrailingIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun ToggleIndicator(checked: Boolean) {
+internal fun ToggleIndicator(checked: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 34.dp, height = 20.dp)
@@ -425,118 +478,5 @@ private fun ToggleIndicator(checked: Boolean) {
                 .size(14.dp)
                 .background(Color.White, CircleShape)
         )
-    }
-}
-
-@Composable
-internal fun SettingsOptionDrawer(
-    title: String,
-    options: List<String>,
-    selected: String,
-    onSelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val selectedFocusRequester = remember { FocusRequester() }
-    val selectedIndex = remember { options.indexOf(selected).coerceAtLeast(0) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(320.dp)
-                    .fillMaxHeight()
-                    .background(Color(0xFF121214))
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
-                options.forEachIndexed { index, option ->
-                    DrawerOption(
-                        label = option,
-                        isSelected = option == selected,
-                        modifier = if (index == selectedIndex) {
-                            Modifier.focusRequester(selectedFocusRequester)
-                        } else {
-                            Modifier
-                        },
-                        onClick = { onSelected(option) }
-                    )
-                }
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            selectedFocusRequester.requestFocus()
-        }
-    }
-}
-
-@Composable
-internal fun LogoutConfirmDialog(
-    username: String,
-    serverName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val cancelFocusRequester = remember { FocusRequester() }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Column(
-            modifier = Modifier
-                .width(420.dp)
-                .background(Color(0xFF121214), RoundedCornerShape(24.dp))
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.logout),
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "$username · $serverName",
-                color = Color.White,
-                fontSize = 13.sp
-            )
-            Text(
-                text = stringResource(R.string.settings_sign_out_subtitle),
-                color = MutedText,
-                fontSize = 12.sp
-            )
-            Row(
-                modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SettingsChip(
-                    label = stringResource(R.string.cancel),
-                    modifier = Modifier.focusRequester(cancelFocusRequester),
-                    onClick = onDismiss
-                )
-                SettingsChip(
-                    label = stringResource(R.string.logout),
-                    onClick = onConfirm
-                )
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            cancelFocusRequester.requestFocus()
-        }
     }
 }

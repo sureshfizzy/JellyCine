@@ -28,6 +28,19 @@ private fun textExitTransition(duration: Int = 300): ExitTransition {
 
 private const val DASHBOARD_ROUTE_KEY = "dashboard_route"
 
+private fun NavGraphBuilder.settingsScreen(
+    route: String,
+    content: @Composable () -> Unit
+) {
+    composable(
+        route,
+        enterTransition = { textTransition(450) },
+        exitTransition = { textExitTransition(350) }
+    ) {
+        content()
+    }
+}
+
 @UnstableApi
 @Composable
 fun AppNavigation() {
@@ -206,6 +219,9 @@ fun AppNavigation() {
                     },
                     onNavigateToInterfaceSettings = {
                         navController.navigate("interface_settings")
+                    },
+                    onNavigateToNetworkSettings = {
+                        navController.navigate("network_settings")
                     },
                     onNavigateToCacheSettings = {
                         navController.navigate("cache_settings")
@@ -427,67 +443,28 @@ fun AppNavigation() {
                 )
             }
 
-            composable(
-                "player_settings",
-                enterTransition = { textTransition(450) },
-                exitTransition = { textExitTransition(350) }
-            ) {
-                PlayerSettingsScreen(
-                    onBackPressed = {
-                        navController.popBackStack()
-                    },
-                    onNavigateToSubtitleSettings = {
-                        navController.navigate("subtitle_settings")
-                    }
-                )
+            settingsScreen("player_settings") {
+                PlayerSettingsScreen()
             }
 
-            composable(
-                "subtitle_settings",
-                enterTransition = { textTransition(450) },
-                exitTransition = { textExitTransition(350) }
-            ) {
-                SubtitleSettingsScreen(
-                    onBackPressed = {
-                        navController.popBackStack()
-                    }
-                )
+            settingsScreen("subtitle_settings") {
+                SubtitleSettingsScreen()
             }
 
-            composable(
-                "interface_settings",
-                enterTransition = { textTransition(450) },
-                exitTransition = { textExitTransition(350) }
-            ) {
-                InterfaceSettingsScreen(
-                    onBackPressed = {
-                        navController.popBackStack()
-                    }
-                )
+            settingsScreen("interface_settings") {
+                InterfaceSettingsScreen()
             }
 
-            composable(
-                "cache_settings",
-                enterTransition = { textTransition(450) },
-                exitTransition = { textExitTransition(350) }
-            ) {
-                CacheSettingsScreen(
-                    onBackPressed = {
-                        navController.popBackStack()
-                    }
-                )
+            settingsScreen("network_settings") {
+                NetworkSettingsScreen()
             }
 
-            composable(
-                "about",
-                enterTransition = { textTransition(450) },
-                exitTransition = { textExitTransition(350) }
-            ) {
-                AboutScreen(
-                    onBackPressed = {
-                        navController.popBackStack()
-                    }
-                )
+            settingsScreen("cache_settings") {
+                CacheSettingsScreen()
+            }
+
+            settingsScreen("about") {
+                AboutScreen()
             }
         }
 }

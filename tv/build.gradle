@@ -71,6 +71,8 @@ kotlin {
                 // Audio and video processing
                 implementation 'androidx.media3:media3-effect:1.11.1'
 
+                implementation 'com.google.zxing:core:3.5.4'
+
                 // Permissions handling
                 implementation 'com.google.accompanist:accompanist-permissions:0.37.3'
             }
