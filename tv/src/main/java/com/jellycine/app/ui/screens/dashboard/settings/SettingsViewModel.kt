@@ -1,22 +1,14 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
 import android.content.Context
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.jellycine.preferences.Preferences
+import androidx.lifecycle.*
 import com.jellycine.data.model.UserDto
 import com.jellycine.data.network.trimTrailingSlash
 import com.jellycine.data.preferences.NetworkPreferences
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepository
+import com.jellycine.data.repository.*
 import com.jellycine.app.ui.screens.dashboard.home.CachedData
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
-import com.jellycine.data.repository.SavedServer
 
 data class SettingsUiState(
     val user: UserDto? = null,
@@ -27,24 +19,17 @@ data class SettingsUiState(
     val isAdministrator: Boolean? = null,
     val savedServers: List<SavedServer> = emptyList(),
     val activeServerId: String? = null,
-    val wifiOnlyDownloads: Boolean = false,
     val requestTimeoutMs: Int = NetworkPreferences.DEFAULT_REQUEST_TIMEOUT_MS,
     val connectionTimeoutMs: Int = NetworkPreferences.DEFAULT_CONNECTION_TIMEOUT_MS,
     val socketTimeoutMs: Int = NetworkPreferences.DEFAULT_SOCKET_TIMEOUT_MS,
     val imageMemoryCacheMb: Int = NetworkPreferences.DEFAULT_IMAGE_MEMORY_CACHE_MB,
     val imageCachingEnabled: Boolean = NetworkPreferences.DEFAULT_IMAGE_CACHING_ENABLED,
-    val isLoading: Boolean = false,
     val error: String? = null
 )
 
-class SettingsViewModel(
-    private val context: Context,
-    private val includeProfileData: Boolean = true,
-    private val includeLocalSettings: Boolean = true
-) : ViewModel() {
+class SettingsViewModel(private val context: Context) : ViewModel() {
     private val authRepository = AuthRepositoryProvider.getInstance(context)
     private val mediaRepository = MediaRepository(context)
-    private val preferences = Preferences(context)
     private val networkPreferences = NetworkPreferences(context)
     private val initialSessionSnapshot = authRepository.getActiveSessionSnapshot()
     private var activeUserSessionKey: String? = null
@@ -56,10 +41,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             authRepository.savedServer()
         }
-        if (includeLocalSettings) {
-            loadPreferences()
-            loadNetworkPreferences()
-        }
+        loadNetworkPreferences()
         loadUserData()
     }
 
@@ -77,13 +59,7 @@ class SettingsViewModel(
         )
     }
 
-    private fun loadPreferences() {
-        _uiState.value = _uiState.value.copy(
-            wifiOnlyDownloads = preferences.isWifiOnlyDownloadsEnabled()
-        )
-    }
-
-    private fun loadNetworkPreferences() {
+    fun loadNetworkPreferences() {
         val networkConfig = networkPreferences.getTimeoutConfig()
         _uiState.value = _uiState.value.copy(
             requestTimeoutMs = networkConfig.requestTimeoutMs,
@@ -130,19 +106,9 @@ class SettingsViewModel(
                         isAdministrator = if (isSameSession) currentState.isAdministrator else null,
                         savedServers = availableServers,
                         activeServerId = snapshot.activeServerId,
-                        user = if (includeProfileData && isSameSession) currentState.user else null,
-                        isLoading = if (includeProfileData) {
-                            !isSameSession || currentState.user == null
-                        } else {
-                            false
-                        },
+                        user = if (isSameSession) currentState.user else null,
                         error = null
                     )
-
-                    if (!includeProfileData) {
-                        activeUserSessionKey = sessionKey
-                        return@collectLatest
-                    }
 
                     if (activeUserSessionKey == sessionKey && _uiState.value.user != null) {
                         return@collectLatest
@@ -203,7 +169,6 @@ class SettingsViewModel(
                     }
                 },
                 isAdministrator = user?.policy?.isAdministrator,
-                isLoading = false,
                 error = null
             )
             val activeUsername = username ?: _uiState.value.username
@@ -218,7 +183,6 @@ class SettingsViewModel(
             )
         } else {
             _uiState.value = _uiState.value.copy(
-                isLoading = false,
                 error = userResult.exceptionOrNull()?.message
             )
         }
@@ -239,11 +203,6 @@ class SettingsViewModel(
 
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
-    }
-
-    fun setWifiOnlyDownloads(enabled: Boolean) {
-        preferences.setWifiOnlyDownloadsEnabled(enabled)
-        _uiState.value = _uiState.value.copy(wifiOnlyDownloads = enabled)
     }
 
     fun setRequestTimeoutMs(milliseconds: Int) {

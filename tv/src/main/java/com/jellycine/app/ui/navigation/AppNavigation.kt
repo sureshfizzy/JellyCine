@@ -201,10 +201,12 @@ fun AppNavigation() {
                     onNavigateToPlayerSettings = {
                         navController.navigate("player_settings")
                     },
+                    onNavigateToSubtitleSettings = {
+                        navController.navigate("subtitle_settings")
+                    },
                     onNavigateToInterfaceSettings = {
                         navController.navigate("interface_settings")
                     },
-                    onNavigateToDownloads = {},
                     onNavigateToCacheSettings = {
                         navController.navigate("cache_settings")
                     },

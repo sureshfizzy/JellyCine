@@ -1,57 +1,25 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
-import android.content.Context
-import android.content.Intent
+import android.content.*
+import android.media.MediaCodecList
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import android.os.Build
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Policy
-import androidx.compose.material.icons.rounded.StarRate
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -80,6 +48,7 @@ fun AboutScreen(
     onBackPressed: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val supportedCodecs = remember(context) { getSupportedCodecsSummary(context) }
 
     Scaffold(
         containerColor = Color.Black,
@@ -159,6 +128,37 @@ fun AboutScreen(
                         title = stringResource(R.string.about_contact_developer),
                         subtitle = stringResource(R.string.about_contact_developer_subtitle),
                         onClick = { composeEmail(context) }
+                    )
+                }
+            }
+
+            item { AboutSectionLabel(stringResource(R.string.settings_device_info)) }
+            item {
+                AboutSectionCard {
+                    AboutActionRow(
+                        icon = Icons.Rounded.Tv,
+                        title = stringResource(R.string.settings_device_model),
+                        subtitle = stringResource(
+                            R.string.settings_device_model_value,
+                            Build.MANUFACTURER,
+                            Build.MODEL
+                        )
+                    )
+                    HorizontalDivider(color = AboutBorderColor)
+                    AboutActionRow(
+                        icon = Icons.Rounded.Android,
+                        title = stringResource(R.string.settings_android_version),
+                        subtitle = stringResource(
+                            R.string.settings_android_version_value,
+                            Build.VERSION.RELEASE,
+                            Build.VERSION.SDK_INT
+                        )
+                    )
+                    HorizontalDivider(color = AboutBorderColor)
+                    AboutActionRow(
+                        icon = Icons.Rounded.VideoLibrary,
+                        title = stringResource(R.string.settings_video_codecs),
+                        subtitle = supportedCodecs
                     )
                 }
             }
@@ -280,12 +280,12 @@ private fun AboutActionRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable { onClick?.invoke() }
             .padding(horizontal = 18.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -324,11 +324,13 @@ private fun AboutActionRow(
             )
         }
 
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = title,
-            tint = Color.White.copy(alpha = 0.42f)
-        )
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = title,
+                tint = Color.White.copy(alpha = 0.42f)
+            )
+        }
     }
 }
 
@@ -349,5 +351,43 @@ private fun composeEmail(context: Context) {
 private fun launchIntent(context: Context, intent: Intent) {
     runCatching {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+private fun getSupportedCodecsSummary(context: Context): String {
+    return try {
+        val mediaCodecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+        val videoCodecs = mutableSetOf<String>()
+        mediaCodecList.codecInfos.forEach { codecInfo ->
+            if (!codecInfo.isEncoder) {
+                codecInfo.supportedTypes.forEach { type ->
+                    if (type.startsWith("video/")) {
+                        videoCodecs.add(readableCodecName(type))
+                    }
+                }
+            }
+        }
+
+        if (videoCodecs.isEmpty()) context.getString(R.string.settings_unavailable) else videoCodecs.sorted().joinToString(", ")
+    } catch (_: Exception) {
+        context.getString(R.string.settings_unavailable)
+    }
+}
+
+private fun readableCodecName(mimeType: String): String {
+    return when (mimeType.lowercase()) {
+        "video/avc" -> "H.264"
+        "video/hevc" -> "H.265"
+        "video/x-vnd.on2.vp9" -> "VP9"
+        "video/av01" -> "AV1"
+        "video/dolby-vision" -> "Dolby Vision"
+        "video/mp4v-es" -> "MPEG-4"
+        "video/3gpp" -> "H.263"
+        "video/mpeg2" -> "MPEG-2"
+        "video/raw" -> "RAW"
+        else -> {
+            val subtype = mimeType.substringAfter('/', mimeType)
+            subtype.substringAfterLast('.').uppercase()
+        }
     }
 }

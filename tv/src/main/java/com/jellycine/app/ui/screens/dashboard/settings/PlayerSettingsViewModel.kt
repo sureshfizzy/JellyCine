@@ -1,13 +1,10 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
 import android.content.Context
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import com.jellycine.player.preferences.PlayerPreferences
 
@@ -29,12 +26,7 @@ data class PlayerSettingsUiState(
     val seekBackwardIntervalSeconds: Int = PlayerPreferences.DEFAULT_SEEK_INTERVAL_SECONDS,
     val seekForwardIntervalSeconds: Int = PlayerPreferences.DEFAULT_SEEK_INTERVAL_SECONDS,
     val skipIntroEnabled: Boolean = PlayerPreferences.DEFAULT_SKIP_INTRO_ENABLED,
-    val chapterMarkersEnabled: Boolean = PlayerPreferences.DEFAULT_CHAPTER_MARKERS_ENABLED,
-    
-
-    // Loading states
-    val isLoading: Boolean = false,
-    val error: String? = null
+    val chapterMarkersEnabled: Boolean = PlayerPreferences.DEFAULT_CHAPTER_MARKERS_ENABLED
 )
 
 class PlayerSettingsViewModel(private val context: Context) : ViewModel() {
@@ -57,7 +49,7 @@ class PlayerSettingsViewModel(private val context: Context) : ViewModel() {
     }
 
     
-    private fun loadSettings() {
+    fun loadSettings() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 hardwareDecodingEnabled = playerPreferences.isHardwareAccelerationEnabled(),
@@ -203,9 +195,5 @@ class PlayerSettingsViewModel(private val context: Context) : ViewModel() {
         _uiState.value = _uiState.value.copy(
             chapterMarkersEnabled = playerPreferences.areChapterMarkersEnabled()
         )
-    }
-    
-    fun clearError() {
-        _uiState.value = _uiState.value.copy(error = null)
     }
 }

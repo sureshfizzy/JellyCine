@@ -753,4 +753,5 @@
     <string name="subtitle_search_deleted">Subtitle removed.</string>
     <string name="subtitle_search_delete_error">Couldn\'t remove that subtitle.</string>
     <string name="subtitle_search_delete_denied">You don\'t have permission to delete subtitles.</string>
+    <string name="settings_quick_settings">Quick settings</string>
 </resources>

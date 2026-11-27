@@ -441,7 +441,7 @@ internal fun ViewAllDrawer(
 }
 
 @Composable
-private fun DrawerOption(
+internal fun DrawerOption(
     label: String,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
