@@ -2,11 +2,9 @@ package com.jellycine.app
 
 import android.app.Application
 import android.content.Context
-import coil3.PlatformContext
-import coil3.ImageLoader
-import coil3.SingletonImageLoader
-import com.jellycine.app.locale.AppLanguageManager
-import com.jellycine.app.util.logging.CrashHandler
+import coil3.*
+import com.jellycine.locale.AppLanguageManager
+import com.jellycine.util.logging.CrashHandler
 import com.jellycine.util.image.ImageLoaderConfig
 import dagger.hilt.android.HiltAndroidApp
 

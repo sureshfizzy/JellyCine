@@ -1,61 +1,26 @@
 package com.jellycine.ui.screens.detail
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 
-import com.jellycine.player.core.defaultSubtitleDisplayTitle
-import com.jellycine.player.core.mediaStreamDisplayTitles
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import com.jellycine.player.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
 import com.jellycine.data.model.MediaStream
-import com.jellycine.resources.Res
-import com.jellycine.resources.dolby_vision_badge
-import com.jellycine.resources.hdr10_badge
-import com.jellycine.resources.hdr10plus_badge
-import com.jellycine.resources.hdr_badge
-import com.jellycine.resources.ic_dolby_atmos
+import com.jellycine.resources.*
 
 @Composable
 internal fun TrackSection(
@@ -418,27 +383,27 @@ fun OptionSelectorRow(
     }
 }
 
-internal fun buildVideoOptions(streams: List<MediaStream>): List<String> {
+fun buildVideoOptions(streams: List<MediaStream>): List<String> {
     return OptionLabels(mediaStreamDisplayTitles(streams, "Video"))
 }
 
-internal fun buildAudioOptions(streams: List<MediaStream>): List<String> {
+fun buildAudioOptions(streams: List<MediaStream>): List<String> {
     return OptionLabels(mediaStreamDisplayTitles(streams, "Audio"))
 }
 
-internal fun buildSubtitleOptions(streams: List<MediaStream>): List<String> {
+fun buildSubtitleOptions(streams: List<MediaStream>): List<String> {
     val options = mutableListOf("Off")
     options += mediaStreamDisplayTitles(streams, "Subtitle")
     return OptionLabels(options)
 }
 
-internal fun buildDefaultSubtitleOption(streams: List<MediaStream>): String {
+fun buildDefaultSubtitleOption(streams: List<MediaStream>): String {
     return defaultSubtitleDisplayTitle(streams)
 }
 
 
 
-internal fun OptionLabels(options: List<String>): List<String> {
+fun OptionLabels(options: List<String>): List<String> {
     val counts = mutableMapOf<String, Int>()
     return options.map { option ->
         val seen = (counts[option] ?: 0) + 1
@@ -448,7 +413,7 @@ internal fun OptionLabels(options: List<String>): List<String> {
 }
 
 
-internal fun AudioStreamIndex(
+fun AudioStreamIndex(
     streams: List<MediaStream>,
     selectedOption: String
 ): Int? {
@@ -463,7 +428,7 @@ internal fun AudioStreamIndex(
     return audioStreams[optionOrdinal].index
 }
 
-internal fun SubtitleStreamIndex(
+fun SubtitleStreamIndex(
     streams: List<MediaStream>,
     selectedOption: String
 ): Int? {
@@ -480,7 +445,7 @@ internal fun SubtitleStreamIndex(
     return subtitleStreams[optionOrdinal].index
 }
 
-internal fun AudioStreamIndex(
+fun AudioStreamIndex(
     streams: List<MediaStream>,
     streamIndex: Int?
 ): String? {
@@ -494,7 +459,7 @@ internal fun AudioStreamIndex(
     return buildAudioOptions(streams).getOrNull(streamOrdinal)
 }
 
-internal fun SubtitleStreamIndex(
+fun SubtitleStreamIndex(
     streams: List<MediaStream>,
     streamIndex: Int?
 ): String? {

@@ -1,15 +1,10 @@
-package com.jellycine.app.ui.screens.auth
+package com.jellycine.ui.screens.auth
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import androidx.lifecycle.*
+import com.jellycine.data.repository.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 data class ServerSwitchUiState(
     val isSwitching: Boolean = false,

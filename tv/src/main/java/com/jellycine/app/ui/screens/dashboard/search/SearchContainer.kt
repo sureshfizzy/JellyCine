@@ -1,58 +1,37 @@
 package com.jellycine.app.ui.screens.dashboard.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import androidx.lifecycle.*
+import androidx.lifecycle.compose.*
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.shared.R
 import com.jellycine.util.image.disableEmbyPosterEnhancers
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.SearchMediaType
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 import coil3.imageLoader
 import coil3.request.*
 import kotlinx.coroutines.delay
 import java.util.concurrent.ConcurrentHashMap
+import com.jellycine.ui.screens.dashboard.search.*
 
 private object SearchBurstImagePrefetcher {
     private val prefetchedPrimary = ConcurrentHashMap.newKeySet<String>()
@@ -111,20 +90,26 @@ private object SearchBurstImagePrefetcher {
 @Composable
 fun SearchContainer(
     onNavigateToDetail: (BaseItemDto) -> Unit = {},
-    onCancel: () -> Unit = {},
-    viewModel: SearchViewModel = hiltViewModel()
+    onCancel: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val authRepository = remember(context) { AuthRepositoryProvider.getInstance(context) }
+    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
+    val viewModel: SearchViewModel = viewModel {
+        SearchViewModel(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
+            seerr = SeerSearch(SeerrRepository(context.applicationContext))
+        )
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedDiscoveryTab by viewModel.selectedDiscoveryTab.collectAsStateWithLifecycle()
     val selectedSearchTypes by viewModel.selectedSearchTypes.collectAsStateWithLifecycle()
 
-    val context = LocalContext.current
-    val authRepository = remember(context) { AuthRepositoryProvider.getInstance(context) }
     val activeServerId by authRepository.getActiveServerId().collectAsStateWithLifecycle(
         initialValue = authRepository.getActiveSessionSnapshot().activeServerId
     )
-    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val disablePosterEnhancers = disableEmbyPosterEnhancers()
     val pagerFocusRequester = remember { FocusRequester() }
     val searchIconFocusRequester = remember { FocusRequester() }
@@ -300,6 +285,8 @@ fun SearchContainer(
                         } else if (hasSearchResults) {
                             SearchResultsView(
                                 uiState = uiState,
+                                mediaRepository = mediaRepository,
+                                disablePosterEnhancers = disablePosterEnhancers,
                                 onItemClick = onNavigateToDetail,
                                 modifier = Modifier.weight(1f)
                             )
@@ -490,14 +477,4 @@ private fun SearchMediaType.label(): String = when (this) {
 private fun BaseItemDto.withJellyfinNavigationId(): BaseItemDto {
     val jellyfinMediaId = providerIds?.get("jellyfin")?.takeIf { it.isNotBlank() } ?: return this
     return copy(id = jellyfinMediaId)
-}
-
-@Composable
-fun SearchDiscoveryTab.label(): String = when (this) {
-    SearchDiscoveryTab.SUGGESTIONS -> stringResource(R.string.suggestions)
-    SearchDiscoveryTab.TRENDING -> stringResource(R.string.search_discover_trending)
-    SearchDiscoveryTab.POPULAR_MOVIES -> stringResource(R.string.search_discover_popular_movies)
-    SearchDiscoveryTab.POPULAR_SHOWS -> stringResource(R.string.search_discover_popular_shows)
-    SearchDiscoveryTab.UPCOMING_MOVIES -> stringResource(R.string.search_discover_upcoming_movies)
-    SearchDiscoveryTab.UPCOMING_SHOWS -> stringResource(R.string.search_discover_upcoming_shows)
 }

@@ -1,101 +1,36 @@
-package com.jellycine.app.ui.screens.auth
+package com.jellycine.ui.screens.auth
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.PersonAddAlt1
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.jellycine.shared.R
-import com.jellycine.data.network.DiscoveredServer
-import com.jellycine.data.network.ServerDiscovery
-import com.jellycine.data.network.canonicalServerUrlKey
-import com.jellycine.data.repository.AuthRepository
+import com.jellycine.ui.components.common.*
+import com.jellycine.data.network.*
+import com.jellycine.data.repository.*
 import kotlinx.coroutines.launch
-import com.jellycine.data.repository.SavedServer
 
-internal var discoveredServerUrl: String? = null
+var discoveredServerUrl: String? = null
 
 private fun SavedServer.isActiveServer(activeServerId: String?): Boolean {
     return id == activeServerId
 }
 
 @Stable
-internal class ServerSwitchDialogsState {
+class ServerSwitchDialogsState {
     var showServerSwitchDialog by mutableStateOf(false)
         private set
     var showUserSwitchDialog by mutableStateOf(false)
@@ -150,12 +85,12 @@ internal class ServerSwitchDialogsState {
 }
 
 @Composable
-internal fun rememberServerSwitchDialogsState(): ServerSwitchDialogsState {
+fun rememberServerSwitchDialogsState(): ServerSwitchDialogsState {
     return remember { ServerSwitchDialogsState() }
 }
 
 @Composable
-internal fun ServerSwitchDialogsHost(
+fun ServerSwitchDialogsHost(
     state: ServerSwitchDialogsState,
     savedServers: List<SavedServer>,
     activeServerId: String?,
@@ -245,152 +180,7 @@ internal fun ServerSwitchDialogsHost(
 }
 
 @Composable
-internal fun ProfileImageLoader(
-    imageUrl: String?,
-    serverTypeRaw: String? = null,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    var hasError by remember { mutableStateOf(false) }
-    val profileRequest = remember(imageUrl) {
-        imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            ImageRequest.Builder(context)
-                .data(url)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(300)
-                .build()
-        }
-    }
-
-    LaunchedEffect(profileRequest) {
-        hasError = false
-    }
-    val avatarImage = profileRequest == null || hasError
-    val placeholderResId = remember(serverTypeRaw) {
-        when {
-            serverTypeRaw.equals("EMBY", ignoreCase = true) -> R.drawable.ic_emby_placeholder
-            else -> R.drawable.ic_jellyfin_placeholder
-        }
-    }
-
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        if (avatarImage) {
-            Image(
-                painter = painterResource(id = placeholderResId),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(0.62f)
-            )
-        } else {
-            AsyncImage(
-                model = profileRequest,
-                contentDescription = stringResource(R.string.settings_profile_picture),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape),
-                onError = {
-                    hasError = true
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun AmoledDialogFrame(
-    dismissOnRequest: Boolean,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    val scrimInteractionSource = remember { MutableInteractionSource() }
-    val sheetInteractionSource = remember { MutableInteractionSource() }
-
-    Dialog(
-        onDismissRequest = {
-            if (dismissOnRequest) {
-                onDismiss()
-            }
-        },
-        properties = DialogProperties(
-            dismissOnBackPress = dismissOnRequest,
-            dismissOnClickOutside = dismissOnRequest,
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.76f))
-                .clickable(
-                    enabled = dismissOnRequest,
-                    indication = null,
-                    interactionSource = scrimInteractionSource
-                ) { onDismiss() },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .widthIn(max = 880.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
-                        .blur(64.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x2211B6FF),
-                                    Color(0x1400E5FF),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = RoundedCornerShape(36.dp)
-                        )
-                )
-
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            indication = null,
-                            interactionSource = sheetInteractionSource
-                        ) {},
-                    shape = RoundedCornerShape(30.dp),
-                    color = Color(0xFF020202),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFF090909),
-                                        Color(0xFF020202)
-                                    )
-                                )
-                            )
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
-                    ) {
-                        content()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ServerSwitchDialog(
+fun ServerSwitchDialog(
     servers: List<SavedServer>,
     activeServerId: String?,
     isSwitching: Boolean,
@@ -713,7 +503,7 @@ private data class ServerGroupUiModel(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun UserSwitchDialog(
+fun UserSwitchDialog(
     users: List<SavedServer>,
     activeServerId: String?,
     serverName: String?,
@@ -725,240 +515,166 @@ internal fun UserSwitchDialog(
     onRequestRemoveUser: (SavedServer) -> Unit,
     onUserSelected: (SavedServer) -> Unit
 ) {
-    Dialog(
-        onDismissRequest = {
-            if (dismissOnRequest) {
-                onDismiss()
-            }
-        },
-        properties = DialogProperties(
-            dismissOnBackPress = dismissOnRequest,
-            dismissOnClickOutside = dismissOnRequest,
-            usePlatformDefaultWidth = false
-        )
+    AmoledDialogFrame(
+        dismissOnRequest = dismissOnRequest,
+        onDismiss = onDismiss
     ) {
-        val scrimInteractionSource = remember { MutableInteractionSource() }
-        val sheetInteractionSource = remember { MutableInteractionSource() }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.76f))
-                .clickable(
-                    enabled = dismissOnRequest,
-                    indication = null,
-                    interactionSource = scrimInteractionSource
-                ) { onDismiss() },
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .widthIn(max = 880.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
-                        .blur(64.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x2211B6FF),
-                                    Color(0x1400E5FF),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = RoundedCornerShape(36.dp)
-                        )
+            Text(
+                text = serverName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(R.string.settings_whos_watching),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            if (users.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.settings_no_saved_users_for_server),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.78f)
                 )
+            } else {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val compactLayout = maxWidth < 640.dp
+                    val activeUserIndex = remember(users, activeServerId) {
+                        users.indexOfFirst { it.isActiveServer(activeServerId) }.coerceAtLeast(0)
+                    }
 
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            indication = null,
-                            interactionSource = sheetInteractionSource
-                        ) {},
-                    shape = RoundedCornerShape(30.dp),
-                    color = Color(0xFF020202),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFF090909),
-                                        Color(0xFF020202)
+                    if (compactLayout) {
+                        val listState = rememberLazyListState()
+                        val scope = rememberCoroutineScope()
+                        val showLeftIndicator by remember(listState) {
+                            derivedStateOf { listState.canScrollBackward }
+                        }
+                        val showRightIndicator by remember(listState) {
+                            derivedStateOf { listState.canScrollForward }
+                        }
+
+                        LaunchedEffect(users, activeUserIndex) {
+                            if (users.isNotEmpty()) {
+                                listState.scrollToItem(activeUserIndex)
+                            }
+                        }
+
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            LazyRow(
+                                state = listState,
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
+                                contentPadding = PaddingValues(horizontal = 10.dp)
+                            ) {
+                                items(items = users, key = { it.id }) { user ->
+                                    WhoWatchingUserCard(
+                                        user = user,
+                                        activeServerId = activeServerId,
+                                        isSwitching = isSwitching,
+                                        showRemoveAction = showRemoveAction,
+                                        onUserSelected = onUserSelected,
+                                        onRequestRemoveUser = onRequestRemoveUser,
+                                        modifier = Modifier.width(104.dp)
                                     )
-                                )
-                            )
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = serverName?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White
-                            )
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Text(
-                                text = stringResource(R.string.settings_whos_watching),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-
-                            Spacer(modifier = Modifier.height(28.dp))
-
-                            if (users.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.settings_no_saved_users_for_server),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White.copy(alpha = 0.78f)
-                                )
-                            } else {
-                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                    val compactLayout = maxWidth < 640.dp
-                                    val activeUserIndex = remember(users, activeServerId) {
-                                        users.indexOfFirst { it.isActiveServer(activeServerId) }.coerceAtLeast(0)
-                                    }
-
-                                    if (compactLayout) {
-                                        val listState = rememberLazyListState()
-                                        val scope = rememberCoroutineScope()
-                                        val showLeftIndicator by remember(listState) {
-                                            derivedStateOf { listState.canScrollBackward }
-                                        }
-                                        val showRightIndicator by remember(listState) {
-                                            derivedStateOf { listState.canScrollForward }
-                                        }
-
-                                        LaunchedEffect(users, activeUserIndex) {
-                                            if (users.isNotEmpty()) {
-                                                listState.scrollToItem(activeUserIndex)
-                                            }
-                                        }
-
-                                        Box(modifier = Modifier.fillMaxWidth()) {
-                                            LazyRow(
-                                                state = listState,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
-                                                contentPadding = PaddingValues(horizontal = 10.dp)
-                                            ) {
-                                                items(items = users, key = { it.id }) { user ->
-                                                    WhoWatchingUserCard(
-                                                        user = user,
-                                                        activeServerId = activeServerId,
-                                                        isSwitching = isSwitching,
-                                                        showRemoveAction = showRemoveAction,
-                                                        onUserSelected = onUserSelected,
-                                                        onRequestRemoveUser = onRequestRemoveUser,
-                                                        modifier = Modifier.width(104.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            if (showLeftIndicator) {
-                                                WhoWatchingScrollIndicator(
-                                                    modifier = Modifier
-                                                        .align(Alignment.CenterStart)
-                                                        .padding(start = 4.dp),
-                                                    rotateDegrees = 180f,
-                                                    onClick = {
-                                                        val targetIndex =
-                                                            (listState.firstVisibleItemIndex - 1).coerceAtLeast(0)
-                                                        scope.launch {
-                                                            listState.animateScrollToItem(targetIndex)
-                                                        }
-                                                    }
-                                                )
-                                            }
-
-                                            if (showRightIndicator) {
-                                                WhoWatchingScrollIndicator(
-                                                    modifier = Modifier
-                                                        .align(Alignment.CenterEnd)
-                                                        .padding(end = 4.dp),
-                                                    onClick = {
-                                                        val targetIndex =
-                                                            (listState.firstVisibleItemIndex + 1)
-                                                                .coerceAtMost((users.lastIndex).coerceAtLeast(0))
-                                                        scope.launch {
-                                                            listState.animateScrollToItem(targetIndex)
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        val maxItemsPerRow = if (maxWidth >= 920.dp) 5 else 4
-
-                                        FlowRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(
-                                                space = 28.dp,
-                                                alignment = Alignment.CenterHorizontally
-                                            ),
-                                            verticalArrangement = Arrangement.spacedBy(24.dp),
-                                            maxItemsInEachRow = maxItemsPerRow
-                                        ) {
-                                            users.forEach { user ->
-                                                WhoWatchingUserCard(
-                                                    user = user,
-                                                    activeServerId = activeServerId,
-                                                    isSwitching = isSwitching,
-                                                    showRemoveAction = showRemoveAction,
-                                                    onUserSelected = onUserSelected,
-                                                    onRequestRemoveUser = onRequestRemoveUser,
-                                                    modifier = Modifier.width(112.dp)
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(28.dp))
-
-                            OutlinedButton(
-                                enabled = !isSwitching,
-                                onClick = onAddUser,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color.White,
-                                    containerColor = Color(0x14000000)
-                                ),
-                                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PersonAddAlt1,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                            if (showLeftIndicator) {
+                                WhoWatchingScrollIndicator(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .padding(start = 4.dp),
+                                    rotateDegrees = 180f,
+                                    onClick = {
+                                        val targetIndex =
+                                            (listState.firstVisibleItemIndex - 1).coerceAtLeast(0)
+                                        scope.launch {
+                                            listState.animateScrollToItem(targetIndex)
+                                        }
+                                    }
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = stringResource(R.string.settings_add_user),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                            }
+
+                            if (showRightIndicator) {
+                                WhoWatchingScrollIndicator(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 4.dp),
+                                    onClick = {
+                                        val targetIndex =
+                                            (listState.firstVisibleItemIndex + 1)
+                                                .coerceAtMost((users.lastIndex).coerceAtLeast(0))
+                                        scope.launch {
+                                            listState.animateScrollToItem(targetIndex)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        val maxItemsPerRow = if (maxWidth >= 920.dp) 5 else 4
+
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                space = 28.dp,
+                                alignment = Alignment.CenterHorizontally
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(24.dp),
+                            maxItemsInEachRow = maxItemsPerRow
+                        ) {
+                            users.forEach { user ->
+                                WhoWatchingUserCard(
+                                    user = user,
+                                    activeServerId = activeServerId,
+                                    isSwitching = isSwitching,
+                                    showRemoveAction = showRemoveAction,
+                                    onUserSelected = onUserSelected,
+                                    onRequestRemoveUser = onRequestRemoveUser,
+                                    modifier = Modifier.width(112.dp)
                                 )
                             }
                         }
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            OutlinedButton(
+                enabled = !isSwitching,
+                onClick = onAddUser,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.White,
+                    containerColor = Color(0x14000000)
+                ),
+                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PersonAddAlt1,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.settings_add_user),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -1097,7 +813,7 @@ private fun WhoWatchingUserCard(
 }
 
 @Composable
-internal fun RemoveServerConfirmDialog(
+fun RemoveServerConfirmDialog(
     server: SavedServer,
     isRemoving: Boolean,
     onDismiss: () -> Unit,

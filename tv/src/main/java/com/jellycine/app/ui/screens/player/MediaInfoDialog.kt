@@ -1,85 +1,18 @@
 package com.jellycine.app.ui.screens.player
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import java.util.Locale
-
-data class MediaMetadataInfo(
-    val hdrFormat: HdrFormatInfo? = null,
-    val videoFormat: VideoFormatInfo? = null,
-    val audioFormat: AudioFormatInfo? = null,
-    val hardwareAcceleration: HardwareAccelerationInfo? = null,
-    val streamContainer: String? = null,
-    val streamBitrateKbps: Int? = null,
-    val playMethod: String = "Direct Play"
-)
-
-data class HdrFormatInfo(
-    val isSupported: Boolean,
-    val currentFormat: String? = null,
-    val deviceCapabilities: String,
-    val analysisResult: String? = null
-)
-
-data class VideoFormatInfo(
-    val codec: String,
-    val resolution: String,
-    val mimeType: String,
-    val colorInfo: String? = null,
-    val profile: String? = null,
-    val frameRate: Float? = null,
-    val bitrateKbps: Int? = null,
-    val bitDepth: Int? = null
-)
-
-data class AudioFormatInfo(
-    val codec: String,
-    val channels: String,
-    val bitrate: String? = null,
-    val sampleRate: String? = null,
-    val language: String? = null,
-    val isDefault: Boolean = false
-)
-
-data class HardwareAccelerationInfo(
-    val isHardwareDecoding: Boolean,
-    val activeVideoCodec: String? = null,
-    val activeAudioCodec: String? = null,
-    val decoderType: String,
-    val asyncModeEnabled: Boolean,
-    val performanceMetrics: String? = null
-)
+import com.jellycine.ui.screens.player.*
 
 @Composable
 fun MediaInfoDialog(

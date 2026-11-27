@@ -19,10 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
-import com.jellycine.app.ui.screens.auth.ProfileImageLoader
 import com.jellycine.app.ui.screens.dashboard.media.*
 import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
 import com.jellycine.shared.R
+import com.jellycine.ui.components.common.ProfileImageLoader
 
 private val CardSurface = Color.White.copy(alpha = 0.05f)
 private val CardBorder = Color.White.copy(alpha = 0.08f)

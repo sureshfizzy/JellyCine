@@ -25,13 +25,9 @@ import androidx.compose.ui.unit.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.shared.R
 import com.jellycine.ui.theme.*
-import com.jellycine.data.network.DiscoveredServer
+import com.jellycine.data.network.*
 import com.jellycine.data.repository.AuthRepositoryProvider
-
-enum class AuthStep {
-    SERVER_CONNECTION,
-    LOGIN
-}
+import com.jellycine.ui.screens.auth.*
 
 @Composable
 fun AuthScreen(
@@ -44,7 +40,10 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val authViewModel: AuthScreenViewModel = viewModel {
-        AuthScreenViewModel(context.applicationContext as android.app.Application)
+        AuthScreenViewModel(
+            authRepository = AuthRepositoryProvider.getInstance(context),
+            serverDiscovery = { ServerDiscovery.discoverServers(context.applicationContext) }
+        )
     }
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     val serverSwitchViewModel: ServerSwitchViewModel = viewModel {

@@ -469,7 +469,7 @@ fun DetailScreen(
 }
 
 @Composable
-internal fun MoreFromSeasonSection(
+fun MoreFromSeasonSection(
     episodes: List<BaseItemDto>,
     mediaRepository: MediaRepository,
     title: String,
@@ -679,7 +679,7 @@ internal fun BaseItemPerson.isCreditType(expectedType: String): Boolean {
         role.equals(expectedType, ignoreCase = true)
 }
 
-internal fun episodeHeaderText(item: BaseItemDto): String? {
+fun episodeHeaderText(item: BaseItemDto): String? {
     if (item.type != "Episode") return null
     val title = item.name?.takeIf { it.isNotBlank() } ?: "Unknown"
     val season = item.parentIndexNumber

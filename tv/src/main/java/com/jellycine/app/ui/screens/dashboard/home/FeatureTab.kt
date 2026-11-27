@@ -1,124 +1,35 @@
 package com.jellycine.app.ui.screens.dashboard.home
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import androidx.compose.ui.res.stringResource
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
-import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.*
 import coil3.imageLoader
 import coil3.request.*
 import com.jellycine.shared.R
-import com.jellycine.app.ui.screens.auth.ProfileImageLoader
 import com.jellycine.util.image.imageTagFor
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.PersistedHomeSnapshot
-import com.jellycine.data.repository.ActiveSessionSnapshot
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-internal object CachedData {
-    var featuredItems: List<BaseItemDto> = emptyList()
-    var lastLoadTime: Long = 0
-    private var _isCurrentlyLoading: Boolean = false
-
-    val isCurrentlyLoading: Boolean get() = _isCurrentlyLoading
-
-    fun shouldRefresh(): Boolean {
-        return featuredItems.isEmpty() || System.currentTimeMillis() - lastLoadTime > 300_000
-    }
-
-    fun updateFeaturedItems(items: List<BaseItemDto>) {
-        featuredItems = items
-        lastLoadTime = System.currentTimeMillis()
-        _isCurrentlyLoading = false
-    }
-
-    fun clearAllCache() {
-        featuredItems = emptyList()
-        lastLoadTime = 0
-        _isCurrentlyLoading = false
-    }
-
-    fun markAsLoading(loading: Boolean) {
-        _isCurrentlyLoading = loading
-    }
-}
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import kotlinx.coroutines.*
+import com.jellycine.ui.components.common.ProfileImageLoader
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -266,13 +177,6 @@ fun FeatureTab(
         authRepository.updateActiveServerProfileImage(
             profileImageUrl = profileUrl ?: persistedProfileUrl
         )
-    }
-
-    LaunchedEffect(featuredItems, isLoading) {
-        CachedData.markAsLoading(isLoading)
-        if (featuredItems.isNotEmpty()) {
-            CachedData.updateFeaturedItems(featuredItems)
-        }
     }
 
     LaunchedEffect(metadataQualifiedFeaturedItems.value) {

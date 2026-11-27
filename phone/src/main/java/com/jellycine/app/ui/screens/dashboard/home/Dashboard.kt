@@ -1,320 +1,49 @@
 package com.jellycine.app.ui.screens.dashboard.home
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.app.download.DownloadRepositoryProvider
 import com.jellycine.preferences.Preferences
 import com.jellycine.util.image.JellyfinPosterImage
 import com.jellycine.app.cast.CastController
-import com.jellycine.app.ui.screens.cast.CastPlayback
-import com.jellycine.app.ui.screens.cast.loadCastPlaybackData
-import com.jellycine.app.ui.components.common.InlineTrailerPlayer
-import com.jellycine.app.ui.components.common.ScreenCastButton
+import com.jellycine.app.ui.screens.cast.*
+import com.jellycine.app.ui.components.common.*
 import com.jellycine.ui.components.common.*
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.MediaStream
-import com.jellycine.data.model.HomeLibrarySectionData
-import com.jellycine.data.model.PersistedHomeSnapshot
-import com.jellycine.data.model.SeerrCatalog
-import com.jellycine.ui.screens.dashboard.home.SeerrCatalogSection
-import com.jellycine.ui.screens.dashboard.home.availableInLibrary
-import com.jellycine.data.network.NetworkModule
-import com.jellycine.data.network.NetworkStatus
-import com.jellycine.data.network.isAuthenticationStatusFailure
-import com.jellycine.data.network.sameServerUrl
-import com.jellycine.data.network.trimTrailingSlash
+import com.jellycine.data.model.*
+import com.jellycine.ui.screens.dashboard.home.*
+import com.jellycine.data.network.*
 import com.jellycine.data.preferences.NetworkPreferences
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.data.repository.SeerrRepository
-import com.jellycine.app.ui.screens.auth.ServerSwitchDialogsHost
-import com.jellycine.app.ui.screens.auth.ServerSwitchViewModel
-import com.jellycine.app.ui.screens.auth.rememberServerSwitchDialogsState
+import com.jellycine.data.repository.*
 import com.jellycine.app.ui.screens.dashboard.settings.DownloadsScreen
 import com.jellycine.player.preferences.PlayerPreferences
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.res.stringResource
 import com.jellycine.shared.R
-import com.jellycine.resources.Res
-import com.jellycine.resources.dashboard_failed_next_up
-import com.jellycine.resources.dashboard_next_up
+import com.jellycine.resources.*
 import com.jellycine.detail.CodecUtils
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.Immutable
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.ui.draw.drawWithCache
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.*
 import coil3.request.*
 import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.ui.screens.dashboard.home.*
-import com.jellycine.data.repository.SavedServer
-
-@Stable
-@Immutable
-data class QueryState<T>(
-    val data: T? = null,
-    val isLoading: Boolean = false,
-    val isError: Boolean = false,
-    val error: String? = null,
-    val isStale: Boolean = false,
-    val lastFetched: Long = 0L
-) {
-    val isSuccess: Boolean get() = data != null && !isError
-    val isEmpty: Boolean get() = data == null && !isLoading && !isError
-}
-
-@Stable
-@Immutable
-data class QueryConfig(
-    val staleTime: Long = 300_000L,
-    val retryCount: Int = 1,
-    val retryDelay: Long = 250L,
-    val enabled: Boolean = true,
-    val requestTimeoutMs: Long = NetworkPreferences.DEFAULT_REQUEST_TIMEOUT_MS.toLong()
-)
-
-class QueryManager(private val scope: CoroutineScope) {
-    private val queries = mutableMapOf<String, QueryState<*>>()
-    private val jobs = mutableMapOf<String, Job>()
-
-    @Suppress("UNCHECKED_CAST")
-    fun <T> getQuery(key: String): QueryState<T> {
-        return queries[key] as? QueryState<T> ?: QueryState()
-    }
-
-    fun <T> setQuery(key: String, state: QueryState<T>) {
-        queries[key] = state
-    }
-
-    fun <T> executeQuery(
-        key: String,
-        config: QueryConfig = QueryConfig(),
-        fetcher: suspend () -> T
-    ): QueryState<T> {
-        val currentState = getQuery<T>(key)
-
-        if (!config.enabled) {
-            return currentState
-        }
-
-        val isStale = System.currentTimeMillis() - currentState.lastFetched > config.staleTime
-        val hasNonEmptyData = when (val data = currentState.data) {
-            is Collection<*> -> data.isNotEmpty()
-            is Map<*, *> -> data.isNotEmpty()
-            else -> data != null
-        }
-        if (hasNonEmptyData && !isStale) {
-            return currentState
-        }
-
-        val isAlreadyFetching = jobs[key]?.isActive == true
-        if (isAlreadyFetching) {
-            return currentState
-        }
-
-        val newState = currentState.copy(isLoading = true, isError = false, error = null)
-        setQuery(key, newState)
-
-        jobs[key] = scope.launch {
-            var lastException: Exception? = null
-            var retryCount = 0
-
-            while (retryCount <= config.retryCount) {
-                try {
-                    val result = withTimeout(config.requestTimeoutMs) {
-                        withContext(Dispatchers.IO) { fetcher() }
-                    }
-                    setQuery(key, QueryState(
-                        data = result,
-                        isLoading = false,
-                        isError = false,
-                        error = null,
-                        lastFetched = System.currentTimeMillis()
-                    ))
-                    break
-                } catch (e: Exception) {
-                    lastException = e
-                    retryCount++
-
-                    val Retry = when {
-                        e.message?.contains("timeout", ignoreCase = true) == true -> true
-                        e.message?.contains("connection", ignoreCase = true) == true -> true
-                        e.message?.contains("network", ignoreCase = true) == true -> true
-                        e.message?.contains("failed to connect", ignoreCase = true) == true -> true
-                        e.message?.contains("unable to resolve host", ignoreCase = true) == true -> true
-                        e is TimeoutCancellationException -> false
-                        retryCount <= config.retryCount -> true
-                        else -> false
-                    }
-
-                    if (Retry && retryCount <= config.retryCount) {
-                        delay(config.retryDelay * retryCount)
-                    } else {
-                        setQuery(key, QueryState<T>(
-                            data = currentState.data,
-                            isLoading = false,
-                            isError = true,
-                            error = lastException.message ?: "Unknown error",
-                            lastFetched = currentState.lastFetched
-                        ))
-                        break
-                    }
-                }
-            }
-        }
-
-        return newState
-    }
-
-    fun invalidateQuery(key: String) {
-        val currentState = queries[key]
-        if (currentState != null) {
-            queries[key] = currentState.copy(isStale = true, lastFetched = 0L)
-        }
-    }
-
-    fun cancelQuery(key: String) {
-        jobs[key]?.cancel()
-        jobs.remove(key)
-    }
-
-    fun refreshStaleQueries() {
-        val currentTime = System.currentTimeMillis()
-        queries.forEach { (key, state) ->
-            val isStale = currentTime - state.lastFetched > 300_000L
-            if (isStale && !state.isLoading) {
-                invalidateQuery(key)
-            }
-        }
-    }
-
-    fun cleanup() {
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
-        queries.clear()
-    }
-}
-
-@Composable
-fun <T> useQuery(
-    key: String,
-    config: QueryConfig = QueryConfig(),
-    fetcher: suspend () -> T
-): QueryState<T> {
-    val queryManager = LocalQueryManager.current
-    var state by remember(key, queryManager) { mutableStateOf(queryManager.getQuery<T>(key)) }
-    var hasInitiated by remember(key, queryManager) { mutableStateOf(false) }
-
-    LaunchedEffect(key, config.enabled, queryManager) {
-        if (!config.enabled) return@LaunchedEffect
-
-        hasInitiated = true
-        state = queryManager.executeQuery(key, config, fetcher)
-
-        while (true) {
-            delay(24)
-
-            var currentState = queryManager.getQuery<T>(key)
-            if (currentState.isStale && !currentState.isLoading) {
-                currentState = queryManager.executeQuery(key, config, fetcher)
-            }
-
-            if (currentState != state) {
-                state = currentState
-            }
-        }
-    }
-
-    return if (!hasInitiated && state.data == null && !state.isError) {
-        state.copy(isLoading = true)
-    } else {
-        state
-    }
-}
-
-val LocalQueryManager = compositionLocalOf<QueryManager> {
-    error("QueryManager not provided")
-}
-
-private object DashboardHomeQueryStore {
-    private var ownerSessionKey: String? = null
-    private var manager: QueryManager? = null
-
-    @Synchronized
-    fun get(sessionKey: String?): QueryManager {
-        val existing = manager
-        if (existing != null) {
-            if (sessionKey == null) {
-                return existing
-            }
-            if (ownerSessionKey == sessionKey) {
-                return existing
-            }
-        }
-        manager?.cleanup()
-        ownerSessionKey = sessionKey
-        manager = QueryManager(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
-        return manager!!
-    }
-
-}
-
-data class Movie(
-    val id: String,
-    val title: String,
-    val year: String,
-    val posterUrl: String? = null
-)
+import com.jellycine.ui.screens.auth.*
 
 @Composable
 fun Dashboard(

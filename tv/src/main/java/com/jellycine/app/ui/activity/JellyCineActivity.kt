@@ -3,30 +3,25 @@ package com.jellycine.app.ui.activity
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.*
+import androidx.activity.*
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
-import com.jellycine.app.locale.AppLanguageManager
+import com.jellycine.locale.AppLanguageManager
 import com.jellycine.ui.theme.JellyCineTheme
 import com.jellycine.app.ui.navigation.AppNavigation
-import com.jellycine.app.ui.splash.SplashScreen
-import com.jellycine.app.ui.splash.SplashViewModel
+import com.jellycine.ui.splash.*
 import com.jellycine.auth.AuthStateManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -90,7 +85,7 @@ class JellyCineActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val splashViewModel: SplashViewModel = hiltViewModel()
+                    val splashViewModel: SplashViewModel = viewModel { SplashViewModel(applicationContext) }
                     val shouldShowSplash by splashViewModel.shouldShowSplash.collectAsState()
 
                     Box(modifier = Modifier.fillMaxSize()) {

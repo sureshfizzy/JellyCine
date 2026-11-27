@@ -1,19 +1,12 @@
-package com.jellycine.app.ui.splash
+package com.jellycine.ui.splash
 
 import android.content.Context
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.lifecycle.*
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@HiltViewModel
-class SplashViewModel @Inject constructor(
-    @param:ApplicationContext private val context: Context
+class SplashViewModel(
+    private val context: Context
 ) : ViewModel() {
     
     private val _shouldShowSplash = MutableStateFlow(false)

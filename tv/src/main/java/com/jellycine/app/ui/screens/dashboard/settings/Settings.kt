@@ -1,9 +1,7 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
 import android.content.*
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,13 +19,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.app.BuildConfig
-import com.jellycine.app.ui.screens.auth.*
 import com.jellycine.data.network.sameServerUrl
 import com.jellycine.data.preferences.NetworkPreferences
-import com.jellycine.data.repository.SavedServer
+import com.jellycine.data.repository.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
+import com.jellycine.ui.screens.auth.*
+import com.jellycine.locale.openAppLanguageSettings
+import com.jellycine.ui.screens.dashboard.settings.*
 
 @Composable
 fun Settings(
@@ -41,8 +41,8 @@ fun Settings(
     onAddUser: (serverUrl: String, serverName: String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
-    val viewModel: SettingsViewModel = viewModel { SettingsViewModel(context) }
-    val playerViewModel: PlayerSettingsViewModel = viewModel { PlayerSettingsViewModel(context) }
+    val viewModel: SettingsViewModel = viewModel { createSettingsViewModel(context) }
+    val playerViewModel: PlayerSettingsViewModel = viewModel { createPlayerSettingsViewModel(context) }
     val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
         ServerSwitchViewModel(context.applicationContext as android.app.Application)
     }
@@ -85,6 +85,7 @@ fun Settings(
     }
 
     LaunchedEffect(Unit) {
+        AuthRepositoryProvider.getInstance(context).savedServer()
         viewModel.loadNetworkPreferences()
         playerViewModel.loadSettings()
     }
@@ -345,23 +346,23 @@ private val ThemeMusicModes = listOf(
 
 private fun List<String>.after(current: String): String = this[(indexOf(current) + 1) % size]
 
-private fun openAppLanguageSettings(context: Context) {
-    val appLanguageIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Intent(AndroidSettings.ACTION_APP_LOCALE_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-    } else {
-        Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
-    }
+@Composable
+fun CacheSettingsScreen(onBackPressed: () -> Unit = {}) {
+    val context = LocalContext.current
+    val viewModel: SettingsViewModel = viewModel { createSettingsViewModel(context) }
+    com.jellycine.ui.screens.dashboard.settings.CacheSettingsScreen(
+        viewModel = viewModel,
+        onBackPressed = onBackPressed
+    )
+}
 
-    val fallbackIntent = Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
-    val intentToLaunch = when {
-        appLanguageIntent.resolveActivity(context.packageManager) != null -> appLanguageIntent
-        fallbackIntent.resolveActivity(context.packageManager) != null -> fallbackIntent
-        else -> return
-    }
-
-    context.startActivity(intentToLaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+private fun createSettingsViewModel(context: Context): SettingsViewModel {
+    return SettingsViewModel(
+        authRepository = AuthRepositoryProvider.getInstance(context),
+        mediaRepository = MediaRepositoryProvider.getInstance(context),
+        preferences = Preferences(context),
+        networkPreferences = NetworkPreferences(context)
+    )
 }
 
 @Preview(showBackground = true)

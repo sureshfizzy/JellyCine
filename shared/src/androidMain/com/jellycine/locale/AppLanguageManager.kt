@@ -1,8 +1,10 @@
-package com.jellycine.app.locale
+package com.jellycine.locale
 
-import android.content.Context
-import android.content.res.Configuration
-import android.content.res.Resources
+import android.content.*
+import android.content.res.*
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings as AndroidSettings
 import androidx.core.app.LocaleManagerCompat
 import java.util.Locale
 
@@ -41,4 +43,23 @@ object AppLanguageManager {
         }
         Locale.setDefault(locale)
     }
+}
+
+fun openAppLanguageSettings(context: Context) {
+    val appLanguageIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Intent(AndroidSettings.ACTION_APP_LOCALE_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+    } else {
+        Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
+    }
+
+    val fallbackIntent = Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
+    val intentToLaunch = when {
+        appLanguageIntent.resolveActivity(context.packageManager) != null -> appLanguageIntent
+        fallbackIntent.resolveActivity(context.packageManager) != null -> fallbackIntent
+        else -> return
+    }
+
+    context.startActivity(intentToLaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

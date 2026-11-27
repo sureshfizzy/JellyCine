@@ -1,15 +1,13 @@
 package com.jellycine.app.ui.screens.player
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -20,6 +18,7 @@ import androidx.media3.ui.*
 import com.jellycine.app.player.mpv.MpvPlayerController
 import com.jellycine.player.preferences.PlayerPreferences
 import kotlin.math.roundToInt
+import com.jellycine.ui.screens.player.*
 
 @UnstableApi
 @Composable
@@ -161,60 +160,4 @@ private fun PlayerView.applySubtitlePreferences(playerPreferences: PlayerPrefere
             }
         }
     }
-}
-
-private fun subtitleTextSizeFraction(size: String): Float {
-    return when (size) {
-        PlayerPreferences.SUBTITLE_TEXT_SIZE_SMALL -> 0.04f
-        PlayerPreferences.SUBTITLE_TEXT_SIZE_LARGE -> 0.065f
-        PlayerPreferences.SUBTITLE_TEXT_SIZE_EXTRA_LARGE -> 0.08f
-        else -> 0.0533f // Normal
-    }
-}
-
-private fun subtitleTextColorArgb(color: String, opacityPercent: Int): Int {
-    val baseColor = when (color) {
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_YELLOW -> android.graphics.Color.YELLOW
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_GREEN -> android.graphics.Color.GREEN
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_CYAN -> android.graphics.Color.CYAN
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_BLACK -> android.graphics.Color.BLACK
-        else -> android.graphics.Color.WHITE
-    }
-    return applyAlphaToColor(baseColor, opacityPercent)
-}
-
-private fun subtitleBackgroundColorArgb(color: String): Int {
-    return when (color) {
-        PlayerPreferences.SUBTITLE_BACKGROUND_BLACK -> android.graphics.Color.BLACK
-        PlayerPreferences.SUBTITLE_BACKGROUND_WHITE -> android.graphics.Color.WHITE
-        else -> android.graphics.Color.TRANSPARENT
-    }
-}
-
-private fun subtitleEdgeType(edgeType: String): Int {
-    return when (edgeType) {
-        PlayerPreferences.SUBTITLE_EDGE_TYPE_OUTLINE -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
-        PlayerPreferences.SUBTITLE_EDGE_TYPE_DROP_SHADOW -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-        PlayerPreferences.SUBTITLE_EDGE_TYPE_RAISED -> CaptionStyleCompat.EDGE_TYPE_RAISED
-        PlayerPreferences.SUBTITLE_EDGE_TYPE_DEPRESSED -> CaptionStyleCompat.EDGE_TYPE_DEPRESSED
-        else -> CaptionStyleCompat.EDGE_TYPE_NONE
-    }
-}
-
-private fun subtitleEdgeColor(edgeType: String): Int {
-    return if (edgeType == PlayerPreferences.SUBTITLE_EDGE_TYPE_NONE) {
-        android.graphics.Color.TRANSPARENT
-    } else {
-        android.graphics.Color.BLACK
-    }
-}
-
-private fun applyAlphaToColor(color: Int, opacityPercent: Int): Int {
-    val alpha = ((opacityPercent.coerceIn(0, 100) / 100f) * 255f).roundToInt().coerceIn(0, 255)
-    return android.graphics.Color.argb(
-        alpha,
-        android.graphics.Color.red(color),
-        android.graphics.Color.green(color),
-        android.graphics.Color.blue(color)
-    )
 }

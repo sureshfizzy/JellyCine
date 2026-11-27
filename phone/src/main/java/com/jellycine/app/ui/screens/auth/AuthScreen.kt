@@ -6,16 +6,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.network.ServerDiscovery
 import com.jellycine.data.repository.AuthRepositoryProvider
 import com.jellycine.ui.screens.auth.AuthScreen as SharedAuthScreen
-import androidx.compose.runtime.getValue
+import com.jellycine.ui.screens.auth.*
 
 @Composable
 fun AuthScreen(

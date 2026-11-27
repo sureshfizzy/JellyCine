@@ -1,7 +1,6 @@
 package com.jellycine.ui.screens.dashboard.settings
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import com.jellycine.preferences.Preferences
 import com.jellycine.data.model.*
 import com.jellycine.data.network.trimTrailingSlash
@@ -171,7 +170,7 @@ class SettingsViewModel(
         )
     }
 
-    private fun loadNetworkPreferences() {
+    fun loadNetworkPreferences() {
         val networkConfig = networkPreferences.getTimeoutConfig()
         _uiState.value = _uiState.value.copy(
             requestTimeoutMs = networkConfig.requestTimeoutMs,

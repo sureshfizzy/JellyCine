@@ -2,70 +2,43 @@ package com.jellycine.app.ui.screens.detail
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.shared.R
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.imageTagFor
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.MediaStream
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
+import com.jellycine.util.image.*
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 import kotlinx.coroutines.flow.first
 import android.content.res.Configuration
 import com.jellycine.app.ui.screens.player.PlayerScreen
 import com.jellycine.detail.CodecUtils
-import com.jellycine.ui.components.common.ScreenWrapper
-import com.jellycine.ui.components.common.ShimmerEffect
+import com.jellycine.ui.components.common.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.playback.UserDataRefreshSignals
 import androidx.media3.common.util.UnstableApi
 import androidx.activity.compose.BackHandler
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.*
 import com.jellycine.player.audio.ThemeMusicController
 import com.jellycine.player.core.RemoteTrailerUrl
 import com.jellycine.preferences.Preferences
@@ -535,51 +508,6 @@ fun DetailScreen(
     )
 }
 
-@Composable
-internal fun MoreFromSeasonSection(
-    episodes: List<BaseItemDto>,
-    mediaRepository: MediaRepository,
-    title: String,
-    onEpisodeClick: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (episodes.isEmpty()) return
-
-    Column(
-        modifier = modifier.padding(top = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = title,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp)
-        ) {
-            itemsIndexed(
-                items = episodes,
-                key = { index, episode ->
-                    "${episode.id ?: "${episode.name}-${episode.indexNumber}"}_$index"
-                }
-            ) { _, episode ->
-                EpisodePreviewCard(
-                    episode = episode,
-                    mediaRepository = mediaRepository,
-                    cardWidth = 224.dp,
-                    thumbnailHeight = 126.dp,
-                    onClick = {
-                        episode.id?.let(onEpisodeClick)
-                    }
-                )
-            }
-        }
-    }
-}
-
 internal suspend fun heroImageCandidates(
     item: BaseItemDto,
     mediaRepository: MediaRepository
@@ -685,46 +613,6 @@ internal suspend fun heroImageCandidates(
 
     return candidates
 }
-
-internal suspend fun logoImage(
-    item: BaseItemDto,
-    mediaRepository: MediaRepository
-): String? {
-    val logoItemId = item.logoItemId() ?: return null
-    val logoImageTag = item.imageTagFor(
-        imageType = "Logo",
-        targetItemId = logoItemId
-    ) ?: return mediaRepository.getTmdbLogoUrl(item)
-
-    return mediaRepository.getImageUrl(
-        itemId = logoItemId,
-        imageType = "Logo",
-        width = 1200,
-        quality = 95,
-        imageTag = logoImageTag
-    ).first()
-}
-
-internal fun BaseItemDto.logoItemId(): String? {
-    return if (type == "Episode") {
-        seriesId ?: id
-    } else {
-        id
-    }
-}
-
-internal fun episodeHeaderText(item: BaseItemDto): String? {
-    if (item.type != "Episode") return null
-    val title = item.name?.takeIf { it.isNotBlank() } ?: "Unknown"
-    val season = item.parentIndexNumber
-    val episode = item.indexNumber
-    return when {
-        season != null && episode != null -> "S${season}:E${episode} - $title"
-        episode != null -> "Episode $episode - $title"
-        else -> title
-    }
-}
-
 
 @Composable
 internal fun SeasonsSection(

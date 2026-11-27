@@ -1,22 +1,16 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
 import android.content.Context
-import android.content.Intent
-import android.media.MediaCodecList
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.app.ui.screens.auth.*
 import com.jellycine.data.model.*
 import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.data.repository.*
@@ -25,6 +19,9 @@ import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.settings.*
 import kotlinx.coroutines.launch
+import com.jellycine.ui.screens.auth.*
+import com.jellycine.locale.openAppLanguageSettings
+import com.jellycine.util.getSupportedCodecsSummary
 
 /** Android entry point for the shared settings tab. */
 @Composable
@@ -163,61 +160,4 @@ private fun DeviceInfoDivider() {
         thickness = 1.dp,
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     )
-}
-
-private fun openAppLanguageSettings(context: Context) {
-    val appLanguageIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Intent(AndroidSettings.ACTION_APP_LOCALE_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-    } else {
-        Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
-    }
-
-    val fallbackIntent = Intent(AndroidSettings.ACTION_LOCALE_SETTINGS)
-    val intentToLaunch = when {
-        appLanguageIntent.resolveActivity(context.packageManager) != null -> appLanguageIntent
-        fallbackIntent.resolveActivity(context.packageManager) != null -> fallbackIntent
-        else -> return
-    }
-
-    context.startActivity(intentToLaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-}
-
-private fun getSupportedCodecsSummary(context: Context): String {
-    return try {
-        val mediaCodecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-        val videoCodecs = mutableSetOf<String>()
-        mediaCodecList.codecInfos.forEach { codecInfo ->
-            if (!codecInfo.isEncoder) {
-                codecInfo.supportedTypes.forEach { type ->
-                    if (type.startsWith("video/")) {
-                        videoCodecs.add(readableCodecName(type))
-                    }
-                }
-            }
-        }
-
-        if (videoCodecs.isEmpty()) context.getString(R.string.settings_unavailable) else videoCodecs.sorted().joinToString(", ")
-    } catch (_: Exception) {
-        context.getString(R.string.settings_unavailable)
-    }
-}
-
-private fun readableCodecName(mimeType: String): String {
-    return when (mimeType.lowercase()) {
-        "video/avc" -> "H.264"
-        "video/hevc" -> "H.265"
-        "video/x-vnd.on2.vp9" -> "VP9"
-        "video/av01" -> "AV1"
-        "video/dolby-vision" -> "Dolby Vision"
-        "video/mp4v-es" -> "MPEG-4"
-        "video/3gpp" -> "H.263"
-        "video/mpeg2" -> "MPEG-2"
-        "video/raw" -> "RAW"
-        else -> {
-            val subtype = mimeType.substringAfter('/', mimeType)
-            subtype.substringAfterLast('.').uppercase()
-        }
-    }
 }

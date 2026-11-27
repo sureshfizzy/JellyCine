@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.*
 import com.jellycine.preferences.Preferences
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.app.ui.screens.auth.*
 import com.jellycine.app.ui.screens.dashboard.home.Dashboard
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.app.ui.screens.dashboard.media.*
@@ -32,6 +31,7 @@ import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
 import com.jellycine.ui.screens.dashboard.home.AccountOverview
+import com.jellycine.ui.screens.auth.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

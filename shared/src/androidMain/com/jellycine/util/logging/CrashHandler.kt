@@ -1,11 +1,8 @@
-package com.jellycine.app.util.logging
+package com.jellycine.util.logging
 
 import android.content.Context
 import android.util.Log
-import java.io.File
-import java.io.FileWriter
-import java.io.PrintWriter
-import java.io.StringWriter
+import java.io.*
 import java.text.SimpleDateFormat
 import java.util.*
 import java.lang.ref.WeakReference

@@ -1,7 +1,6 @@
 package com.jellycine.ui.screens.dashboard.settings
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.*
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.player.preferences.PlayerPreferences
@@ -86,7 +85,7 @@ class PlayerSettingsViewModel(
         )
     }
     
-    private fun loadSettings() {
+    fun loadSettings() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 hardwareDecodingEnabled = playerPreferences.isHardwareAccelerationEnabled(),
