@@ -23,12 +23,10 @@ import com.jellycine.ui.theme.JellyCineTheme
 import com.jellycine.app.ui.navigation.AppNavigation
 import com.jellycine.ui.splash.*
 import com.jellycine.auth.AuthStateManager
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 @UnstableApi
-@AndroidEntryPoint
 class JellyCineActivity : ComponentActivity() {
 
     private val notificationPermissionLauncher = registerForActivityResult(

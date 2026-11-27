@@ -18,6 +18,7 @@ dependencyResolutionManagement {
 rootProject.name = "JellyCine"
 include ':phone'
 include ':tv'
+include ':tv:android'
 include ':shared'
 include ':data'
 include ':core'

@@ -18,7 +18,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.app.BuildConfig
 import com.jellycine.data.network.sameServerUrl
 import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.data.repository.*
@@ -222,7 +221,7 @@ fun Settings(
             icon = Icons.Rounded.Info,
             accentColor = Color(0xFF5AA9FA),
             title = stringResource(R.string.about_title),
-            summary = "${stringResource(R.string.about_version_chip, BuildConfig.VERSION_NAME)} · ${Build.MODEL}",
+            summary = "${stringResource(R.string.about_version_chip, appVersionName(context))} · ${Build.MODEL}",
             onClick = onNavigateToAbout
         )
     )

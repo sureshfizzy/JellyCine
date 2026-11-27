@@ -15,19 +15,16 @@ import com.jellycine.player.audio.SpatializerHelper
 import com.jellycine.player.core.*
 import com.jellycine.player.core.PlayMethod
 import com.jellycine.player.preferences.PlayerPreferences
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
-import javax.inject.Inject
 import com.jellycine.ui.screens.player.MediaMetadataInfo
 
 /**
  * Player ViewModel
  */
 @UnstableApi
-@HiltViewModel
-class PlayerViewModel @Inject constructor(
+class PlayerViewModel(
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
     private val _playerState = MutableStateFlow(PlayerState())

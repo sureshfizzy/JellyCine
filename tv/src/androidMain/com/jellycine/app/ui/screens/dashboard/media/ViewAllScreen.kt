@@ -20,8 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.jellycine.app.ui.screens.dashboard.*
 import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
@@ -44,13 +44,13 @@ internal fun ViewAllScreen(
     title: String = "",
     genreId: String? = null,
     onDestinationSelected: (DashboardDestination) -> Unit = {},
-    onItemClick: (BaseItemDto) -> Unit,
-    viewModel: ViewAllViewModel = hiltViewModel()
+    onItemClick: (BaseItemDto) -> Unit
 ) {
+    val context = LocalContext.current
+    val viewModel: ViewAllViewModel = viewModel { ViewAllViewModel(context.applicationContext) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
-    val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
 
     val gridState = rememberLazyGridState()

@@ -7,17 +7,11 @@ import kotlinx.coroutines.*
 import com.jellycine.data.repository.*
 import com.jellycine.data.model.*
 import com.jellycine.ui.screens.dashboard.media.*
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 
 internal const val VIEW_ALL_COLUMNS = 7
 private const val PAGE_SIZE = VIEW_ALL_COLUMNS * 8
 
-@HiltViewModel
-class ViewAllViewModel @Inject constructor(
-    @param:ApplicationContext private val context: Context
-) : ViewModel() {
+class ViewAllViewModel(private val context: Context) : ViewModel() {
 
     private val mediaRepository: MediaRepository by lazy { MediaRepositoryProvider.getInstance(context) }
 

@@ -6,9 +6,7 @@ import coil3.*
 import com.jellycine.locale.AppLanguageManager
 import com.jellycine.util.logging.CrashHandler
 import com.jellycine.util.image.ImageLoaderConfig
-import dagger.hilt.android.HiltAndroidApp
 
-@HiltAndroidApp
 class JellyCineApplication : Application(), SingletonImageLoader.Factory {
 
     override fun attachBaseContext(base: Context) {

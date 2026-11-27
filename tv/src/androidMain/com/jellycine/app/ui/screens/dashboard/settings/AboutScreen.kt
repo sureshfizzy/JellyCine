@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.jellycine.app.BuildConfig
 import com.jellycine.shared.R
 import com.jellycine.util.getSupportedCodecsSummary
 
@@ -192,7 +191,7 @@ private fun AboutHeader(
             border = BorderStroke(1.dp, AboutAccent.copy(alpha = 0.28f))
         ) {
             Text(
-                text = stringResource(R.string.about_version_chip, BuildConfig.VERSION_NAME),
+                text = stringResource(R.string.about_version_chip, appVersionName(LocalContext.current)),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -332,6 +331,10 @@ private fun AboutActionRow(
             )
         }
     }
+}
+
+internal fun appVersionName(context: Context): String {
+    return context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 }
 
 private fun openUrl(context: Context, url: String) {
