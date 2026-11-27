@@ -100,7 +100,13 @@ fun DashboardContainer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A0A0A))
+            .background(
+                if (currentRoute == DashboardDestination.Settings.route) {
+                    Color.Black
+                } else {
+                    Color(0xFF0A0A0A)
+                }
+            )
     ) {
         val railSlotWidth by animateDpAsState(
             targetValue = if (railHasFocus) 130.dp else 48.dp,
