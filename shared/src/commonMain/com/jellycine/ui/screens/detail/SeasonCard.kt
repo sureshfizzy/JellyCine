@@ -461,7 +461,7 @@ fun SeriesProgress.playText(): String? {
 fun UpNextRow(
     progress: SeriesProgress,
     mediaRepository: MediaRepository,
-    onPlay: (BaseItemDto) -> Unit,
+    onEpisodeClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     currentCardModifier: Modifier = Modifier
 ) {
@@ -478,7 +478,7 @@ fun UpNextRow(
                 cardModifier = if (isCurrent) currentCardModifier else Modifier,
                 withinSeries = true,
                 showPlayRing = isCurrent,
-                onClick = { onPlay(episode) }
+                onClick = { episode.id?.let(onEpisodeClick) }
             )
         }
     )

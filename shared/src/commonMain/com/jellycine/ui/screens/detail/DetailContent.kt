@@ -1133,7 +1133,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                                 UpNextRow(
                                     progress = seriesProgress,
                                     mediaRepository = mediaRepository,
-                                    onPlay = onPlayItem
+                                    onEpisodeClick = onEpisodeClick
                                 )
                             }
                         }

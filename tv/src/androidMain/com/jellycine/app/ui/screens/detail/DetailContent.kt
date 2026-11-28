@@ -144,7 +144,7 @@ internal fun TvDetailLayout(state: DetailContentState) {
                                         UpNextRow(
                                             progress = progress,
                                             mediaRepository = state.mediaRepository,
-                                            onPlay = state.onPlayItem,
+                                            onEpisodeClick = state.onEpisodeClick,
                                             modifier = Modifier.padding(start = EdgePadding),
                                             currentCardModifier = Modifier.focusRequester(upNextRequester)
                                         )
