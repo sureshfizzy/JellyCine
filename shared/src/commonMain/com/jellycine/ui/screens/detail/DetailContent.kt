@@ -85,6 +85,7 @@ class DetailContentState(
 ) {
     val isEpisode: Boolean get() = item.type == "Episode"
     val isSeerDetail: Boolean get() = extras.isSeerDetail
+    val isLibrarySeries: Boolean get() = item.type == "Series" && !isSeerDetail
 }
 
 @Composable
@@ -237,16 +238,10 @@ fun rememberDetailContentState(
             initialSubtitleOption
         )
     }
-    val runtimeTicks = item.runTimeTicks
-    val playbackPositionTicks = item.userData?.playbackPositionTicks ?: 0L
     val remainingText = item.remainingRuntimeText()
     val isPartiallyWatched = remainingText != null
     val playButtonText = remainingText ?: "Play"
-    val resumeProgress = if (runtimeTicks != null && runtimeTicks > 0) {
-        (playbackPositionTicks.toFloat() / runtimeTicks.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    val resumeProgress = item.playbackFraction()
     val logoFallbackTitle = if (isEpisode) {
         item.seriesName?.takeIf { it.isNotBlank() }
             ?: item.name?.takeIf { it.isNotBlank() }
@@ -721,6 +716,28 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
         selectedVideo = displayedSelectedVideo,
         selectedAudio = selectedAudio
     )
+    val seriesProgress = rememberSeriesProgress(
+        seriesId = item.id.takeIf { isLibrarySeries },
+        mediaRepository = mediaRepository
+    )
+    val actionSection: @Composable (String?, Boolean, Float, () -> Unit) -> Unit =
+        { text, isResume, progress, onClick ->
+            ActionSection(
+                screenWidthDp = screenWidthDp,
+                useTabletLayout = useTabletBackdropLayout,
+                buttonHeight = detailActionButtonHeight,
+                playButtonText = text,
+                isPartiallyWatched = isResume,
+                resumeProgress = progress,
+                isFavorite = isFavorite,
+                hasTrailer = hasTrailer,
+                extras = extras,
+                onPlayClick = onClick,
+                onTrailerClick = playTrailer,
+                onFavoriteClick = toggleFavorite,
+                isSeries = isLibrarySeries
+            )
+        }
 
     Box(
         modifier = Modifier
@@ -1067,20 +1084,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                         )
 
                         if (item.type != "Series" && item.type != "BoxSet" && !isSeerDetail) {
-                            ActionSection(
-                                screenWidthDp = screenWidthDp,
-                                useTabletLayout = useTabletBackdropLayout,
-                                buttonHeight = detailActionButtonHeight,
-                                playButtonText = playButtonText,
-                                isPartiallyWatched = isPartiallyWatched,
-                                resumeProgress = resumeProgress,
-                                isFavorite = isFavorite,
-                                hasTrailer = hasTrailer,
-                                extras = extras,
-                                onPlayClick = play,
-                                onTrailerClick = playTrailer,
-                                onFavoriteClick = toggleFavorite
-                            )
+                            actionSection(playButtonText, isPartiallyWatched, resumeProgress, play)
                         }
 
                         if (!isWidescreenLayout && hasDescriptionContent) {
@@ -1115,9 +1119,28 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                             )
                         }
 
-                        if ((item.type == "Series" || isEpisode) && !item.people.isNullOrEmpty()) {
+                        if (isLibrarySeries) {
+                            val upNext = seriesProgress?.current
+                            actionSection(
+                                seriesProgress?.let { it.playText() ?: stringResource(Res.string.play) },
+                                upNext?.remainingRuntimeText() != null,
+                                upNext?.playbackFraction() ?: 0f
+                            ) { upNext?.let(onPlayItem) }
+
+                            if (seriesProgress == null) {
+                                UpNextRowSkeleton()
+                            } else {
+                                UpNextRow(
+                                    progress = seriesProgress,
+                                    mediaRepository = mediaRepository,
+                                    onPlay = onPlayItem
+                                )
+                            }
+                        }
+
+                        if (item.type != "BoxSet") {
                             BoxSetCastRow(
-                                people = item.people!!.filter { !it.name.isNullOrBlank() },
+                                people = item.people.orEmpty().filter { !it.name.isNullOrBlank() },
                                 mediaRepository = mediaRepository,
                                 onPersonClick = onPersonClick
                             )
@@ -1150,18 +1173,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                             )
                         }
 
-                        if (item.type == "Series" && !isSeerDetail) {
-                            SeriesActionSection(
-                                screenWidthDp = screenWidthDp,
-                                useTabletLayout = useTabletBackdropLayout,
-                                buttonHeight = detailActionButtonHeight,
-                                isFavorite = isFavorite,
-                                hasTrailer = hasTrailer,
-                                extras = extras,
-                                onTrailerClick = playTrailer,
-                                onFavoriteClick = toggleFavorite
-                            )
-
+                        if (isLibrarySeries) {
                             item.id?.let { seriesId ->
                                 extras.Seasons(
                                     series = item,
@@ -1179,14 +1191,6 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                                     }
                                 )
                             }
-                        }
-
-                        if (!item.people.isNullOrEmpty() && item.type != "BoxSet" && item.type != "Series" && !isEpisode) {
-                            BoxSetCastRow(
-                                people = item.people!!.filter { !it.name.isNullOrBlank() },
-                                mediaRepository = mediaRepository,
-                                onPersonClick = onPersonClick
-                            )
                         }
 
                         TrailersExtrasSection(

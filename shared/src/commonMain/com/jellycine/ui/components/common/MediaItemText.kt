@@ -9,6 +9,11 @@ fun BaseItemDto.remainingRuntimeText(): String? {
     return if (position > 0L && position < runtime) "${formatRuntime(runtime - position)} left" else null
 }
 
+fun BaseItemDto.playbackFraction(): Float {
+    val runtime = runTimeTicks?.takeIf { it > 0L } ?: return 0f
+    return ((userData?.playbackPositionTicks ?: 0L).toFloat() / runtime).coerceIn(0f, 1f)
+}
+
 fun BaseItemDto.preferredDisplayTitle(
     unknownTitle: String,
     unknownEpisode: String = unknownTitle
@@ -33,6 +38,15 @@ fun BaseItemDto.episodeSeriesTitle(
         ?: preferredDisplayTitle(unknownTitle, unknownEpisode)
 }
 
+fun BaseItemDto.seasonEpisodeCode(): String = when {
+    parentIndexNumber != null && indexNumber != null ->
+        "S${parentIndexNumber.toString().padStart(2, '0')} E${indexNumber.toString().padStart(2, '0')}"
+    parentIndexNumber != null -> "S${parentIndexNumber.toString().padStart(2, '0')}"
+    indexNumber != null -> "E${indexNumber.toString().padStart(2, '0')}"
+    !seasonName.isNullOrBlank() -> seasonName.orEmpty()
+    else -> ""
+}
+
 fun BaseItemDto.episodeDisplaySubtitle(fallback: String = ""): String {
     val cleanName = name?.takeIf { it.isNotBlank() }
     val cleanEpisodeTitle = episodeTitle?.takeIf { it.isNotBlank() }
@@ -41,14 +55,7 @@ fun BaseItemDto.episodeDisplaySubtitle(fallback: String = ""): String {
         !cleanName.isNullOrBlank() && cleanName != seriesName -> cleanName
         else -> fallback
     }
-    val seasonEpisodeCode = when {
-        parentIndexNumber != null && indexNumber != null ->
-            "S${parentIndexNumber.toString().padStart(2, '0')} E${indexNumber.toString().padStart(2, '0')}"
-        parentIndexNumber != null -> "S${parentIndexNumber.toString().padStart(2, '0')}"
-        indexNumber != null -> "E${indexNumber.toString().padStart(2, '0')}"
-        !seasonName.isNullOrBlank() -> seasonName.orEmpty()
-        else -> ""
-    }
+    val seasonEpisodeCode = seasonEpisodeCode()
 
     return listOfNotNull(
         seasonEpisodeCode.takeIf { it.isNotBlank() },

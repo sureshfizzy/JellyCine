@@ -90,17 +90,16 @@ fun BoxScope.PlaybackStateOverlay(
     item: BaseItemDto,
     progressColor: Color = Color(0xFFE84B3C)
 ) {
-    val position = item.userData?.playbackPositionTicks ?: 0L
-    val runtime = item.runTimeTicks ?: 0L
+    val progress = item.playbackFraction()
     if (item.userData?.played == true) {
         WatchedIndicatorBadge(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
         )
-    } else if (position > 0L && runtime > 0L) {
+    } else if (progress > 0f) {
         LinearProgressIndicator(
-            progress = { (position.toFloat() / runtime.toFloat()).coerceIn(0f, 1f) },
+            progress = { progress },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()

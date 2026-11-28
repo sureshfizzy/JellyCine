@@ -330,14 +330,24 @@ private class PhoneDetailExtras(
     }
 
     @Composable
-    override fun SeriesDownloadAction(modifier: Modifier, buttonHeight: Dp) {
+    override fun SeriesDownloadAction(buttonHeight: Dp, iconOnly: Boolean) {
         val hasActiveSeriesDownloads = seriesDownload.hasActiveDownloads
         val canResumeSeriesDownloads = seriesDownload.canResumeDownloads
 
         Box(
-            modifier = modifier.height(buttonHeight)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(buttonHeight)
         ) {
-            OutlinedButton(
+            DetailDownloadActionButton(
+                state = when {
+                    seriesDownload.status == DownloadGroupState.DOWNLOADING -> DetailDownloadActionState.Downloading
+                    seriesDownload.status == DownloadGroupState.PAUSED -> DetailDownloadActionState.Paused
+                    seriesDownload.status == DownloadGroupState.QUEUED ||
+                        ui.seriesQueueInProgress -> DetailDownloadActionState.Queued
+                    else -> DetailDownloadActionState.Idle
+                },
+                progress = animatedSeriesDownloadProgress,
                 onClick = {
                     if (hasActiveSeriesDownloads) {
                         ui.seriesDownloadActionMenu = true
@@ -364,23 +374,8 @@ private class PhoneDetailExtras(
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color(0xFF1F1F24),
-                    contentColor = Color.White
-                )
-            ) {
-                DownloadContent(
-                    panelState = seriesDownload,
-                    isQueueing = ui.seriesQueueInProgress,
-                    progress = animatedSeriesDownloadProgress,
-                    idleLabelRes = R.string.downloads_action_download_series,
-                    fontSize = 14.sp,
-                    iconSize = 18.dp,
-                    progressSize = 18.dp
-                )
-            }
+                iconOnly = iconOnly
+            )
 
             DownloadActionMenu(
                 expanded = ui.seriesDownloadActionMenu,

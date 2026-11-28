@@ -1,32 +1,19 @@
 package com.jellycine.ui.screens.detail
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.jellycine.ui.components.common.detailActionWidth
-import com.jellycine.ui.components.common.DetailPlayActionButton
-import com.jellycine.ui.components.common.DetailTrailerButton
-import com.jellycine.ui.components.common.FavoriteActionButton
+import androidx.compose.ui.unit.*
+import com.jellycine.ui.components.common.*
 
 @Composable
 internal fun ActionSection(
     screenWidthDp: Dp,
     useTabletLayout: Boolean,
     buttonHeight: Dp,
-    playButtonText: String,
+    playButtonText: String?,
     isPartiallyWatched: Boolean,
     resumeProgress: Float,
     isFavorite: Boolean,
@@ -35,7 +22,8 @@ internal fun ActionSection(
     onPlayClick: () -> Unit,
     onTrailerClick: () -> Unit,
     onFavoriteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSeries: Boolean = false
 ) {
     val iconOnlyDownload = !useTabletLayout
 
@@ -50,18 +38,27 @@ internal fun ActionSection(
             .padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(buttonHeight)
-                .clip(RoundedCornerShape(24.dp))
-        ) {
-            DetailPlayActionButton(
-                text = playButtonText,
-                isPartiallyWatched = isPartiallyWatched,
-                resumeProgress = resumeProgress,
-                onClick = onPlayClick,
-                modifier = Modifier.fillMaxSize()
+        if (playButtonText != null) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(buttonHeight)
+                    .clip(RoundedCornerShape(24.dp))
+            ) {
+                DetailPlayActionButton(
+                    text = playButtonText,
+                    isPartiallyWatched = isPartiallyWatched,
+                    resumeProgress = resumeProgress,
+                    onClick = onPlayClick,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        } else {
+            ShimmerEffect(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(buttonHeight),
+                cornerRadius = 24f
             )
         }
 
@@ -78,10 +75,17 @@ internal fun ActionSection(
                         }
                     )
             ) {
-                extras.ItemDownloadAction(
-                    buttonHeight = buttonHeight,
-                    iconOnly = iconOnlyDownload
-                )
+                if (isSeries) {
+                    extras.SeriesDownloadAction(
+                        buttonHeight = buttonHeight,
+                        iconOnly = iconOnlyDownload
+                    )
+                } else {
+                    extras.ItemDownloadAction(
+                        buttonHeight = buttonHeight,
+                        iconOnly = iconOnlyDownload
+                    )
+                }
             }
         }
 
@@ -92,56 +96,8 @@ internal fun ActionSection(
             )
         }
 
-        if (extras.canSearchSubtitles) {
+        if (!isSeries && extras.canSearchSubtitles) {
             extras.SubtitleSearchAction(size = buttonHeight)
-        }
-
-        FavoriteActionButton(
-            isFavorite = isFavorite,
-            onClick = onFavoriteClick,
-            size = buttonHeight
-        )
-    }
-}
-
-@Composable
-internal fun SeriesActionSection(
-    screenWidthDp: Dp,
-    useTabletLayout: Boolean,
-    buttonHeight: Dp,
-    isFavorite: Boolean,
-    hasTrailer: Boolean,
-    extras: DetailExtras,
-    onTrailerClick: () -> Unit,
-    onFavoriteClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth(
-                detailActionWidth(
-                    screenWidthDp,
-                    useTabletLayout = useTabletLayout
-                )
-            )
-            .padding(top = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (extras.supportsDownload) {
-            extras.SeriesDownloadAction(
-                modifier = Modifier.weight(1f),
-                buttonHeight = buttonHeight
-            )
-        } else {
-            Spacer(modifier = Modifier.weight(1f))
-        }
-
-        if (hasTrailer) {
-            DetailTrailerButton(
-                onClick = onTrailerClick,
-                size = buttonHeight
-            )
         }
 
         FavoriteActionButton(

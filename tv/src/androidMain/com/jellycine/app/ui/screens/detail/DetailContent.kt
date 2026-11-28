@@ -36,9 +36,6 @@ private val PosterRowPeek = 270.dp
 private val UpNextRowHeight = 250.dp
 private val SeasonRowSpacing = 24.dp
 
-private val DetailContentState.hasSeasons: Boolean
-    get() = item.type == "Series" && !isSeerDetail
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TvDetailLayout(state: DetailContentState) {
@@ -54,11 +51,11 @@ internal fun TvDetailLayout(state: DetailContentState) {
     val castRowRequester = remember { FocusRequester() }
     val upNextRequester = remember { FocusRequester() }
     val seriesProgress = rememberSeriesProgress(
-        seriesId = state.item.id.takeIf { state.hasSeasons },
+        seriesId = state.item.id.takeIf { state.isLibrarySeries },
         mediaRepository = state.mediaRepository
     )
     val canRestoreFocus = when {
-        state.hasSeasons -> seriesProgress != null
+        state.isLibrarySeries -> seriesProgress != null
         returningPersonId != null && state.item.type == "BoxSet" -> state.boxSetCast.isNotEmpty()
         else -> true
     }
@@ -75,7 +72,7 @@ internal fun TvDetailLayout(state: DetailContentState) {
     val scrolledFraction by animateFloatAsState(targetValue = if (isScrolled) 1f else 0f)
     val firstRowPeek = when {
         state.boxSetItems.isNotEmpty() -> PosterRowPeek
-        state.hasSeasons -> 0.dp
+        state.isLibrarySeries -> 0.dp
         else -> FirstRowPeek
     }
 
@@ -139,7 +136,7 @@ internal fun TvDetailLayout(state: DetailContentState) {
                                 .fillMaxWidth()
                                 .weight(1f)
                         )
-                        if (state.hasSeasons) {
+                        if (state.isLibrarySeries) {
                             Box(modifier = Modifier.height(UpNextRowHeight)) {
                                 seriesProgress?.let { progress ->
                                     val rowFocusStyle = remember { TvCardFocusStyle() }
@@ -237,7 +234,7 @@ private fun DetailHero(
         modifier = modifier.padding(
             start = EdgePadding,
             end = EdgePadding,
-            bottom = if (state.hasSeasons) 0.dp else 12.dp
+            bottom = if (state.isLibrarySeries) 0.dp else 12.dp
         ),
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)
     ) {
@@ -294,7 +291,7 @@ private fun DetailHero(
         state.item.overview?.takeIf { it.isNotBlank() }?.let { overview ->
             OverviewText(
                 overview = overview,
-                maxLines = if (state.hasSeasons) 2 else 3,
+                maxLines = if (state.isLibrarySeries) 2 else 3,
                 onClick = onOverviewClick
             )
         }

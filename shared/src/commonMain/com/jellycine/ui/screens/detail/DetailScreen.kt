@@ -244,12 +244,15 @@ fun DetailScreenContainer(
                         )
                     },
                     onPlayItem = { target ->
-                        controller.play(
-                            item = target,
-                            fallbackItemId = fallbackItemId,
-                            audioStreamIndex = null,
-                            subtitleStreamIndex = null
-                        )
+                        scope.launch {
+                            val fullItem = target.id?.let { mediaRepository.getItemById(it).getOrNull() }
+                            controller.play(
+                                item = fullItem ?: target,
+                                fallbackItemId = fallbackItemId,
+                                audioStreamIndex = null,
+                                subtitleStreamIndex = null
+                            )
+                        }
                     },
                     onRemoteTrailerClick = controller::playRemoteTrailer,
                     onPreferredStreamIndexesChanged = controller::onPreferredStreamIndexesChanged,
@@ -755,95 +758,77 @@ fun DetailScreenSkeleton(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp)
-                        .offset(y = (-58).dp)
+                        .offset(y = (-96).dp)
                 ) {
                     ShimmerEffect(
                         modifier = Modifier
                             .fillMaxWidth(0.62f)
-                            .height(62.dp),
+                            .height(78.dp),
                         cornerRadius = 10f
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ShimmerEffect(modifier = Modifier
-                            .width(56.dp)
-                            .height(16.dp), cornerRadius = 8f)
-                        ShimmerEffect(modifier = Modifier
-                            .width(42.dp)
-                            .height(16.dp), cornerRadius = 8f)
-                        ShimmerEffect(modifier = Modifier
-                            .width(64.dp)
-                            .height(16.dp), cornerRadius = 8f)
-                        ShimmerEffect(modifier = Modifier
-                            .width(50.dp)
-                            .height(18.dp), cornerRadius = 8f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(48.dp, 40.dp, 40.dp, 52.dp).forEach { chipWidth ->
+                            ShimmerEffect(
+                                modifier = Modifier
+                                    .width(chipWidth)
+                                    .height(18.dp),
+                                cornerRadius = 6f
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    ShimmerEffect(
+                        modifier = Modifier
+                            .fillMaxWidth(0.5f)
+                            .height(18.dp),
+                        cornerRadius = 6f
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    repeat(3) { line ->
+                        ShimmerEffect(
+                            modifier = Modifier
+                                .fillMaxWidth(if (line == 2) 0.72f else 1f)
+                                .height(14.dp),
+                            cornerRadius = 6f
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
                     ShimmerEffect(
                         modifier = Modifier
-                            .fillMaxWidth(0.78f)
-                            .height(14.dp),
-                        cornerRadius = 8f
+                            .width(140.dp)
+                            .height(16.dp),
+                        cornerRadius = 6f
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    repeat(2) {
-                        ShimmerEffect(
-                            modifier = Modifier
-                                .fillMaxWidth(0.82f)
-                                .height(18.dp),
-                            cornerRadius = 8f
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    ShimmerEffect(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(36.dp),
-                        cornerRadius = 18f
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         ShimmerEffect(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp),
                             cornerRadius = 24f
                         )
-                        ShimmerEffect(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            cornerRadius = 24f
-                        )
+                        repeat(3) {
+                            ShimmerEffect(
+                                modifier = Modifier.size(46.dp),
+                                cornerRadius = 23f
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(22.dp))
-
-                    ShimmerEffect(
-                        modifier = Modifier
-                            .width(110.dp)
-                            .height(22.dp),
-                        cornerRadius = 10f
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    repeat(3) {
-                        ShimmerEffect(
-                            modifier = Modifier
-                                .fillMaxWidth(if (it == 2) 0.72f else 1f)
-                                .height(14.dp),
-                            cornerRadius = 8f
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
+                    UpNextRowSkeleton()
                 }
             }
         }
@@ -917,7 +902,7 @@ interface DetailExtras {
 
     @Composable fun ItemDownloadAction(buttonHeight: Dp, iconOnly: Boolean) {}
     @Composable fun SubtitleSearchAction(size: Dp) {}
-    @Composable fun SeriesDownloadAction(modifier: Modifier, buttonHeight: Dp) {}
+    @Composable fun SeriesDownloadAction(buttonHeight: Dp, iconOnly: Boolean) {}
 
     @Composable
     fun Seasons(

@@ -1626,7 +1626,8 @@ class MediaRepository(
         seriesId: String,
         seasonId: String? = null,
         limit: Int? = null,
-        startIndex: Int? = null
+        startIndex: Int? = null,
+        fields: String = "Overview,MediaStreams,SeriesName,SeriesId,SeasonName,SeasonId,UserData"
     ): Result<List<BaseItemDto>> {
         return try {
             val api = getApi() ?: return Result.failure(Exception(platform.text(MediaMessage.DATA_ERROR_API_NOT_AVAILABLE)))
@@ -1636,7 +1637,7 @@ class MediaRepository(
                 seriesId = seriesId,
                 userId = userId,
                 seasonId = seasonId,
-                fields = "Overview,MediaStreams,SeriesName,SeriesId,SeasonName,SeasonId,UserData",
+                fields = fields,
                 limit = limit,
                 startIndex = startIndex
             )

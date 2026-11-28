@@ -1,9 +1,9 @@
 package com.jellycine.ui.screens.detail
 
+import com.jellycine.ui.components.common.*
 import com.jellycine.data.model.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.resources.*
-import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.ContinueWatchingCard
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.*
@@ -423,7 +423,10 @@ fun rememberSeriesProgress(
 
 private suspend fun MediaRepository.loadSeriesProgress(seriesId: String) = coroutineScope {
     val seasons = async { getSeasons(seriesId).getOrDefault(emptyList()) }
-    val episodes = getEpisodes(seriesId).getOrDefault(emptyList()).sortedWith(EpisodeOrder)
+    val episodes = getEpisodes(
+        seriesId = seriesId,
+        fields = "Overview,SeriesName,SeriesId,SeasonName,SeasonId,UserData"
+    ).getOrDefault(emptyList()).sortedWith(EpisodeOrder)
     val regular = episodes.filter { it.parentIndexNumber != 0 }.ifEmpty { episodes }
     val resume = episodes.filter { it.remainingRuntimeText() != null }
         .maxByOrNull { it.userData?.lastPlayedDate.orEmpty() }
@@ -442,6 +445,16 @@ private suspend fun MediaRepository.loadSeriesProgress(seriesId: String) = corou
         upNext = episodes.dropWhile { it.id != current?.id }.take(UpNextCount),
         label = label
     )
+}
+
+@Composable
+fun SeriesProgress.playText(): String? {
+    val episode = current ?: return null
+    val code = episode.seasonEpisodeCode()
+    val remaining = episode.remainingRuntimeText()
+    if (remaining != null) return "$code · $remaining"
+    val action = if (label == UpNextLabel.Again) label.title else Res.string.play
+    return "${stringResource(action)} $code"
 }
 
 @Composable
@@ -469,4 +482,52 @@ fun UpNextRow(
             )
         }
     )
+}
+
+@Composable
+fun UpNextRowSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ShimmerEffect(
+            modifier = Modifier
+                .width(180.dp)
+                .height(24.dp),
+            cornerRadius = 8f
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            userScrollEnabled = false
+        ) {
+            items(3) {
+                Column(
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(180.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ShimmerEffect(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        cornerRadius = 12f
+                    )
+                    ShimmerEffect(
+                        modifier = Modifier
+                            .fillMaxWidth(0.7f)
+                            .height(14.dp),
+                        cornerRadius = 4f
+                    )
+                    ShimmerEffect(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(12.dp),
+                        cornerRadius = 4f
+                    )
+                }
+            }
+        }
+    }
 }
