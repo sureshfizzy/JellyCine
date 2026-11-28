@@ -33,8 +33,11 @@ private val EdgePadding = 48.dp
 private val RowTopInset = 68.dp
 private val FirstRowPeek = 158.dp
 private val PosterRowPeek = 270.dp
-private val SeasonRowPeek = 174.dp
+private val UpNextRowHeight = 250.dp
 private val SeasonRowSpacing = 24.dp
+
+private val DetailContentState.hasSeasons: Boolean
+    get() = item.type == "Series" && !isSeerDetail
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -49,14 +52,30 @@ internal fun TvDetailLayout(state: DetailContentState) {
     var openedPersonId by rememberSaveable { mutableStateOf<String?>(null) }
     val returningPersonId = remember { openedPersonId }
     val castRowRequester = remember { FocusRequester() }
-    val canRestoreFocus = returningPersonId == null ||
-        state.item.type != "BoxSet" ||
-        state.boxSetCast.isNotEmpty()
+    val upNextRequester = remember { FocusRequester() }
+    val seriesProgress = rememberSeriesProgress(
+        seriesId = state.item.id.takeIf { state.hasSeasons },
+        mediaRepository = state.mediaRepository
+    )
+    val canRestoreFocus = when {
+        state.hasSeasons -> seriesProgress != null
+        returningPersonId != null && state.item.type == "BoxSet" -> state.boxSetCast.isNotEmpty()
+        else -> true
+    }
+
+    fun focusStart() {
+        val focusedUpNext = !seriesProgress?.upNext.isNullOrEmpty() &&
+            runCatching { upNextRequester.requestFocus() }.getOrDefault(false)
+        if (!focusedUpNext) {
+            runCatching { primaryFocusRequester.requestFocus() }
+        }
+    }
+
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
     val scrolledFraction by animateFloatAsState(targetValue = if (isScrolled) 1f else 0f)
     val firstRowPeek = when {
         state.boxSetItems.isNotEmpty() -> PosterRowPeek
-        state.item.type == "Series" && !state.isSeerDetail -> SeasonRowPeek
+        state.hasSeasons -> 0.dp
         else -> FirstRowPeek
     }
 
@@ -67,12 +86,12 @@ internal fun TvDetailLayout(state: DetailContentState) {
         val returnedToCast = returningPersonId != null &&
             runCatching { castRowRequester.requestFocus() }.getOrDefault(false)
         if (!returnedToCast) {
-            runCatching { primaryFocusRequester.requestFocus() }
+            focusStart()
         }
     }
 
     BackHandler(enabled = isScrolled) {
-        runCatching { primaryFocusRequester.requestFocus() }
+        focusStart()
         detailScroll.scrollToTop()
     }
 
@@ -104,19 +123,42 @@ internal fun TvDetailLayout(state: DetailContentState) {
                     LocalCardFocusStyle provides detailScroll,
                     LocalIndication provides NoIndication
                 ) {
-                    DetailHero(
-                        state = state,
-                        primaryFocusRequester = primaryFocusRequester,
-                        onOverviewClick = { showOverview = true },
-                        onTrackClick = { openTrack = it },
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(screenHeight - firstRowPeek)
                             .graphicsLayer { alpha = 1f - scrolledFraction }
                             .onFocusChanged { if (it.hasFocus) detailScroll.scrollToTop() }
-                    )
+                    ) {
+                        DetailHero(
+                            state = state,
+                            primaryFocusRequester = primaryFocusRequester,
+                            onOverviewClick = { showOverview = true },
+                            onTrackClick = { openTrack = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+                        if (state.hasSeasons) {
+                            Box(modifier = Modifier.height(UpNextRowHeight)) {
+                                seriesProgress?.let { progress ->
+                                    val rowFocusStyle = remember { TvCardFocusStyle() }
+                                    CompositionLocalProvider(LocalCardFocusStyle provides rowFocusStyle) {
+                                        UpNextRow(
+                                            progress = progress,
+                                            mediaRepository = state.mediaRepository,
+                                            onPlay = state.onPlayItem,
+                                            modifier = Modifier.padding(start = EdgePadding),
+                                            currentCardModifier = Modifier.focusRequester(upNextRequester)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     DetailRows(
                         state = state,
+                        seriesProgress = seriesProgress,
                         episodesHeight = screenHeight - RowTopInset - SeasonRowSpacing - 4.dp,
                         castRowRequester = castRowRequester,
                         entryPersonId = returningPersonId,
@@ -192,7 +234,11 @@ private fun DetailHero(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(start = EdgePadding, end = EdgePadding, bottom = 12.dp),
+        modifier = modifier.padding(
+            start = EdgePadding,
+            end = EdgePadding,
+            bottom = if (state.hasSeasons) 0.dp else 12.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)
     ) {
         if (!state.logoImageUrl.isNullOrBlank() && !state.logoLoadError) {
@@ -246,7 +292,11 @@ private fun DetailHero(
         }
 
         state.item.overview?.takeIf { it.isNotBlank() }?.let { overview ->
-            OverviewText(overview = overview, onClick = onOverviewClick)
+            OverviewText(
+                overview = overview,
+                maxLines = if (state.hasSeasons) 2 else 3,
+                onClick = onOverviewClick
+            )
         }
 
         DirectorCredit(state)
@@ -329,7 +379,7 @@ internal fun CertificationBadge(rating: String) {
 }
 
 @Composable
-private fun OverviewText(overview: String, onClick: () -> Unit) {
+private fun OverviewText(overview: String, maxLines: Int, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     Text(
@@ -337,7 +387,7 @@ private fun OverviewText(overview: String, onClick: () -> Unit) {
         fontSize = 14.sp,
         lineHeight = 20.sp,
         color = Color.White.copy(alpha = 0.88f),
-        maxLines = 3,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .offset(x = (-8).dp)
@@ -376,6 +426,7 @@ private fun DirectorCredit(state: DetailContentState) {
 @Composable
 private fun DetailRows(
     state: DetailContentState,
+    seriesProgress: SeriesProgress?,
     episodesHeight: Dp,
     castRowRequester: FocusRequester,
     entryPersonId: String?,
@@ -391,18 +442,16 @@ private fun DetailRows(
         state.directors + people
     }
 
-    if (item.type == "Series" && !state.isSeerDetail) {
-        item.id?.let { seriesId ->
-            SeasonEpisodes(
-                seriesId = seriesId,
-                mediaRepository = state.mediaRepository,
-                onEpisodeClick = state.onEpisodeClick,
-                modifier = LocalCardFocusStyle.current.section()
-                    .padding(start = EdgePadding, end = EdgePadding, top = SeasonRowSpacing)
-                    .height(episodesHeight),
-                nextRowRequester = if (cast.isEmpty()) FocusRequester.Default else castRowRequester
-            )
-        }
+    seriesProgress?.let { progress ->
+        SeasonEpisodes(
+            progress = progress,
+            mediaRepository = state.mediaRepository,
+            onEpisodeClick = state.onEpisodeClick,
+            modifier = LocalCardFocusStyle.current.section()
+                .padding(start = EdgePadding, end = EdgePadding, top = SeasonRowSpacing)
+                .height(episodesHeight),
+            nextRowRequester = if (cast.isEmpty()) FocusRequester.Default else castRowRequester
+        )
     }
 
     Column(modifier = Modifier.padding(horizontal = EdgePadding)) {
@@ -424,7 +473,7 @@ private fun DetailRows(
         )
 
         if (state.isEpisode) {
-            MoreFromSeasonSection(
+            EpisodeRowSection(
                 episodes = state.moreFromSeasonEpisodes,
                 mediaRepository = state.mediaRepository,
                 title = state.moreFromSeasonTitle,

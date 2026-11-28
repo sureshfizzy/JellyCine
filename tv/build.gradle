@@ -23,6 +23,7 @@ kotlin {
                 implementation project(':shared')
                 implementation project(':data')
                 implementation project(':core')
+                implementation 'org.jetbrains.compose.components:components-resources:1.12.1'
 
                 // Core Android
                 implementation 'androidx.core:core-ktx:1.19.1'

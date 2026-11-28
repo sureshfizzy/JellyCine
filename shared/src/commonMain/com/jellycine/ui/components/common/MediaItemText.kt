@@ -1,6 +1,13 @@
 package com.jellycine.ui.components.common
 
 import com.jellycine.data.model.BaseItemDto
+import com.jellycine.util.formatRuntime
+
+fun BaseItemDto.remainingRuntimeText(): String? {
+    val runtime = runTimeTicks ?: return null
+    val position = userData?.playbackPositionTicks ?: 0L
+    return if (position > 0L && position < runtime) "${formatRuntime(runtime - position)} left" else null
+}
 
 fun BaseItemDto.preferredDisplayTitle(
     unknownTitle: String,

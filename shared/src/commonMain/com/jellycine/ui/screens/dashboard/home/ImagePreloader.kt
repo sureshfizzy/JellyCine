@@ -1,19 +1,14 @@
 package com.jellycine.ui.screens.dashboard.home
 
-import coil3.PlatformContext
-import coil3.SingletonImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import coil3.*
+import coil3.request.*
 import coil3.size.Precision
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.util.ioDispatcher
-import com.jellycine.util.ConcurrentCache
-import com.jellycine.util.platformBitmapConfig
+import com.jellycine.util.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.*
 
 object ImagePreloader {
     private val preloadedUrls = ConcurrentCache<String, Boolean>()
@@ -422,7 +417,8 @@ object ImagePreloader {
                         imageType = type,
                         width = continueWatchingWidth,
                         height = continueWatchingHeight,
-                        quality = continueWatchingQuality
+                        quality = continueWatchingQuality,
+                        hasImageEnhancers = false
                     )
                     if (!cached.isNullOrBlank()) {
                         selectedType = type
@@ -435,7 +431,8 @@ object ImagePreloader {
                         imageType = type,
                         width = continueWatchingWidth,
                         height = continueWatchingHeight,
-                        quality = continueWatchingQuality
+                        quality = continueWatchingQuality,
+                        enableImageEnhancers = false
                     )
                     if (!Url.isNullOrBlank()) {
                         putCachedImageUrl(
@@ -444,6 +441,7 @@ object ImagePreloader {
                             width = continueWatchingWidth,
                             height = continueWatchingHeight,
                             quality = continueWatchingQuality,
+                            hasImageEnhancers = false,
                             imageUrl = Url
                         )
                         selectedType = type

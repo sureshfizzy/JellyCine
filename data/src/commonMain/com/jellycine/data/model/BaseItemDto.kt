@@ -1,7 +1,6 @@
 package com.jellycine.data.model
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.*
 
 @Serializable
 data class BaseItemDto(
@@ -442,4 +441,11 @@ data class BaseItemDto(
 
     @SerialName("SeerrRequestState")
     val seerrRequestState: SeerrRequestState? = null
+)
+
+val EpisodeOrder: Comparator<BaseItemDto> = compareBy(
+    { it.parentIndexNumber ?: Int.MAX_VALUE },
+    { it.indexNumber ?: Int.MAX_VALUE },
+    { it.name.orEmpty() },
+    { it.id.orEmpty() }
 )

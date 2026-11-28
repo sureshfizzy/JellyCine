@@ -1,9 +1,6 @@
 package com.jellycine.app.ui.screens.detail
 
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.BatchDownloadCandidate
-import com.jellycine.data.model.BatchDownloadEstimate
-import com.jellycine.data.model.ItemDownloadState
+import com.jellycine.data.model.*
 import java.util.Locale
 
 internal fun downloadFailure(
@@ -63,11 +60,7 @@ internal data class SeriesSeasonSelectionDialogState(
 
             val groupedSummaries = grouped.map { (seasonId, candidates) ->
                 val orderedCandidates = candidates.sortedWith(
-                    compareBy<BatchDownloadCandidate>(
-                        { it.item.parentIndexNumber ?: Int.MAX_VALUE },
-                        { it.item.indexNumber ?: Int.MAX_VALUE },
-                        { it.item.name.orEmpty() }
-                    )
+                    compareBy<BatchDownloadCandidate, BaseItemDto>(EpisodeOrder) { it.item }
                 )
                 val firstItem = orderedCandidates.first().item
                 val seasonNumber = firstItem.parentIndexNumber

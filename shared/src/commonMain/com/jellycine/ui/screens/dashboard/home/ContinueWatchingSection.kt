@@ -1,36 +1,26 @@
 package com.jellycine.ui.screens.dashboard.home
 
+import androidx.compose.foundation.*
+import androidx.compose.ui.focus.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import coil3.request.*
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
-import com.jellycine.ui.screens.dashboard.home.ImageLoader
-import com.jellycine.ui.screens.dashboard.home.ScrollOptimization
-import com.jellycine.ui.screens.dashboard.home.StableBaseItem
 import com.jellycine.util.formatRuntime
-import kotlinx.coroutines.flow.collect
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.*
 
 @Composable
 fun ContinueWatchingSection(
@@ -41,6 +31,9 @@ fun ContinueWatchingSection(
     error: String?,
     mediaRepository: MediaRepository,
     imageHeaders: Map<String, String> = emptyMap(),
+    initialFocusRequester: FocusRequester? = null,
+    returnFocusRequester: FocusRequester? = null,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
     onItemClick: (BaseItemDto) -> Unit = {}
 ) {
     Column(
@@ -89,12 +82,15 @@ fun ContinueWatchingSection(
                     }
                 }
 
+                val rowEntryFocusRequester = remember { FocusRequester() }
                 LazyRow(
                     state = lazyRowState,
                     horizontalArrangement = Arrangement.spacedBy(ScrollOptimization.listItemSpacing),
                     contentPadding = ScrollOptimization.optimizedContentPadding,
                     flingBehavior = flingBehavior,
                     modifier = ScrollOptimization.getScrollContainerModifier()
+                        .focusRestorer(rowEntryFocusRequester)
+                        .focusGroup()
                 ) {
                     items(
                         count = renderedCount.coerceAtMost(items.size),
@@ -102,6 +98,7 @@ fun ContinueWatchingSection(
                     ) { index ->
                         val item = items.getOrNull(index)
                         if (item != null) {
+                            val cardFocusRequester = remember(item.id, index) { FocusRequester() }
                             val stableOnClick = remember(item.id) { { onItemClick(item) } }
 
                             Box {
@@ -109,6 +106,13 @@ fun ContinueWatchingSection(
                                     item = item,
                                     mediaRepository = mediaRepository,
                                     imageHeaders = imageHeaders,
+                                    cardModifier = entryCardModifier(
+                                        cardFocusRequester = cardFocusRequester,
+                                        initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
+                                        returnFocusRequester = returnFocusRequester.takeIf { index == 0 },
+                                        rowEntryFocusRequester = rowEntryFocusRequester.takeIf { index == 0 },
+                                        onReturnTargetChanged = onReturnTargetChanged
+                                    ),
                                     onClick = stableOnClick
                                 )
                             }
@@ -159,8 +163,12 @@ fun ContinueWatchingCard(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
     imageHeaders: Map<String, String> = emptyMap(),
+    cardModifier: Modifier = Modifier,
+    withinSeries: Boolean = false,
+    showPlayRing: Boolean = false,
     onClick: () -> Unit = {}
 ) {
+    val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(12.dp))
     val stableItem = remember(item.id, item.userData) { StableBaseItem.from(item) }
     val unknownTitle = stringResource(Res.string.search_result_unknown_title)
     val unknownEpisode = stringResource(Res.string.search_result_unknown_episode)
@@ -170,12 +178,18 @@ fun ContinueWatchingCard(
         item.seriesName,
         item.seasonName,
         item.episodeTitle,
+        item.parentIndexNumber,
+        item.indexNumber,
         stableItem.name
     ) {
-        item.preferredDisplayTitle(
-            unknownTitle = unknownTitle,
-            unknownEpisode = unknownEpisode
-        )
+        if (withinSeries) {
+            item.episodeDisplaySubtitle(unknownEpisode)
+        } else {
+            item.preferredDisplayTitle(
+                unknownTitle = unknownTitle,
+                unknownEpisode = unknownEpisode
+            )
+        }
     }
     val metadataText = remember(
         item.type,
@@ -187,6 +201,7 @@ fun ContinueWatchingCard(
         item.seriesName,
         item.seasonName
     ) {
+        if (withinSeries) return@remember formatRuntime(item.runTimeTicks)
         when (item.type) {
             "Movie" -> {
                 item.productionYear?.toString().orEmpty()
@@ -201,24 +216,16 @@ fun ContinueWatchingCard(
             else -> ""
         }
     }
-    val remainingText = remember(item.runTimeTicks, item.userData?.playbackPositionTicks) {
-        val runtimeTicks = item.runTimeTicks
-        val playbackPositionTicks = item.userData?.playbackPositionTicks ?: 0L
-        if (runtimeTicks != null && runtimeTicks > 0L && playbackPositionTicks > 0L && playbackPositionTicks < runtimeTicks) {
-            val remainingTicks = (runtimeTicks - playbackPositionTicks).coerceAtLeast(0L)
-            "${formatRuntime(remainingTicks)} left"
-        } else {
-            ""
-        }
-    }
+    val remainingText = item.remainingRuntimeText()
 
     Column(
-        modifier = Modifier
+        modifier = focus.container
             .width(200.dp)
             .height(180.dp)
     ) {
         Card(
-            modifier = Modifier
+            modifier = cardModifier
+                .then(focus.art)
                 .width(200.dp)
                 .height(120.dp),
             shape = RoundedCornerShape(12.dp),
@@ -234,10 +241,11 @@ fun ContinueWatchingCard(
                 ImageLoader(
                     itemId = stableItem.id,
                     seriesId = stableItem.seriesId,
-                    imageType = "Thumb",
-                    fallbackImageType = "Backdrop",
-                    extraFallbackImageTypes = listOf("Primary"),
+                    imageType = if (withinSeries) "Primary" else "Thumb",
+                    fallbackImageType = if (withinSeries) "Thumb" else "Backdrop",
+                    extraFallbackImageTypes = listOf(if (withinSeries) "Backdrop" else "Primary"),
                     preferSeriesIdForThumbBackdrop = true,
+                    preferSeriesIdForEpisodePrimary = !withinSeries,
                     allowRgb565 = false,
                     contentDescription = stableItem.name,
                     modifier = Modifier.fillMaxSize(),
@@ -248,10 +256,11 @@ fun ContinueWatchingCard(
                     imageHeaders = imageHeaders,
                     imageMetadata = item,
                     itemType = stableItem.type, // Pass item type for proper episode handling
+                    hasImageEnhancers = false,
                     imageTag = null
                 )
 
-                remainingText.takeIf { it.isNotBlank() }?.let { text ->
+                remainingText?.let { text ->
                     PosterTextBadge(
                         text = text,
                         modifier = Modifier
@@ -271,10 +280,20 @@ fun ContinueWatchingCard(
                     )
                 }
 
-                stableItem.userData?.playedPercentage?.let { percentage ->
-                    val progress = remember(percentage) {
-                        (percentage.toFloat() / 100f).coerceIn(0f, 1f)
-                    }
+                val progress = stableItem.userData?.playedPercentage?.let { percentage ->
+                    (percentage.toFloat() / 100f).coerceIn(0f, 1f)
+                }
+                if (showPlayRing) {
+                    ResumeRing(
+                        progress = progress ?: 0f,
+                        tint = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                            .padding(2.dp)
+                            .size(40.dp)
+                    )
+                } else if (progress != null) {
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier

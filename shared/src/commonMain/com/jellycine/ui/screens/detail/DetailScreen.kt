@@ -243,6 +243,14 @@ fun DetailScreenContainer(
                             subtitleStreamIndex = subtitleStreamIndex
                         )
                     },
+                    onPlayItem = { target ->
+                        controller.play(
+                            item = target,
+                            fallbackItemId = fallbackItemId,
+                            audioStreamIndex = null,
+                            subtitleStreamIndex = null
+                        )
+                    },
                     onRemoteTrailerClick = controller::playRemoteTrailer,
                     onPreferredStreamIndexesChanged = controller::onPreferredStreamIndexesChanged,
                     onSimilarItemClick = onNavigateToDetail,
@@ -435,6 +443,7 @@ fun DetailScreen(
     trackSelectionSyncVersion: Int = 0,
     onBackPressed: () -> Unit = {},
     onPlayClick: (Int?, Int?) -> Unit = { _, _ -> },
+    onPlayItem: (BaseItemDto) -> Unit = {},
     onRemoteTrailerClick: (String, String?) -> Unit = { _, _ -> },
     onPreferredStreamIndexesChanged: (Int?, Int?) -> Unit = { _, _ -> },
     onSimilarItemClick: (String) -> Unit = {},
@@ -456,6 +465,7 @@ fun DetailScreen(
         trackSelectionSyncVersion = trackSelectionSyncVersion,
         onBackPressed = onBackPressed,
         onPlayClick = onPlayClick,
+        onPlayItem = onPlayItem,
         onRemoteTrailerClick = onRemoteTrailerClick,
         onPreferredStreamIndexesChanged = onPreferredStreamIndexesChanged,
         onSimilarItemClick = onSimilarItemClick,
@@ -469,12 +479,23 @@ fun DetailScreen(
 }
 
 @Composable
-fun MoreFromSeasonSection(
+fun EpisodeRowSection(
     episodes: List<BaseItemDto>,
     mediaRepository: MediaRepository,
     title: String,
-    onEpisodeClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEpisodeClick: (String) -> Unit = {},
+    card: @Composable (BaseItemDto) -> Unit = { episode ->
+        EpisodePreviewCard(
+            episode = episode,
+            mediaRepository = mediaRepository,
+            cardWidth = 224.dp,
+            thumbnailHeight = 126.dp,
+            onClick = {
+                episode.id?.let(onEpisodeClick)
+            }
+        )
+    }
 ) {
     if (episodes.isEmpty()) return
 
@@ -502,15 +523,7 @@ fun MoreFromSeasonSection(
                     "${episode.id ?: "${episode.name}-${episode.indexNumber}"}_$index"
                 }
             ) { _, episode ->
-                EpisodePreviewCard(
-                    episode = episode,
-                    mediaRepository = mediaRepository,
-                    cardWidth = 224.dp,
-                    thumbnailHeight = 126.dp,
-                    onClick = {
-                        episode.id?.let(onEpisodeClick)
-                    }
-                )
+                card(episode)
             }
         }
     }

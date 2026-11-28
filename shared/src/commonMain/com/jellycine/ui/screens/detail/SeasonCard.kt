@@ -1,32 +1,26 @@
 package com.jellycine.ui.screens.detail
 
+import com.jellycine.data.model.*
+import com.jellycine.playback.UserDataRefreshSignals
+import com.jellycine.resources.*
+import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.home.ContinueWatchingCard
+import kotlinx.coroutines.*
+import org.jetbrains.compose.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.LocalDisablePosterEnhancers
-import com.jellycine.util.image.imageTagFor
-import com.jellycine.ui.components.common.AnimatedCard
-import com.jellycine.ui.components.common.ShimmerEffect
-import com.jellycine.ui.components.common.SeerrTopBadges
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.SeerrRequestState
-import com.jellycine.data.model.SeerrSeasonRequestOption
-import com.jellycine.data.model.seerTitleParams
+import androidx.compose.ui.unit.*
+import com.jellycine.util.image.*
 import com.jellycine.data.repository.MediaRepository
 import kotlinx.coroutines.flow.first
 
@@ -392,4 +386,87 @@ fun SeasonCardSkeleton(
             )
         }
     }
+}
+
+private const val UpNextCount = 12
+
+enum class UpNextLabel(val title: StringResource) {
+    Continue(Res.string.dashboard_continue_watching),
+    NextUp(Res.string.dashboard_next_up),
+    Start(Res.string.detail_start_watching),
+    Again(Res.string.detail_watch_again)
+}
+
+val BaseItemDto.isPlayed: Boolean get() = userData?.played == true
+
+class SeriesProgress(
+    val seasons: List<BaseItemDto>,
+    val episodes: List<BaseItemDto>,
+    val upNext: List<BaseItemDto>,
+    val label: UpNextLabel
+) {
+    val current: BaseItemDto? get() = upNext.firstOrNull()
+}
+
+@Composable
+fun rememberSeriesProgress(
+    seriesId: String?,
+    mediaRepository: MediaRepository
+): SeriesProgress? {
+    val refreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
+    var progress by remember(seriesId) { mutableStateOf<SeriesProgress?>(null) }
+    LaunchedEffect(seriesId, refreshEvent) {
+        if (seriesId != null) progress = mediaRepository.loadSeriesProgress(seriesId)
+    }
+    return progress
+}
+
+private suspend fun MediaRepository.loadSeriesProgress(seriesId: String) = coroutineScope {
+    val seasons = async { getSeasons(seriesId).getOrDefault(emptyList()) }
+    val episodes = getEpisodes(seriesId).getOrDefault(emptyList()).sortedWith(EpisodeOrder)
+    val regular = episodes.filter { it.parentIndexNumber != 0 }.ifEmpty { episodes }
+    val resume = episodes.filter { it.remainingRuntimeText() != null }
+        .maxByOrNull { it.userData?.lastPlayedDate.orEmpty() }
+    val unplayed = regular.filterNot { it.isPlayed }
+    val nextUp = regular.drop(regular.indexOfLast { it.isPlayed } + 1).firstOrNull { !it.isPlayed }
+    val (current, label) = when {
+        resume != null -> resume to UpNextLabel.Continue
+        unplayed.isEmpty() -> regular.firstOrNull() to UpNextLabel.Again
+        unplayed.size == regular.size -> regular.firstOrNull() to UpNextLabel.Start
+        else -> (nextUp ?: unplayed.first()) to UpNextLabel.NextUp
+    }
+
+    SeriesProgress(
+        seasons = seasons.await().sortedBy { it.indexNumber ?: 0 },
+        episodes = episodes,
+        upNext = episodes.dropWhile { it.id != current?.id }.take(UpNextCount),
+        label = label
+    )
+}
+
+@Composable
+fun UpNextRow(
+    progress: SeriesProgress,
+    mediaRepository: MediaRepository,
+    onPlay: (BaseItemDto) -> Unit,
+    modifier: Modifier = Modifier,
+    currentCardModifier: Modifier = Modifier
+) {
+    EpisodeRowSection(
+        episodes = progress.upNext,
+        mediaRepository = mediaRepository,
+        title = stringResource(progress.label.title),
+        modifier = modifier,
+        card = { episode ->
+            val isCurrent = episode.id == progress.current?.id
+            ContinueWatchingCard(
+                item = episode,
+                mediaRepository = mediaRepository,
+                cardModifier = if (isCurrent) currentCardModifier else Modifier,
+                withinSeries = true,
+                showPlayRing = isCurrent,
+                onClick = { onPlay(episode) }
+            )
+        }
+    )
 }

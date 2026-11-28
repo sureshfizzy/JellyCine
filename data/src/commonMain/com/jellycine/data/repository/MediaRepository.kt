@@ -1660,14 +1660,7 @@ class MediaRepository(
         val seriesId = currentItem.seriesId ?: return EpisodeNavigationIds()
         val orderedEpisodes = getEpisodes(seriesId = seriesId)
             .getOrNull()
-            ?.sortedWith(
-                compareBy<BaseItemDto>(
-                    { it.parentIndexNumber ?: Int.MAX_VALUE },
-                    { it.indexNumber ?: Int.MAX_VALUE },
-                    { it.name.orEmpty() },
-                    { it.id.orEmpty() }
-                )
-            )
+            ?.sortedWith(EpisodeOrder)
             .orEmpty()
 
         if (orderedEpisodes.isEmpty()) return EpisodeNavigationIds()

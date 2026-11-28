@@ -7,10 +7,11 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -106,6 +107,43 @@ fun BoxScope.PlaybackStateOverlay(
                 .height(3.dp),
             color = progressColor,
             trackColor = Color.White.copy(alpha = 0.2f)
+        )
+    }
+}
+
+@Composable
+fun ResumeRing(
+    progress: Float,
+    tint: Color,
+    modifier: Modifier = Modifier.size(26.dp),
+    progressColor: Color = Color(0xFF0080FF)
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(1.5.dp)
+        ) {
+            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            drawCircle(color = tint.copy(alpha = 0.2f), style = stroke)
+            if (progress > 0f) {
+                drawArc(
+                    color = progressColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress,
+                    useCenter = false,
+                    style = stroke
+                )
+            }
+        }
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.fillMaxSize(0.58f)
         )
     }
 }

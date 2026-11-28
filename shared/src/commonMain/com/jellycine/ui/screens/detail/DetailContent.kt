@@ -63,6 +63,7 @@ class DetailContentState(
     val isPartiallyWatched: Boolean,
     val resumeProgress: Float,
     val play: () -> Unit,
+    val onPlayItem: (BaseItemDto) -> Unit,
     val isFavorite: Boolean,
     val toggleFavorite: () -> Unit,
     val isWatched: Boolean,
@@ -98,6 +99,7 @@ fun DetailContent(
     trackSelectionSyncVersion: Int = 0,
     onBackPressed: () -> Unit = {},
     onPlayClick: (Int?, Int?) -> Unit = { _, _ -> },
+    onPlayItem: (BaseItemDto) -> Unit = {},
     onRemoteTrailerClick: (String, String?) -> Unit = { _, _ -> },
     onPreferredStreamIndexesChanged: (Int?, Int?) -> Unit = { _, _ -> },
     onSimilarItemClick: (String) -> Unit = {},
@@ -120,6 +122,7 @@ fun DetailContent(
             trackSelectionSyncVersion = trackSelectionSyncVersion,
             onBackPressed = onBackPressed,
             onPlayClick = onPlayClick,
+            onPlayItem = onPlayItem,
             onRemoteTrailerClick = onRemoteTrailerClick,
             onPreferredStreamIndexesChanged = onPreferredStreamIndexesChanged,
             onSimilarItemClick = onSimilarItemClick,
@@ -145,6 +148,7 @@ fun rememberDetailContentState(
     trackSelectionSyncVersion: Int = 0,
     onBackPressed: () -> Unit = {},
     onPlayClick: (Int?, Int?) -> Unit = { _, _ -> },
+    onPlayItem: (BaseItemDto) -> Unit = {},
     onRemoteTrailerClick: (String, String?) -> Unit = { _, _ -> },
     onPreferredStreamIndexesChanged: (Int?, Int?) -> Unit = { _, _ -> },
     onSimilarItemClick: (String) -> Unit = {},
@@ -235,14 +239,9 @@ fun rememberDetailContentState(
     }
     val runtimeTicks = item.runTimeTicks
     val playbackPositionTicks = item.userData?.playbackPositionTicks ?: 0L
-    val isPartiallyWatched =
-        runtimeTicks != null && playbackPositionTicks > 0L && playbackPositionTicks < runtimeTicks
-    val playButtonText = if (isPartiallyWatched) {
-        val remainingTicks = (runtimeTicks - playbackPositionTicks).coerceAtLeast(0L)
-        "${CodecUtils.formatRuntime(remainingTicks)} left"
-    } else {
-        "Play"
-    }
+    val remainingText = item.remainingRuntimeText()
+    val isPartiallyWatched = remainingText != null
+    val playButtonText = remainingText ?: "Play"
     val resumeProgress = if (runtimeTicks != null && runtimeTicks > 0) {
         (playbackPositionTicks.toFloat() / runtimeTicks.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -653,6 +652,7 @@ fun rememberDetailContentState(
             )
             onPlayClick(audioStreamIndex, subtitleStreamIndex)
         },
+        onPlayItem = onPlayItem,
         isFavorite = isFavorite,
         toggleFavorite = ::toggleFavorite,
         isWatched = isWatched,
@@ -1124,7 +1124,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                         }
 
                         if (isEpisode) {
-                            MoreFromSeasonSection(
+                            EpisodeRowSection(
                                 episodes = moreFromSeasonEpisodes,
                                 mediaRepository = mediaRepository,
                                 title = moreFromSeasonTitle,

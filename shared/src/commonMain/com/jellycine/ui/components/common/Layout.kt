@@ -1,10 +1,10 @@
 package com.jellycine.ui.components.common
 
+import androidx.compose.ui.focus.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
 
 @Composable
@@ -65,3 +65,30 @@ interface CardFocusStyle {
 private object NoCardFocusStyle : CardFocusStyle
 
 val LocalCardFocusStyle = staticCompositionLocalOf<CardFocusStyle> { NoCardFocusStyle }
+
+fun entryCardModifier(
+    cardFocusRequester: FocusRequester,
+    initialFocusRequester: FocusRequester?,
+    returnFocusRequester: FocusRequester?,
+    rowEntryFocusRequester: FocusRequester?,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null
+): Modifier {
+    val dpadFocusRequester = initialFocusRequester ?: cardFocusRequester
+    return Modifier
+        .focusRequester(dpadFocusRequester)
+        .then(rowEntryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+        .onFocusChanged { state ->
+            if (state.isFocused) {
+                onReturnTargetChanged?.invoke(dpadFocusRequester)
+            }
+        }
+        .then(
+            if (returnFocusRequester != null) {
+                Modifier.focusProperties {
+                    up = returnFocusRequester
+                }
+            } else {
+                Modifier
+            }
+        )
+}

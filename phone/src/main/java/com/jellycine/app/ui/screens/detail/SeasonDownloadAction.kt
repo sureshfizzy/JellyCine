@@ -1,38 +1,18 @@
 package com.jellycine.app.ui.screens.detail
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
+import com.jellycine.data.model.*
+import androidx.compose.runtime.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.app.download.DownloadRepositoryProvider
-import com.jellycine.app.ui.components.common.DownloadActionMenu
-import com.jellycine.app.ui.components.common.DownloadContent
-import com.jellycine.app.ui.components.common.canResumeDownloads
-import com.jellycine.app.ui.components.common.hasActiveDownloads
-import com.jellycine.app.ui.components.common.pausableItemIds
-import com.jellycine.app.ui.components.common.rememberDownloadPanelProgress
-import com.jellycine.app.ui.components.common.rememberDownloadPanelState
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.BatchDownloadCandidate
-import com.jellycine.data.model.BatchDownloadEstimate
+import com.jellycine.app.ui.components.common.*
 import com.jellycine.shared.R
 import kotlinx.coroutines.launch
 
@@ -206,11 +186,7 @@ private data class SeasonEpisodeSelectionDialogState(
             val candidates = estimate.candidates
                 .filter { !it.item.id.isNullOrBlank() }
                 .sortedWith(
-                    compareBy<BatchDownloadCandidate>(
-                        { it.item.parentIndexNumber ?: Int.MAX_VALUE },
-                        { it.item.indexNumber ?: Int.MAX_VALUE },
-                        { it.item.name.orEmpty() }
-                    )
+                    compareBy<BatchDownloadCandidate, BaseItemDto>(EpisodeOrder) { it.item }
                 )
 
             val options = candidates.map { candidate ->

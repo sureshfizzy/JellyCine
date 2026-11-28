@@ -4,7 +4,9 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,44 +22,35 @@ import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.detail.*
 import com.jellycine.util.image.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SeasonEpisodes(
-    seriesId: String,
+    progress: SeriesProgress,
     mediaRepository: MediaRepository,
     onEpisodeClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     nextRowRequester: FocusRequester = FocusRequester.Default
 ) {
-    var seasons by remember(seriesId) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
-    var selectedSeasonIndex by rememberSaveable(seriesId) { mutableIntStateOf(0) }
-    var episodes by remember(seriesId) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
-    var isLoadingEpisodes by remember(seriesId) { mutableStateOf(false) }
+    val seasons = progress.seasons
+    val currentId = progress.current?.id
+    var selectedSeasonIndex by rememberSaveable {
+        mutableIntStateOf(
+            seasons.indexOfFirst { it.id == progress.current?.seasonId }.coerceAtLeast(0)
+        )
+    }
+    val selectedSeason = seasons.getOrNull(selectedSeasonIndex) ?: return
+    val episodesBySeason = remember(progress) { progress.episodes.groupBy { it.seasonId } }
+    val episodes = episodesBySeason[selectedSeason.id].orEmpty()
     val episodeListState = rememberLazyListState()
     val selectedSeasonRequester = remember { FocusRequester() }
 
-    LaunchedEffect(seriesId) {
-        seasons = mediaRepository.getSeasons(seriesId)
-            .getOrDefault(emptyList())
-            .sortedBy { it.indexNumber ?: 0 }
+    LaunchedEffect(selectedSeason.id, currentId) {
+        episodeListState.scrollToItem(episodes.indexOfFirst { it.id == currentId }.coerceAtLeast(0))
     }
-
-    val selectedSeason = seasons.getOrNull(selectedSeasonIndex)
-
-    LaunchedEffect(selectedSeason?.id) {
-        val seasonId = selectedSeason?.id ?: return@LaunchedEffect
-        isLoadingEpisodes = true
-        episodes = emptyList()
-        episodes = mediaRepository.getEpisodes(seriesId = seriesId, seasonId = seasonId)
-            .getOrDefault(emptyList())
-            .sortedBy { it.indexNumber ?: 0 }
-        isLoadingEpisodes = false
-        episodeListState.scrollToItem(0)
-    }
-
-    if (selectedSeason == null) return
 
     CompositionLocalProvider(LocalBringIntoViewSpec provides ContainedBringIntoViewSpec) {
         Row(
@@ -79,6 +72,7 @@ internal fun SeasonEpisodes(
                     val isSelected = index == selectedSeasonIndex
                     SeasonItem(
                         season = season,
+                        episodes = episodesBySeason[season.id].orEmpty(),
                         isSelected = isSelected,
                         onSelect = { selectedSeasonIndex = index },
                         modifier = Modifier
@@ -99,29 +93,22 @@ internal fun SeasonEpisodes(
             Column(modifier = Modifier.weight(1f)) {
                 SeasonHeader(selectedSeason)
 
-                if (isLoadingEpisodes) {
-                    repeat(3) {
-                        ShimmerEffect(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(100.dp),
-                            cornerRadius = 14f
+                LazyColumn(
+                    state = episodeListState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(episodes) { episode ->
+                        EpisodeRow(
+                            episode = episode,
+                            mediaRepository = mediaRepository,
+                            currentLabel = if (episode.id == currentId) {
+                                stringResource(progress.label.title)
+                            } else {
+                                null
+                            },
+                            onClick = { episode.id?.let(onEpisodeClick) }
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                } else {
-                    LazyColumn(
-                        state = episodeListState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(episodes) { episode ->
-                            EpisodeRow(
-                                episode = episode,
-                                mediaRepository = mediaRepository,
-                                onClick = { episode.id?.let(onEpisodeClick) }
-                            )
-                        }
                     }
                 }
             }
@@ -132,6 +119,7 @@ internal fun SeasonEpisodes(
 @Composable
 private fun SeasonItem(
     season: BaseItemDto,
+    episodes: List<BaseItemDto>,
     isSelected: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier
@@ -142,8 +130,11 @@ private fun SeasonItem(
         isSelected -> Color.White
         else -> Color.White.copy(alpha = 0.7f)
     }
+    val watched = episodes.count { it.isPlayed }
+    val isComplete = episodes.isNotEmpty() && watched == episodes.size
+    val isStarted = watched > 0 || episodes.any { it.remainingRuntimeText() != null }
 
-    Row(
+    Column(
         modifier = modifier
             .then(focusLift(focused, scale = 1.04f))
             .fillMaxWidth()
@@ -160,26 +151,54 @@ private fun SeasonItem(
                 }
             )
             .clickable(onClick = onSelect)
-            .height(40.dp)
+            .height(54.dp)
             .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
     ) {
-        Text(
-            text = season.name ?: "Season ${season.indexNumber ?: ""}",
-            fontSize = 14.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        season.childCount?.let { count ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = "$count eps",
-                fontSize = 11.sp,
-                color = contentColor.copy(alpha = 0.5f),
-                maxLines = 1
+                text = season.name ?: "Season ${season.indexNumber ?: ""}",
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (isComplete) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = "Watched",
+                    tint = AccentColor,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Text(
+            text = when {
+                isComplete -> "Watched"
+                isStarted -> "$watched of ${episodes.size} watched"
+                else -> "${episodes.size} episodes"
+            },
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            color = contentColor.copy(alpha = 0.6f),
+            maxLines = 1
+        )
+        if (isStarted && !isComplete) {
+            LinearProgressIndicator(
+                progress = { watched.toFloat() / episodes.size },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp),
+                color = AccentColor,
+                trackColor = contentColor.copy(alpha = 0.2f),
+                gapSize = 0.dp,
+                drawStopIndicator = {}
             )
         }
     }
@@ -215,6 +234,7 @@ private fun SeasonHeader(season: BaseItemDto) {
 private fun EpisodeRow(
     episode: BaseItemDto,
     mediaRepository: MediaRepository,
+    currentLabel: String?,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -265,24 +285,43 @@ private fun EpisodeRow(
                     .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(topEnd = 7.dp))
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             )
-            PlaybackStateOverlay(item = episode, progressColor = Color(0xFF0080FF))
+            PlaybackStateOverlay(item = episode, progressColor = AccentColor)
         }
 
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = listOfNotNull(
-                    episode.indexNumber?.toString(),
-                    episode.name ?: "Episode"
-                ).joinToString(". "),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = listOfNotNull(
+                        episode.indexNumber?.toString(),
+                        episode.name ?: "Episode"
+                    ).joinToString(". "),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                currentLabel?.let { label ->
+                    Text(
+                        text = label.uppercase(),
+                        fontSize = 9.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(AccentColor, CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
             episode.overview?.takeIf { it.isNotBlank() }?.let { overview ->
                 Text(
                     text = overview,
@@ -295,7 +334,7 @@ private fun EpisodeRow(
             }
             episode.runTimeTicks?.let { ticks ->
                 Text(
-                    text = CodecUtils.formatRuntime(ticks),
+                    text = episode.remainingRuntimeText() ?: CodecUtils.formatRuntime(ticks),
                     fontSize = 11.sp,
                     color = Color.White.copy(alpha = 0.5f)
                 )

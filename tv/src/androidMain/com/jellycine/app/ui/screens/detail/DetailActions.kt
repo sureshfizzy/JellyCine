@@ -11,13 +11,13 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import com.jellycine.ui.components.common.ResumeRing
 import com.jellycine.ui.screens.detail.DetailContentState
 
-private val AccentColor = Color(0xFF0080FF)
+internal val AccentColor = Color(0xFF0080FF)
 
 @Composable
 internal fun DetailActions(
@@ -197,34 +197,4 @@ private fun ActionIcon(imageVector: ImageVector, tint: Color) {
         tint = tint,
         modifier = Modifier.size(20.dp)
     )
-}
-
-@Composable
-private fun ResumeRing(progress: Float, tint: Color) {
-    Box(
-        modifier = Modifier.size(26.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(1.5.dp)
-        ) {
-            val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            drawCircle(color = tint.copy(alpha = 0.2f), style = stroke)
-            drawArc(
-                color = AccentColor,
-                startAngle = -90f,
-                sweepAngle = 360f * progress,
-                useCenter = false,
-                style = stroke
-            )
-        }
-        Icon(
-            imageVector = Icons.Rounded.PlayArrow,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(15.dp)
-        )
-    }
 }
