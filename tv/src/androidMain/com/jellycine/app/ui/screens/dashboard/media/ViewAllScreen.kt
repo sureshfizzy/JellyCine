@@ -133,45 +133,19 @@ internal fun ViewAllScreen(
         }
     }
 
-    var railHasFocus by remember { mutableStateOf(false) }
-    val railSlotWidth by animateDpAsState(
-        targetValue = if (railHasFocus) 130.dp else 48.dp,
-        label = "view_all_rail_slot_width"
-    )
+    val contentFocus = remember { FocusRequester() }
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
         Box(
             modifier = Modifier
-                .width(railSlotWidth)
-                .fillMaxHeight()
-        ) {
-            TvSidebarRail(
-                destinations = remember { onlineDestinations() },
-                currentRoute = if (isWatchedViewAll) {
-                    DashboardDestination.Library.route
-                } else {
-                    DashboardDestination.Home.route
-                },
-                onMoveRight = { false },
-                onDestinationSelected = onDestinationSelected,
-                onRailFocusChanged = {
-                    railHasFocus = it
-                    if (it) posterHadFocus = false
-                },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp, top = 112.dp)
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+                .fillMaxSize()
+                .focusRequester(contentFocus)
+                .focusRestorer()
+                .focusGroup()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 val isGenreFiltered = uiState.selectedGenres.size > 1
@@ -214,7 +188,7 @@ internal fun ViewAllScreen(
                     GridCells.Fixed(VIEW_ALL_COLUMNS)
                 }
                 val gridPadding = PaddingValues(
-                    start = 32.dp,
+                    start = TvNavInset + 16.dp,
                     top = GridTopPadding,
                     end = if (isWatchedViewAll) 32.dp else 48.dp,
                     bottom = 96.dp
@@ -386,6 +360,21 @@ internal fun ViewAllScreen(
                 )
             }
         }
+
+        TvSidebarRail(
+            destinations = remember { onlineDestinations() },
+            currentRoute = if (isWatchedViewAll) {
+                DashboardDestination.Library.route
+            } else {
+                DashboardDestination.Home.route
+            },
+            onMoveRight = { runCatching { contentFocus.requestFocus() } },
+            onDestinationSelected = onDestinationSelected,
+            onRailFocusChanged = {
+                if (it) posterHadFocus = false
+            },
+            modifier = Modifier.align(Alignment.CenterStart)
+        )
     }
 
     openPanel?.let { panel ->

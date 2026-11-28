@@ -1,53 +1,32 @@
 package com.jellycine.app.ui.screens.dashboard
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import com.jellycine.data.model.PersistedHomeSnapshot
+import com.jellycine.data.repository.*
 import com.jellycine.shared.R
+import com.jellycine.ui.components.common.ProfileImageLoader
+
+internal val TvNavInset = 32.dp
+
+private val ItemShape = RoundedCornerShape(percent = 50)
 
 internal sealed class DashboardDestination(
     val route: String,
@@ -55,6 +34,13 @@ internal sealed class DashboardDestination(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
+    data object Profile : DashboardDestination(
+        route = "dashboard_profile",
+        labelRes = R.string.profile,
+        selectedIcon = Icons.Rounded.Person,
+        unselectedIcon = Icons.Rounded.Person
+    )
+
     data object Home : DashboardDestination(
         route = "dashboard_home",
         labelRes = R.string.home,
@@ -92,14 +78,16 @@ internal sealed class DashboardDestination(
 }
 
 internal fun onlineDestinations(): List<DashboardDestination> = listOf(
+    DashboardDestination.Profile,
+    DashboardDestination.Search,
     DashboardDestination.Home,
     DashboardDestination.Library,
-    DashboardDestination.Search,
     DashboardDestination.Favorites,
     DashboardDestination.Settings
 )
 
 internal fun offlineDestinations(): List<DashboardDestination> = listOf(
+    DashboardDestination.Profile,
     DashboardDestination.Home,
     DashboardDestination.Settings
 )
@@ -109,62 +97,74 @@ internal fun TvSidebarRail(
     destinations: List<DashboardDestination>,
     currentRoute: String,
     entryFocusRequester: FocusRequester? = null,
-    onMoveRight: () -> Boolean,
+    onMoveRight: () -> Unit,
     onDestinationSelected: (DashboardDestination) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var railHasFocus by remember { mutableStateOf(false) }
-    val railWidth by animateDpAsState(
-        targetValue = if (railHasFocus) 120.dp else 30.dp,
-        label = "tv_sidebar_width"
+    val currentItemRequester = entryFocusRequester ?: remember { FocusRequester() }
+    val openFraction by animateFloatAsState(
+        targetValue = if (railHasFocus) 1f else 0f,
+        label = "tv_sidebar_open"
     )
-    val itemSlotHeight = 36.dp
-    val itemSpacing = 12.dp
-    val frameVerticalPadding = 22.dp
-    val railHeight = (itemSlotHeight * destinations.size) +
-        (itemSpacing * destinations.lastIndex.coerceAtLeast(0)) +
-        frameVerticalPadding
+    val item: @Composable (DashboardDestination) -> Unit = { destination ->
+        TvSidebarItem(
+            destination = destination,
+            isSelected = currentRoute == destination.route,
+            focusRequester = currentItemRequester.takeIf { currentRoute == destination.route },
+            showLabel = railHasFocus,
+            openFraction = openFraction,
+            onMoveRight = onMoveRight,
+            onClick = { onDestinationSelected(destination) }
+        )
+    }
 
     Box(
         modifier = modifier
-            .width(railWidth)
-            .height(railHeight)
+            .fillMaxHeight()
+            .width(lerp(56.dp, 340.dp, openFraction))
+            .background(
+                Brush.horizontalGradient(
+                    0f to Color.Black.copy(alpha = 0.87f + 0.13f * openFraction),
+                    0.4f to Color.Black.copy(alpha = 0.67f + 0.31f * openFraction),
+                    0.65f to Color.Black.copy(alpha = 0.4f + 0.36f * openFraction),
+                    1f to Color.Transparent
+                )
+            )
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(railWidth)
-                .height(railHeight)
+                .fillMaxHeight()
+                .padding(start = 6.dp, top = 20.dp, bottom = 22.dp)
+                .width(lerp(32.dp, 160.dp, openFraction))
                 .onFocusChanged {
                     railHasFocus = it.hasFocus
                     onRailFocusChanged(it.hasFocus)
                 }
-                .focusGroup()
-                .padding(vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                destinations.forEach { destination ->
-                    TvSidebarItem(
-                        destination = destination,
-                        isSelected = currentRoute == destination.route,
-                        entryFocusRequester = if (currentRoute == destination.route) {
-                            entryFocusRequester
+                .focusProperties {
+                    onEnter = {
+                        if (requestedFocusDirection == FocusDirection.Up ||
+                            requestedFocusDirection == FocusDirection.Down
+                        ) {
+                            cancelFocusChange()
                         } else {
-                            null
-                        },
-                        showLabel = railHasFocus,
-                        onMoveRight = onMoveRight,
-                        onClick = { onDestinationSelected(destination) }
-                    )
+                            runCatching { currentItemRequester.requestFocus() }
+                        }
+                    }
                 }
+                .focusGroup()
+        ) {
+            item(DashboardDestination.Profile)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+            ) {
+                destinations
+                    .filter { it != DashboardDestination.Profile && it != DashboardDestination.Settings }
+                    .forEach { item(it) }
             }
+            item(DashboardDestination.Settings)
         }
     }
 }
@@ -173,27 +173,50 @@ internal fun TvSidebarRail(
 private fun TvSidebarItem(
     destination: DashboardDestination,
     isSelected: Boolean,
-    entryFocusRequester: FocusRequester?,
+    focusRequester: FocusRequester?,
     showLabel: Boolean,
-    onMoveRight: () -> Boolean,
+    openFraction: Float,
+    onMoveRight: () -> Unit,
     onClick: () -> Unit
 ) {
-    val selectedColor = Color.White
     var isFocused by remember(destination.route) { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) 1.04f else 1f,
+        label = "tv_sidebar_item_scale"
+    )
+    val contentColor = when {
+        isFocused -> Color.Black
+        isSelected -> Color.White
+        else -> Color.White.copy(alpha = 0.58f)
+    }
 
     Row(
         modifier = Modifier
             .then(
-                if (entryFocusRequester != null) {
-                    Modifier.focusRequester(entryFocusRequester)
+                if (focusRequester != null) {
+                    Modifier.focusRequester(focusRequester)
                 } else {
                     Modifier
                 }
             )
             .fillMaxWidth()
+            .height(lerp(32.dp, 40.dp, openFraction))
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(ItemShape)
+            .background(
+                when {
+                    isFocused -> Color.White
+                    isSelected -> Color.White.copy(alpha = 0.15f)
+                    else -> Color.Transparent
+                }
+            )
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.DirectionRight) {
                     onMoveRight()
+                    true
                 } else {
                     false
                 }
@@ -202,51 +225,89 @@ private fun TvSidebarItem(
                 isFocused = state.isFocused
             }
             .clickable(onClick = onClick)
-            .focusable()
-            .padding(
-                horizontal = if (showLabel) 6.dp else 2.dp,
-                vertical = 6.dp
-            ),
+            .padding(horizontal = lerp(7.dp, 9.dp, openFraction)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (showLabel) Arrangement.Start else Arrangement.Center
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (showLabel) {
-            Box(
-                modifier = Modifier
-                    .width(if (isSelected || isFocused) 2.dp else 0.dp)
-                    .height(20.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        if (isSelected || isFocused) {
-                            selectedColor.copy(alpha = if (isFocused) 0.95f else 0.72f)
-                        } else {
-                            Color.Transparent
-                        }
-                    )
+        if (destination == DashboardDestination.Profile) {
+            TvSidebarProfile(
+                showLabel = showLabel,
+                imageSize = lerp(24.dp, 28.dp, openFraction),
+                contentColor = contentColor
             )
+        } else {
+            Icon(
+                imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = stringResource(destination.labelRes),
+                tint = contentColor,
+                modifier = Modifier.size(lerp(18.dp, 22.dp, openFraction))
+            )
+            if (showLabel) {
+                Text(
+                    text = stringResource(destination.labelRes),
+                    color = contentColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        Icon(
-            imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-            contentDescription = stringResource(destination.labelRes),
-            tint = when {
-                isSelected -> selectedColor
-                isFocused -> Color.White
-                else -> Color.White.copy(alpha = 0.62f)
-            },
-            modifier = Modifier
-                .padding(start = if (showLabel) 8.dp else 0.dp)
-                .size(18.dp)
+    }
+}
+
+@Composable
+private fun TvSidebarProfile(
+    showLabel: Boolean,
+    imageSize: Dp,
+    contentColor: Color
+) {
+    val context = LocalContext.current
+    val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
+    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
+    val session by authRepository.observeActiveSession().collectAsState(
+        initial = authRepository.getActiveSessionSnapshot()
+    )
+    val persistedSnapshot = remember(session.activeServerId) {
+        mediaRepository.getPersistedHomeSnapshot()
+    }
+
+    Box(
+        modifier = Modifier
+            .requiredSize(imageSize)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.1f))
+    ) {
+        ProfileImageLoader(
+            imageUrl = session.profileImageUrl(persistedSnapshot),
+            serverTypeRaw = session.serverType,
+            modifier = Modifier.fillMaxSize()
         )
-        if (showLabel) {
+    }
+    if (showLabel) {
+        Column {
             Text(
-                text = stringResource(destination.labelRes),
-                color = if (isSelected || isFocused) Color.White else Color.White.copy(alpha = 0.54f),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 11.sp,
+                text = session.username?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.profile),
+                color = contentColor,
+                fontSize = 14.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp)
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(R.string.settings_change_user),
+                color = contentColor.copy(alpha = 0.65f),
+                fontSize = 10.5.sp,
+                lineHeight = 13.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
 }
+
+internal fun ActiveSessionSnapshot.profileImageUrl(persisted: PersistedHomeSnapshot?): String? =
+    savedServers.firstOrNull { it.id == activeServerId }?.profileImageUrl
+        ?: persisted?.profileImageUrl

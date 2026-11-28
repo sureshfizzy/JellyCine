@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import coil3.compose.AsyncImage
+import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.*
 import com.jellycine.shared.R
@@ -106,14 +107,14 @@ internal fun SpotlightHero(
             fontSize = 12.sp,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 32.dp, top = 16.dp)
+                .padding(start = TvNavInset + 16.dp, top = 16.dp)
         )
 
         if (item != null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 32.dp, end = 48.dp, bottom = 6.dp),
+                    .padding(start = TvNavInset + 16.dp, end = 48.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val isEpisode = item.type == "Episode"
@@ -174,7 +175,7 @@ internal fun ViewAllToolbar(
         modifier = modifier
             .fillMaxWidth()
             .focusGroup()
-            .padding(start = 32.dp, end = 48.dp, top = 4.dp),
+            .padding(start = TvNavInset + 16.dp, end = 48.dp, top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

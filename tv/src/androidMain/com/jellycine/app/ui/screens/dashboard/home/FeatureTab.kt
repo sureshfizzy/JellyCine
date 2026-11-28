@@ -24,12 +24,12 @@ import androidx.compose.ui.res.stringResource
 import coil3.compose.*
 import coil3.imageLoader
 import coil3.request.*
+import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.shared.R
 import com.jellycine.util.image.imageTagFor
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
-import com.jellycine.ui.components.common.ProfileImageLoader
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -47,43 +47,16 @@ fun FeatureTab(
     selectedCategory: String = HomeCategory.HOME,
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
-    onProfileClick: () -> Unit = {},
     onCategorySelected: (String) -> Unit = {},
     sidebarFocusRequester: FocusRequester? = null,
     initialChipFocusRequester: FocusRequester? = null,
-    lastChipFocusRequester: FocusRequester? = null,
     heroActionFocusRequester: FocusRequester? = null,
     contentFocusRequester: FocusRequester? = null,
     onHeroZoneFocused: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
-    val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
-    val profileFocusRequester = remember { FocusRequester() }
     val resolvedHeroActionFocusRequester = heroActionFocusRequester ?: remember { FocusRequester() }
-    val userFallback = stringResource(R.string.settings_unknown_user)
-    var persistedHomeSnapshot by remember {
-        mutableStateOf<PersistedHomeSnapshot?>(mediaRepository.getPersistedHomeSnapshot())
-    }
-    val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
-        initial = ActiveSessionSnapshot(
-            serverName = null,
-            serverUrl = null,
-            serverType = null,
-            username = null,
-            savedServers = emptyList(),
-            activeServerId = null
-        )
-    )
-    val currentUsername = sessionSnapshot.username ?: persistedHomeSnapshot?.username
-    val currentServerUrl = sessionSnapshot.serverUrl ?: persistedHomeSnapshot?.serverUrl
-    var displayUsername by rememberSaveable(currentUsername, currentServerUrl) {
-        mutableStateOf(currentUsername ?: persistedHomeSnapshot?.username ?: userFallback)
-    }
-    var userProfileImageUrl by rememberSaveable(currentUsername, currentServerUrl) {
-        mutableStateOf<String?>(persistedHomeSnapshot?.profileImageUrl)
-    }
-
     val imageCacheByItemId = remember { mutableStateMapOf<String, FeatureCardImages>() }
     val preloadedItemIds = remember { mutableStateListOf<String>() }
     var stableFeaturedItems by remember(selectedCategory) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
@@ -139,45 +112,6 @@ fun FeatureTab(
     val heroHeight = (configuration.screenHeightDp.dp * 0.62f).coerceIn(380.dp, 620.dp)
 
     var currentHeroIndex by rememberSaveable(selectedCategory) { mutableStateOf(0) }
-
-    LaunchedEffect(currentServerUrl, currentUsername) {
-        persistedHomeSnapshot = mediaRepository.loadPersistedHomeSnapshot()
-    }
-
-    LaunchedEffect(currentUsername, currentServerUrl) {
-        val activeUsername = currentUsername ?: persistedHomeSnapshot?.username
-        displayUsername = activeUsername?.takeIf { it.isNotBlank() } ?: "User"
-
-        val persistedProfileUrl = persistedHomeSnapshot?.profileImageUrl
-        if (!persistedProfileUrl.isNullOrBlank()) {
-            userProfileImageUrl = persistedProfileUrl
-        }
-
-        val user = withContext(Dispatchers.IO) {
-            try {
-                mediaRepository.getCurrentUser().getOrNull()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        val profileUrl = withContext(Dispatchers.IO) {
-            try {
-                mediaRepository.getUserProfileImageUrl(user?.primaryImageTag)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        userProfileImageUrl = profileUrl
-        authRepository.updateActiveServerProfileImage(
-            profileImageUrl = profileUrl ?: persistedProfileUrl
-        )
-    }
 
     LaunchedEffect(metadataQualifiedFeaturedItems.value) {
         if (metadataQualifiedFeaturedItems.value.isEmpty()) return@LaunchedEffect
@@ -362,54 +296,18 @@ fun FeatureTab(
                 else -> FeatureHeroError(error = "No featured content available", heroHeight = heroHeight)
             }
 
-            Row(
+            CategoryBubbleTabs(
+                selectedCategory = selectedCategory,
+                onCategorySelected = onCategorySelected,
+                sidebarFocusRequester = sidebarFocusRequester,
+                initialChipFocusRequester = initialChipFocusRequester,
+                onHeroZoneFocused = onHeroZoneFocused,
+                contentFocusRequester = resolvedHeroActionFocusRequester,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 48.dp, end = 16.dp, top = 12.dp)
-                    .align(Alignment.TopStart),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CategoryBubbleTabs(
-                    selectedCategory = selectedCategory,
-                    onCategorySelected = onCategorySelected,
-                    sidebarFocusRequester = sidebarFocusRequester,
-                    initialChipFocusRequester = initialChipFocusRequester,
-                    profileFocusRequester = profileFocusRequester,
-                    lastChipFocusRequester = lastChipFocusRequester,
-                    onHeroZoneFocused = onHeroZoneFocused,
-                    contentFocusRequester = resolvedHeroActionFocusRequester
-                )
-
-                UserProfileAvatar(
-                    imageUrl = userProfileImageUrl,
-                    serverTypeRaw = sessionSnapshot.serverType,
-                    onClick = onProfileClick,
-                    modifier = Modifier
-                        .focusRequester(profileFocusRequester)
-                        .focusProperties {
-                            left = lastChipFocusRequester ?: initialChipFocusRequester ?: FocusRequester.Default
-                            down = resolvedHeroActionFocusRequester
-                        }
-                        .onPreviewKeyEvent { keyEvent ->
-                            if (keyEvent.type == KeyEventType.KeyDown &&
-                                keyEvent.key == Key.DirectionDown
-                            ) {
-                                resolvedHeroActionFocusRequester.requestFocus()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        .onFocusChanged { state ->
-                            if (state.isFocused) {
-                                onHeroZoneFocused?.invoke()
-                            }
-                        }
-                        .size(30.dp)
-                )
-            }
+                    .padding(start = TvNavInset + 16.dp, top = 12.dp)
+            )
         }
 
     }
@@ -434,14 +332,10 @@ private fun CategoryBubbleTabs(
     onCategorySelected: (String) -> Unit,
     sidebarFocusRequester: FocusRequester? = null,
     initialChipFocusRequester: FocusRequester? = null,
-    profileFocusRequester: FocusRequester? = null,
-    lastChipFocusRequester: FocusRequester? = null,
     onHeroZoneFocused: (() -> Unit)? = null,
     contentFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier
 ) {
-    val lastIndex = HomeCategory.all.lastIndex
-
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -475,9 +369,6 @@ private fun CategoryBubbleTabs(
                         if (index == 0 && sidebarFocusRequester != null) {
                             left = sidebarFocusRequester
                         }
-                        if (index == lastIndex && profileFocusRequester != null) {
-                            right = profileFocusRequester
-                        }
                         if (contentFocusRequester != null) {
                             down = contentFocusRequester
                         }
@@ -499,13 +390,6 @@ private fun CategoryBubbleTabs(
                             onHeroZoneFocused?.invoke()
                         }
                     }
-                    .then(
-                        if (index == lastIndex && lastChipFocusRequester != null) {
-                            Modifier.focusRequester(lastChipFocusRequester)
-                        } else {
-                            Modifier
-                        }
-                    )
                     .clickable { onCategorySelected(category) }
                     .focusable()
                     .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -529,29 +413,6 @@ private fun CategoryBubbleTabs(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun UserProfileAvatar(
-    imageUrl: String?,
-    serverTypeRaw: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.1f))
-            .clickable(onClick = onClick)
-            .focusable(),
-        contentAlignment = Alignment.Center
-    ) {
-        ProfileImageLoader(
-            imageUrl = imageUrl,
-            serverTypeRaw = serverTypeRaw,
-            modifier = Modifier.fillMaxSize()
-        )
     }
 }
 
@@ -733,7 +594,7 @@ private fun FeatureHeroCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(0.42f)
                     .widthIn(max = 460.dp)
-                    .padding(start = 42.dp, end = 20.dp, bottom = 24.dp),
+                    .padding(start = TvNavInset + 16.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.Start
             ) {

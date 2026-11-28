@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.*
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.shared.R
 import com.jellycine.util.image.disableEmbyPosterEnhancers
 import com.jellycine.data.model.*
@@ -109,7 +110,7 @@ fun SearchContainer(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(start = 32.dp, top = 18.dp, end = 32.dp),
+                    .padding(start = TvNavInset + 16.dp, top = 18.dp, end = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -147,6 +148,7 @@ fun SearchContainer(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black)
+                    .padding(start = TvNavInset)
             ) {
                 LetterKeyboard(
                     onLetterClick = { viewModel.updateSearchQuery(searchQuery + it) },

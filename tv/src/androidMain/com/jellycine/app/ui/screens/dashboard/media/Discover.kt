@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
-import com.jellycine.app.ui.screens.dashboard.home.*
+import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.recommendations.loadWatchedFeed
@@ -71,12 +71,6 @@ fun Discover(
     } else {
         fallbackHeaderTitle
     }
-    val activeSavedServer = remember(sessionSnapshot.savedServers, sessionSnapshot.activeServerId) {
-        sessionSnapshot.savedServers.firstOrNull { savedServer ->
-            savedServer.id == sessionSnapshot.activeServerId
-        }
-    }
-    val profileImageUrl = activeSavedServer?.profileImageUrl
     val watchedMoviesTitle = stringResource(R.string.movies)
     val watchedShowsTitle = stringResource(R.string.search_results_shows)
     val watchedEpisodesTitle = stringResource(R.string.search_results_episodes)
@@ -129,37 +123,28 @@ fun Discover(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val awardsOnBack = awardsBack
-                        if (feed == DiscoverFeed.AWARDS && awardsOnBack != null) {
-                            IconButton(onClick = awardsOnBack, modifier = Modifier.size(34.dp)) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = null,
-                                    tint = Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.size(8.dp))
+                    val awardsOnBack = awardsBack
+                    if (feed == DiscoverFeed.AWARDS && awardsOnBack != null) {
+                        IconButton(onClick = awardsOnBack, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
                         }
-                        Text(
-                            text = if (feed == DiscoverFeed.AWARDS) {
-                                awardsHeaderTitle ?: stringResource(R.string.dashboard_discover_awards)
-                            } else {
-                                headerTitle
-                            },
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Spacer(modifier = Modifier.size(8.dp))
                     }
-                    UserProfileAvatar(
-                        imageUrl = profileImageUrl,
-                        serverTypeRaw = sessionSnapshot.serverType,
-                        onClick = {},
-                        modifier = Modifier.size(34.dp)
+                    Text(
+                        text = if (feed == DiscoverFeed.AWARDS) {
+                            awardsHeaderTitle ?: stringResource(R.string.dashboard_discover_awards)
+                        } else {
+                            headerTitle
+                        },
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

@@ -38,12 +38,10 @@ import androidx.compose.foundation.gestures.*
 import kotlinx.coroutines.sync.*
 import androidx.compose.ui.focus.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.*
 import coil3.compose.*
 import coil3.request.*
 import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.ui.screens.auth.*
 import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.ui.screens.dashboard.home.*
 
@@ -54,18 +52,15 @@ fun Dashboard(
     onNavigateToDetail: (BaseItemDto) -> Unit = {},
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> },
     onNavigateToPlayer: (String) -> Unit = {},
-    onAddServer: () -> Unit = {},
-    onAddUser: (serverUrl: String, serverName: String?) -> Unit = { _, _ -> },
+    onServerClick: () -> Unit = {},
     isTabActive: Boolean = true,
     dashboardScrollState: LazyListState? = null,
     sidebarFocusRequester: FocusRequester? = null,
     headerFocusRequester: FocusRequester? = null,
-    headerEndFocusRequester: FocusRequester? = null,
     contentFocusRequester: FocusRequester? = null,
     onHomeReturnTargetChanged: ((FocusRequester) -> Unit)? = null
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf(HomeCategory.HOME) }
-    var showAccountOverview by rememberSaveable { mutableStateOf(false) }
     val contentEntryFocusRequester = contentFocusRequester ?: remember(selectedCategory) { FocusRequester() }
     val heroActionEntryFocusRequester = remember(selectedCategory) { FocusRequester() }
     val context = LocalContext.current
@@ -74,10 +69,6 @@ fun Dashboard(
     val preferences = remember { Preferences(context) }
     val authRepository = remember { com.jellycine.data.repository.AuthRepositoryProvider.getInstance(context) }
     val scope = rememberCoroutineScope()
-    val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
-        ServerSwitchViewModel(context.applicationContext as android.app.Application)
-    }
-    val serverSwitchUiState by serverSwitchViewModel.uiState.collectAsStateWithLifecycle()
     val networkRequestTimeoutMs = NetworkPreferences(context).getTimeoutConfig().requestTimeoutMs.toLong()
     val networkStatusFlow = remember(appContext) {
         NetworkModule.observeNetworkAvailability(appContext)
@@ -102,7 +93,6 @@ fun Dashboard(
         .collectAsStateWithLifecycle(
             initialValue = preferences.isPosterEnhancersEnabled()
         )
-    val serverSwitchDialogsState = rememberServerSwitchDialogsState()
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
     LaunchedEffect(featureCarouselEnabled) {
@@ -117,69 +107,13 @@ fun Dashboard(
     val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
         initial = authRepository.getActiveSessionSnapshot()
     )
-    val activeSavedServer = remember(sessionSnapshot.savedServers, sessionSnapshot.activeServerId) {
-        sessionSnapshot.savedServers.firstOrNull { savedServer ->
-            savedServer.id == sessionSnapshot.activeServerId
-        }
-    }
     val currentUsername = sessionSnapshot.username ?: persistedHomeSnapshot?.username
     val currentServerName = sessionSnapshot.serverName ?: persistedHomeSnapshot?.serverName
     val currentServerUrl = sessionSnapshot.serverUrl ?: persistedHomeSnapshot?.serverUrl
-    val currentServerType = sessionSnapshot.serverType
-    val currentProfileImageUrl = activeSavedServer?.profileImageUrl ?: persistedHomeSnapshot?.profileImageUrl
-    val isEmbyServer = currentServerType.equals("EMBY", ignoreCase = true)
+    val isEmbyServer = sessionSnapshot.serverType.equals("EMBY", ignoreCase = true)
     val disablePosterEnhancers = isEmbyServer && posterEnhancersEnabled
     val dashboardSessionKey = remember(currentServerUrl, currentUsername) {
         "${currentServerUrl?.let(::trimTrailingSlash).orEmpty()}|${currentUsername.orEmpty()}"
-    }
-    val HeaderUserName = currentUsername
-        ?.takeIf { it.isNotBlank() }
-        ?: "User"
-    var noCarouselProfileImageUrl by remember(dashboardSessionKey) {
-        mutableStateOf(persistedHomeSnapshot?.profileImageUrl)
-    }
-    val usersForCurrentServer = remember(
-        sessionSnapshot.savedServers,
-        currentServerUrl,
-        sessionSnapshot.activeServerId
-    ) {
-        sessionSnapshot.savedServers
-            .filter { savedServer ->
-                currentServerUrl != null &&
-                    sameServerUrl(savedServer.serverUrl, currentServerUrl)
-            }
-            .sortedWith(
-                compareByDescending<com.jellycine.data.repository.SavedServer> {
-                    it.id == sessionSnapshot.activeServerId
-                }.thenBy { it.username.lowercase() }
-            )
-    }
-    LaunchedEffect(featureCarouselEnabled, dashboardSessionKey, HeaderUserName) {
-        if (featureCarouselEnabled) return@LaunchedEffect
-
-        if (!noCarouselProfileImageUrl.isNullOrBlank()) return@LaunchedEffect
-
-        val user = withContext(Dispatchers.IO) {
-            try {
-                mediaRepository.getCurrentUser().getOrNull()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        val profileUrl = withContext(Dispatchers.IO) {
-            try {
-                mediaRepository.getUserProfileImageUrl(user?.primaryImageTag)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        noCarouselProfileImageUrl = profileUrl
     }
     val queryManager = remember(dashboardSessionKey) {
         DashboardHomeQueryStore.get(dashboardSessionKey)
@@ -192,14 +126,6 @@ fun Dashboard(
         }
         previousSessionKey = dashboardSessionKey
         persistedHomeSnapshot = mediaRepository.loadPersistedHomeSnapshot()
-    }
-
-    LaunchedEffect(dashboardSessionKey, persistedHomeSnapshot) {
-        val snapshot = persistedHomeSnapshot ?: return@LaunchedEffect
-        val persistedProfileUrl = snapshot.profileImageUrl
-        if (!persistedProfileUrl.isNullOrBlank() && noCarouselProfileImageUrl.isNullOrBlank()) {
-            noCarouselProfileImageUrl = persistedProfileUrl
-        }
     }
 
     LaunchedEffect(dashboardSessionKey, isNetworkAvailable) {
@@ -219,9 +145,6 @@ fun Dashboard(
                 null
             }
             currentCoroutineContext().ensureActive()
-            if (!profileUrl.isNullOrBlank()) {
-                noCarouselProfileImageUrl = profileUrl
-            }
             authRepository.updateActiveServerProfileImage(
                 profileImageUrl = profileUrl ?: persistedHomeSnapshot?.profileImageUrl
             )
@@ -639,10 +562,8 @@ fun Dashboard(
                             onCategorySelected = { category ->
                                 selectedCategory = category
                             },
-                            onProfileClick = { showAccountOverview = true },
                             sidebarFocusRequester = sidebarFocusRequester,
                             initialChipFocusRequester = headerFocusRequester,
-                            lastChipFocusRequester = headerEndFocusRequester,
                             heroActionFocusRequester = heroActionEntryFocusRequester,
                             contentFocusRequester = contentEntryFocusRequester,
                             onHeroZoneFocused = {
@@ -653,12 +574,12 @@ fun Dashboard(
                     }
                 } else {
                     item(key = "no_carousel_top_header") {
-                        TopHeader(
+                        BrandHeader(
                             serverName = currentServerName,
-                            serverTypeRaw = currentServerType,
-                            userImageUrl = noCarouselProfileImageUrl,
-                            onProfileClick = { showAccountOverview = true },
-                            onServerClick = serverSwitchDialogsState::openServers
+                            modifier = Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                                .padding(start = TvNavInset, top = 4.dp),
+                            onServerClick = onServerClick
                         )
                     }
                 }
@@ -685,28 +606,30 @@ fun Dashboard(
 
                 if (ShowMyMediaSection) {
                     item(key = "my_media_section") {
-                        HomeMyMediaSection(
-                            libraries = MyMediaLibraries,
-                            isLoading = homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty(),
-                            error = if (homeMyMediaLibrariesQuery.isError) homeMyMediaLibrariesQuery.error else null,
-                            mediaRepository = mediaRepository,
-                            disablePosterEnhancers = disablePosterEnhancers,
-                            initialFocusRequester = if (ShowMyMediaSection) contentEntryFocusRequester else null,
-                            returnFocusRequester = if (ShowMyMediaSection) heroActionEntryFocusRequester else null,
-                            onReturnTargetChanged = onHomeReturnTargetChanged,
-                            onLibraryClick = { library ->
-                                val contentType = when (library.collectionType) {
-                                    "movies" -> "MOVIES"
-                                    "tvshows" -> "SERIES"
-                                    else -> "ALL"
+                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                            HomeMyMediaSection(
+                                libraries = MyMediaLibraries,
+                                isLoading = homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty(),
+                                error = if (homeMyMediaLibrariesQuery.isError) homeMyMediaLibrariesQuery.error else null,
+                                mediaRepository = mediaRepository,
+                                disablePosterEnhancers = disablePosterEnhancers,
+                                initialFocusRequester = if (ShowMyMediaSection) contentEntryFocusRequester else null,
+                                returnFocusRequester = if (ShowMyMediaSection) heroActionEntryFocusRequester else null,
+                                onReturnTargetChanged = onHomeReturnTargetChanged,
+                                onLibraryClick = { library ->
+                                    val contentType = when (library.collectionType) {
+                                        "movies" -> "MOVIES"
+                                        "tvshows" -> "SERIES"
+                                        else -> "ALL"
+                                    }
+                                    onNavigateToViewAll(
+                                        contentType,
+                                        library.id,
+                                        library.name ?: "Library"
+                                    )
                                 }
-                                onNavigateToViewAll(
-                                    contentType,
-                                    library.id,
-                                    library.name ?: "Library"
-                                )
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 
@@ -714,7 +637,7 @@ fun Dashboard(
                     item(key = "continue_watching_section") {
                         Column(
                             modifier = Modifier
-                                .padding(top = 0.dp)
+                                .padding(start = TvNavInset)
                                 .offset(y = (-12).dp)
                         ) {
                             ContinueWatchingSection(
@@ -735,7 +658,7 @@ fun Dashboard(
                     item(key = "next_up_section") {
                         Column(
                             modifier = Modifier
-                                .padding(top = 0.dp)
+                                .padding(start = TvNavInset)
                                 .offset(y = (-12).dp)
                         ) {
                             ContinueWatchingSection(
@@ -769,6 +692,7 @@ fun Dashboard(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(start = TvNavInset)
                                     .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Text(
@@ -784,37 +708,39 @@ fun Dashboard(
                             key = { index, section -> section.libraryId.ifBlank { "library_$index" } },
                             contentType = { _, _ -> "library_section" }
                         ) { index, section ->
-                            BurstLibrarySection(
-                                section = section,
-                                mediaRepository = mediaRepository,
-                                disablePosterEnhancers = disablePosterEnhancers,
-                                initialFocusRequester = if (
-                                    index == 0 &&
-                                    !ShowMyMediaSection &&
-                                    !ShowContinueWatchingSection &&
-                                    !ShowNextUpSection
-                                ) {
-                                    contentEntryFocusRequester
-                                } else {
-                                    null
-                                },
-                                returnFocusRequester = if (
-                                    index == 0 &&
+                            Column(modifier = Modifier.padding(start = TvNavInset)) {
+                                BurstLibrarySection(
+                                    section = section,
+                                    mediaRepository = mediaRepository,
+                                    disablePosterEnhancers = disablePosterEnhancers,
+                                    initialFocusRequester = if (
+                                        index == 0 &&
                                         !ShowMyMediaSection &&
                                         !ShowContinueWatchingSection &&
                                         !ShowNextUpSection
-                                ) {
-                                    heroActionEntryFocusRequester
-                                } else {
-                                    null
-                                },
-                                onReturnTargetChanged = onHomeReturnTargetChanged,
-                                onItemClick = onNavigateToDetail,
-                                onNavigateToViewAll = onNavigateToViewAll
-                            )
+                                    ) {
+                                        contentEntryFocusRequester
+                                    } else {
+                                        null
+                                    },
+                                    returnFocusRequester = if (
+                                        index == 0 &&
+                                            !ShowMyMediaSection &&
+                                            !ShowContinueWatchingSection &&
+                                            !ShowNextUpSection
+                                    ) {
+                                        heroActionEntryFocusRequester
+                                    } else {
+                                        null
+                                    },
+                                    onReturnTargetChanged = onHomeReturnTargetChanged,
+                                    onItemClick = onNavigateToDetail,
+                                    onNavigateToViewAll = onNavigateToViewAll
+                                )
 
-                            if (index < libraries.lastIndex) {
-                                Spacer(modifier = Modifier.height(6.dp))
+                                if (index < libraries.lastIndex) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                }
                             }
                         }
                     }
@@ -823,7 +749,7 @@ fun Dashboard(
 
                     item(key = "movies_genres") {
                         Column(
-                            modifier = Modifier.padding(top = topPadding)
+                            modifier = Modifier.padding(start = TvNavInset, top = topPadding)
                         ) {
                             MovieGenreSections(
                                 disablePosterEnhancers = disablePosterEnhancers,
@@ -840,7 +766,7 @@ fun Dashboard(
 
                     item(key = "tv_genres") {
                         Column(
-                            modifier = Modifier.padding(top = topPadding)
+                            modifier = Modifier.padding(start = TvNavInset, top = topPadding)
                         ) {
                             TVShowGenreSections(
                                 disablePosterEnhancers = disablePosterEnhancers,
@@ -858,79 +784,6 @@ fun Dashboard(
     }
 
     }
-
-    if (showAccountOverview) {
-        AccountOverview(
-            userName = currentUsername,
-            serverName = currentServerName,
-            profileImageUrl = currentProfileImageUrl ?: noCarouselProfileImageUrl,
-            serverTypeRaw = currentServerType,
-            canChangeUser = usersForCurrentServer.isNotEmpty(),
-            onDismiss = { showAccountOverview = false },
-            onChangeUser = {
-                showAccountOverview = false
-                serverSwitchDialogsState.openUsers(currentServerName, usersForCurrentServer)
-            },
-            onLogout = {
-                showAccountOverview = false
-                scope.launch {
-                    authRepository.logout()
-                    mediaRepository.clearPersistedHomeSnapshot()
-                    onLogout()
-                }
-            }
-        )
-    }
-
-    ServerSwitchDialogsHost(
-        state = serverSwitchDialogsState,
-        savedServers = sessionSnapshot.savedServers,
-        activeServerId = sessionSnapshot.activeServerId,
-        currentServerName = sessionSnapshot.serverName,
-        currentServerUrl = sessionSnapshot.serverUrl,
-        isSwitching = serverSwitchUiState.isBusy,
-        onAddServer = onAddServer,
-        onAddUser = onAddUser,
-        onServerSelected = { server, dismissDialog ->
-            serverSwitchViewModel.switchServer(
-                serverId = server.id,
-                activeServerId = sessionSnapshot.activeServerId,
-                onSwitchComplete = dismissDialog
-            )
-        },
-        onRequestRemoveServer = serverSwitchDialogsState::requestRemoval,
-        onRequestRemoveUser = serverSwitchDialogsState::requestRemoval,
-        onRemoveServer = { serverId, onRemoveComplete ->
-            serverSwitchViewModel.removeServer(
-                serverId = serverId,
-                onRemoveComplete = onRemoveComplete
-            )
-        }
-    )
-}
-
-@Composable
-private fun TopHeader(
-    serverName: String?,
-    serverTypeRaw: String?,
-    userImageUrl: String?,
-    onProfileClick: (() -> Unit)? = null,
-    onServerClick: (() -> Unit)? = null
-) {
-    BrandHeader(
-        serverName = serverName,
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            .padding(top = 4.dp),
-        onServerClick = onServerClick
-    ) {
-        UserProfileAvatar(
-            imageUrl = userImageUrl,
-            serverTypeRaw = serverTypeRaw,
-            onClick = { onProfileClick?.invoke() },
-            modifier = Modifier.size(34.dp)
-        )
-    }
 }
 
 @Composable
@@ -943,7 +796,7 @@ private fun OfflineState(
             .background(Color.Black)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(top = 12.dp, bottom = 70.dp)
+            .padding(start = TvNavInset, top = 12.dp, bottom = 70.dp)
     ) {
         BrandHeader(serverName = serverName)
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.ui.screens.dashboard.search.*
@@ -103,7 +104,7 @@ private fun SuggestionsCarousel(
 
     BoxWithConstraints(
         modifier = Modifier
-            .padding(top = CarouselTop)
+            .padding(start = TvNavInset, top = CarouselTop, end = TvNavInset)
             .fillMaxWidth()
             .height(CarouselHeight)
             .focusRequester(focusRequester)
@@ -185,11 +186,11 @@ internal fun SuggestionsSkeleton() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A0A0A))
+            .background(Color.Black)
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .padding(top = CarouselTop)
+                .padding(start = TvNavInset, top = CarouselTop, end = TvNavInset)
                 .fillMaxWidth()
                 .height(CarouselHeight),
             contentAlignment = Alignment.Center

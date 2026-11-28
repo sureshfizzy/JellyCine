@@ -8,7 +8,6 @@ import androidx.compose.ui.focus.*
 internal class TvDashboardFocusState(
     val sidebar: FocusRequester,
     val homeHeader: FocusRequester,
-    val homeHeaderEnd: FocusRequester,
     val homeContent: FocusRequester
 ) {
     private var homeReturnRequester: FocusRequester? = null
@@ -56,13 +55,11 @@ internal fun rememberTvReturnTarget(key: String): TvReturnTarget {
 internal fun rememberTvDashboardFocusState(): TvDashboardFocusState {
     val sidebar = remember { FocusRequester() }
     val homeHeader = remember { FocusRequester() }
-    val homeHeaderEnd = remember { FocusRequester() }
     val homeContent = remember { FocusRequester() }
-    return remember(sidebar, homeHeader, homeHeaderEnd, homeContent) {
+    return remember(sidebar, homeHeader, homeContent) {
         TvDashboardFocusState(
             sidebar = sidebar,
             homeHeader = homeHeader,
-            homeHeaderEnd = homeHeaderEnd,
             homeContent = homeContent
         )
     }

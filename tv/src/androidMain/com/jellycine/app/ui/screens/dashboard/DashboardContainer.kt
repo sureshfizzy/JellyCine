@@ -1,16 +1,18 @@
 package com.jellycine.app.ui.screens.dashboard
 
+import android.app.Application
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
 import com.jellycine.app.ui.screens.dashboard.favorites.Favorites
 import com.jellycine.app.ui.screens.dashboard.home.Dashboard
@@ -19,6 +21,10 @@ import com.jellycine.app.ui.screens.dashboard.search.SearchContainer
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.network.*
+import com.jellycine.data.repository.*
+import com.jellycine.ui.screens.auth.*
+import com.jellycine.ui.screens.dashboard.home.AccountOverview
+import kotlinx.coroutines.*
 
 private fun dashboardEnterTransition(): EnterTransition {
     return fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing))
@@ -50,7 +56,10 @@ fun DashboardContainer(
     val dashboardFocus = rememberTvDashboardFocusState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: DashboardDestination.Home.route
-    var railHasFocus by remember { mutableStateOf(false) }
+    val contentFocus = remember { FocusRequester() }
+    var contentFocusRequest by remember { mutableIntStateOf(0) }
+    var showAccountMenu by rememberSaveable { mutableStateOf(false) }
+    val serverSwitchDialogsState = rememberServerSwitchDialogsState()
     val returnFocusKey = rememberSaveable { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
@@ -71,7 +80,9 @@ fun DashboardContainer(
     }
 
     val navigateToDestination: (DashboardDestination) -> Unit = { destination ->
-        if (destination.route != currentRoute) {
+        if (destination == DashboardDestination.Profile) {
+            showAccountMenu = true
+        } else if (destination.route != currentRoute) {
             navController.navigate(destination.route) {
                 popUpTo(navController.graph.startDestinationId) {
                     saveState = true
@@ -97,22 +108,18 @@ fun DashboardContainer(
         }
     }
 
+    LaunchedEffect(contentFocusRequest) {
+        if (contentFocusRequest > 0) {
+            delay(250)
+            runCatching { contentFocus.requestFocus() }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                if (currentRoute == DashboardDestination.Settings.route) {
-                    Color.Black
-                } else {
-                    Color(0xFF0A0A0A)
-                }
-            )
+            .background(Color.Black)
     ) {
-        val railSlotWidth by animateDpAsState(
-            targetValue = if (railHasFocus) 130.dp else 48.dp,
-            label = "dashboard_rail_slot_width"
-        )
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -125,7 +132,9 @@ fun DashboardContainer(
                     startDestination = DashboardDestination.Home.route,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = railSlotWidth)
+                        .focusRequester(contentFocus)
+                        .focusRestorer()
+                        .focusGroup()
                 ) {
                     composable(
                         route = DashboardDestination.Home.route,
@@ -137,12 +146,10 @@ fun DashboardContainer(
                             onNavigateToDetail = onNavigateToDetail,
                             onNavigateToViewAll = onNavigateToViewAll,
                             onNavigateToPlayer = onNavigateToPlayer,
-                            onAddServer = onAddServer,
-                            onAddUser = onAddUser,
+                            onServerClick = serverSwitchDialogsState::openServers,
                             isTabActive = true,
                             sidebarFocusRequester = dashboardFocus.sidebar,
                             headerFocusRequester = dashboardFocus.homeHeader,
-                            headerEndFocusRequester = dashboardFocus.homeHeaderEnd,
                             contentFocusRequester = dashboardFocus.homeContent,
                             onHomeReturnTargetChanged = dashboardFocus::updateHomeReturnFocus
                         )
@@ -153,13 +160,15 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Discover(
-                            onItemClick = onNavigateToDetail,
-                            onWatchedItemClick = onNavigateToMergedDetail,
-                            onNavigateToViewAll = { contentType, parentId, title ->
-                                onNavigateToViewAll(contentType.name, parentId, title)
-                            }
-                        )
+                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                            Discover(
+                                onItemClick = onNavigateToDetail,
+                                onWatchedItemClick = onNavigateToMergedDetail,
+                                onNavigateToViewAll = { contentType, parentId, title ->
+                                    onNavigateToViewAll(contentType.name, parentId, title)
+                                }
+                            )
+                        }
                     }
 
                     composable(
@@ -178,7 +187,9 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Favorites(onItemClick = onNavigateToDetail)
+                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                            Favorites(onItemClick = onNavigateToDetail)
+                        }
                     }
 
                     composable(
@@ -186,56 +197,143 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Settings(
-                            onLogout = onLogout,
-                            onNavigateToPlayerSettings = onNavigateToPlayerSettings,
-                            onNavigateToSubtitleSettings = onNavigateToSubtitleSettings,
-                            onNavigateToInterfaceSettings = onNavigateToInterfaceSettings,
-                            onNavigateToNetworkSettings = onNavigateToNetworkSettings,
-                            onNavigateToCacheSettings = onNavigateToCacheSettings,
-                            onNavigateToAbout = onNavigateToAbout,
-                            onAddServer = onAddServer,
-                            onAddUser = onAddUser
-                        )
+                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                            Settings(
+                                onLogout = onLogout,
+                                onNavigateToPlayerSettings = onNavigateToPlayerSettings,
+                                onNavigateToSubtitleSettings = onNavigateToSubtitleSettings,
+                                onNavigateToInterfaceSettings = onNavigateToInterfaceSettings,
+                                onNavigateToNetworkSettings = onNavigateToNetworkSettings,
+                                onNavigateToCacheSettings = onNavigateToCacheSettings,
+                                onNavigateToAbout = onNavigateToAbout,
+                                onAddServer = onAddServer,
+                                onAddUser = onAddUser
+                            )
+                        }
                     }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .width(railSlotWidth)
-                    .fillMaxHeight()
-            ) {
-                TvSidebarRail(
-                    destinations = destinations,
-                    currentRoute = currentRoute,
-                    entryFocusRequester = dashboardFocus.sidebar,
-                    onMoveRight = {
-                        if (currentRoute == DashboardDestination.Home.route) {
-                            val restored = dashboardFocus.requestHomeReturnFocus()
-                            if (!restored) {
-                                val headerRestored = runCatching {
-                                    dashboardFocus.homeHeader.requestFocus()
-                                    true
-                                }.getOrDefault(false)
-                                if (!headerRestored) {
-                                    runCatching { dashboardFocus.homeContent.requestFocus() }
-                                }
+            TvSidebarRail(
+                destinations = destinations,
+                currentRoute = currentRoute,
+                entryFocusRequester = dashboardFocus.sidebar,
+                onMoveRight = {
+                    if (currentRoute == DashboardDestination.Home.route) {
+                        val restored = dashboardFocus.requestHomeReturnFocus()
+                        if (!restored) {
+                            val headerRestored = runCatching {
+                                dashboardFocus.homeHeader.requestFocus()
+                                true
+                            }.getOrDefault(false)
+                            if (!headerRestored) {
+                                runCatching { dashboardFocus.homeContent.requestFocus() }
                             }
-                            true
-                        } else {
-                            false
                         }
-                    },
-                    onDestinationSelected = navigateToDestination,
-                    onRailFocusChanged = { railHasFocus = it },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(start = 8.dp, top = 112.dp)
-                )
-            }
+                    } else {
+                        runCatching { contentFocus.requestFocus() }
+                    }
+                },
+                onDestinationSelected = { destination ->
+                    navigateToDestination(destination)
+                    if (destination != DashboardDestination.Profile) contentFocusRequest++
+                },
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
         }
     }
+
+    TvAccountMenu(
+        visible = showAccountMenu,
+        serverSwitchDialogsState = serverSwitchDialogsState,
+        onDismiss = { showAccountMenu = false },
+        onLogout = onLogout,
+        onAddServer = onAddServer,
+        onAddUser = onAddUser
+    )
+}
+
+@Composable
+private fun TvAccountMenu(
+    visible: Boolean,
+    serverSwitchDialogsState: ServerSwitchDialogsState,
+    onDismiss: () -> Unit,
+    onLogout: () -> Unit,
+    onAddServer: () -> Unit,
+    onAddUser: (serverUrl: String, serverName: String?) -> Unit
+) {
+    val context = LocalContext.current
+    val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
+    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
+    val scope = rememberCoroutineScope()
+    val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
+        ServerSwitchViewModel(context.applicationContext as Application)
+    }
+    val serverSwitchUiState by serverSwitchViewModel.uiState.collectAsStateWithLifecycle()
+    val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
+        initial = authRepository.getActiveSessionSnapshot()
+    )
+
+    if (visible) {
+        val persistedSnapshot = remember { mediaRepository.getPersistedHomeSnapshot() }
+        val username = sessionSnapshot.username ?: persistedSnapshot?.username
+        val serverName = sessionSnapshot.serverName ?: persistedSnapshot?.serverName
+        val serverUrl = sessionSnapshot.serverUrl ?: persistedSnapshot?.serverUrl
+        val usersForCurrentServer = sessionSnapshot.savedServers
+            .filter { savedServer ->
+                serverUrl != null && sameServerUrl(savedServer.serverUrl, serverUrl)
+            }
+            .sortedWith(
+                compareByDescending<SavedServer> {
+                    it.id == sessionSnapshot.activeServerId
+                }.thenBy { it.username.lowercase() }
+            )
+
+        AccountOverview(
+            userName = username,
+            serverName = serverName,
+            profileImageUrl = sessionSnapshot.profileImageUrl(persistedSnapshot),
+            serverTypeRaw = sessionSnapshot.serverType,
+            canChangeUser = usersForCurrentServer.isNotEmpty(),
+            onDismiss = onDismiss,
+            onChangeUser = {
+                onDismiss()
+                serverSwitchDialogsState.openUsers(serverName, usersForCurrentServer)
+            },
+            onLogout = {
+                onDismiss()
+                scope.launch {
+                    authRepository.logout()
+                    mediaRepository.clearPersistedHomeSnapshot()
+                    onLogout()
+                }
+            }
+        )
+    }
+
+    ServerSwitchDialogsHost(
+        state = serverSwitchDialogsState,
+        savedServers = sessionSnapshot.savedServers,
+        activeServerId = sessionSnapshot.activeServerId,
+        currentServerName = sessionSnapshot.serverName,
+        currentServerUrl = sessionSnapshot.serverUrl,
+        isSwitching = serverSwitchUiState.isBusy,
+        onAddServer = onAddServer,
+        onAddUser = onAddUser,
+        onServerSelected = { server, dismissDialog ->
+            serverSwitchViewModel.switchServer(
+                serverId = server.id,
+                activeServerId = sessionSnapshot.activeServerId,
+                onSwitchComplete = dismissDialog
+            )
+        },
+        onRequestRemoveServer = serverSwitchDialogsState::requestRemoval,
+        onRequestRemoveUser = serverSwitchDialogsState::requestRemoval,
+        onRemoveServer = { serverId, onRemoveComplete ->
+            serverSwitchViewModel.removeServer(
+                serverId = serverId,
+                onRemoveComplete = onRemoveComplete
+            )
+        }
+    )
 }
