@@ -1,67 +1,31 @@
 package com.jellycine.ui.screens.detail
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import com.jellycine.ui.components.common.LocalCardFocusStyle
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.TmdbReview
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
-import com.jellycine.resources.Res
-import com.jellycine.resources.detail_reviews
-import com.jellycine.resources.detail_reviews_rating
-import com.jellycine.resources.detail_reviews_read_full
+import com.jellycine.resources.*
 
 private val REVIEW_CARD_COLOR = Color(0xFF1E1E22)
 
 @Composable
-internal fun ReviewsSection(
+fun ReviewsSection(
     item: BaseItemDto,
     isSeerDetail: Boolean,
     mediaRepository: MediaRepository,
@@ -77,8 +41,9 @@ internal fun ReviewsSection(
     }
 
     if (reviews.isEmpty()) return
+    val focusStyle = LocalCardFocusStyle.current
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.then(focusStyle.section())) {
         Text(
             text = stringResource(Res.string.detail_reviews),
             fontSize = 21.sp,
@@ -88,7 +53,9 @@ internal fun ReviewsSection(
         )
 
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = focusStyle.row(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = focusStyle.rowInset)
         ) {
             items(
                 items = reviews,
@@ -116,12 +83,15 @@ private fun ReviewCard(
     review: TmdbReview,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(16.dp)
+    val focus = LocalCardFocusStyle.current.card(shape)
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier
+        modifier = focus.container
+            .then(focus.art)
             .width(300.dp)
             .height(212.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         colors = CardDefaults.elevatedCardColors(containerColor = REVIEW_CARD_COLOR),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
     ) {

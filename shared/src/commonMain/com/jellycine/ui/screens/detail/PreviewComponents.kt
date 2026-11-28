@@ -1,35 +1,25 @@
 package com.jellycine.ui.screens.detail
 
+import com.jellycine.ui.components.common.LocalCardFocusStyle
 import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.getBackdrop
+import androidx.compose.ui.unit.*
+import com.jellycine.util.image.*
 import com.jellycine.detail.CodecUtils
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
@@ -68,9 +58,14 @@ fun EpisodePreviewCard(
         }
     }
 
+    val shape = RoundedCornerShape(12.dp)
+    val focus = LocalCardFocusStyle.current.card(shape)
+
     Card(
         onClick = onClick,
         modifier = modifier
+            .then(focus.container)
+            .then(focus.art)
             .width(cardWidth)
             .pointerInput(Unit) {
                 detectTapGestures(
@@ -82,7 +77,7 @@ fun EpisodePreviewCard(
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF1A1A1A)
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box {

@@ -478,8 +478,10 @@ fun MoreFromSeasonSection(
 ) {
     if (episodes.isEmpty()) return
 
+    val focusStyle = LocalCardFocusStyle.current
+
     Column(
-        modifier = modifier.padding(top = 24.dp),
+        modifier = modifier.then(focusStyle.section()).padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
@@ -490,8 +492,9 @@ fun MoreFromSeasonSection(
         )
 
         LazyRow(
+            modifier = focusStyle.row(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp)
+            contentPadding = PaddingValues(horizontal = focusStyle.rowInset)
         ) {
             itemsIndexed(
                 items = episodes,
@@ -992,6 +995,11 @@ interface DetailPlatform {
     val trackPreferences: DetailTrackPreferences
 
     @Composable
+    fun Layout(state: DetailContentState) {
+        DefaultDetailLayout(state)
+    }
+
+    @Composable
     fun rememberExtras(
         item: BaseItemDto,
         mediaStreams: List<MediaStream>,
@@ -1033,6 +1041,16 @@ interface DetailPlatform {
         com.jellycine.util.image.logoImage(item = item, mediaRepository = mediaRepository)
     }
 
+    suspend fun loadBoxSetItems(
+        boxSetId: String,
+        mediaRepository: MediaRepository
+    ): List<BaseItemDto> = mediaRepository.getUserItems(
+        parentId = boxSetId,
+        sortBy = "SortName",
+        sortOrder = "Ascending",
+        fields = "CommunityRating,ProductionYear,OfficialRating,Overview,Genres,People"
+    ).getOrNull()?.items.orEmpty()
+
     /** Loads a Seerr person and the titles they directed. Null when Seerr is unavailable. */
     suspend fun loadSeerrPerson(
         tmdbId: String,
@@ -1040,7 +1058,7 @@ interface DetailPlatform {
     ): Pair<BaseItemDto?, List<com.jellycine.data.model.SeerrRecommendationTitle>>? = null
 }
 
-class DefaultDetailPlatform(
+open class DefaultDetailPlatform(
     override val trackPreferences: DetailTrackPreferences = InMemoryDetailTrackPreferences(),
     private val trackSelectionSyncVersion: () -> Int = { 0 },
     private val onPlay: ((item: BaseItemDto?, fallbackItemId: String, audioStreamIndex: Int?, subtitleStreamIndex: Int?) -> Unit)? = null,

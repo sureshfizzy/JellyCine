@@ -1,71 +1,90 @@
 package com.jellycine.ui.screens.detail
 
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.util.formatDecimal
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.resources.Res
-import com.jellycine.resources.detail_file_size_under_1_mb
-import com.jellycine.resources.detail_video_fallback
-import com.jellycine.resources.ic_dolby_atmos
-import com.jellycine.resources.ic_dolby_logo
-import com.jellycine.resources.ic_spatial_audio
-import com.jellycine.preferences.Preferences
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.MediaStream
-import com.jellycine.data.model.UserItemDataDto
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 import com.jellycine.detail.CodecUtils
-import com.jellycine.ui.components.common.activeDetailMediaSources
-import com.jellycine.ui.components.common.buildInlineText
-import com.jellycine.ui.components.common.buildLocalVersionEntries
-import com.jellycine.ui.components.common.OverviewSection
-import com.jellycine.ui.components.common.WatchedActionButton
-import com.jellycine.ui.components.common.selectedVideoOption
-import com.jellycine.ui.components.common.BackButton
-import com.jellycine.ui.components.common.CompactTopChip
-import com.jellycine.ui.components.common.CompactTopLogo
-import com.jellycine.ui.components.common.compactHeaderLogo
-import com.jellycine.playback.UserDataRefreshEvent
-import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.ui.components.common.DetailBackdropHero
-import com.jellycine.ui.components.common.DetailBackdropHeroStyle
-import com.jellycine.ui.components.common.DetailHeroCastButtonOverlay
-import com.jellycine.ui.components.common.containerHeightDp
-import com.jellycine.ui.components.common.containerWidthDp
-import com.jellycine.ui.components.common.detailActionWidth
-import com.jellycine.ui.components.common.isTabletDetailLayout
-import com.jellycine.ui.components.common.isTabletLayout
-import com.jellycine.ui.components.common.rememberCompactProgress
+import com.jellycine.playback.*
+import com.jellycine.preferences.Preferences
+import com.jellycine.resources.*
+import com.jellycine.ui.components.common.*
+import com.jellycine.util.formatDecimal
+import com.jellycine.util.image.JellyfinPosterImage
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
+class DetailContentState(
+    val item: BaseItemDto,
+    val isLoading: Boolean,
+    val mediaRepository: MediaRepository,
+    val activeServerId: String?,
+    val extras: DetailExtras,
+    val mediaStreams: List<MediaStream>,
+    val backdropImageUrl: String?,
+    val onBackdropLoadError: (Boolean) -> Unit,
+    val logoImageUrl: String?,
+    val logoLoadError: Boolean,
+    val onLogoLoadError: (Boolean) -> Unit,
+    val logoFallbackTitle: String,
+    val reserveLogoSpace: Boolean,
+    val showTitleFallback: Boolean,
+    val episodeHeaderText: String?,
+    val genresText: String?,
+    val descriptionTagline: String?,
+    val hasDescriptionContent: Boolean,
+    val directors: List<BaseItemPerson>,
+    val directorCreditLabel: String,
+    val displayedSelectedVideo: String,
+    val videoOptions: List<String>,
+    val videoInlineMetaText: String?,
+    val selectedAudio: String,
+    val audioOptions: List<String>,
+    val selectedSubtitle: String,
+    val subtitleOptions: List<String>,
+    val onVideoOptionSelected: (String) -> Unit,
+    val onAudioOptionSelected: (String) -> Unit,
+    val onSubtitleOptionSelected: (String) -> Unit,
+    val playButtonText: String,
+    val isPartiallyWatched: Boolean,
+    val resumeProgress: Float,
+    val play: () -> Unit,
+    val isFavorite: Boolean,
+    val toggleFavorite: () -> Unit,
+    val isWatched: Boolean,
+    val toggleWatched: () -> Unit,
+    val hasTrailer: Boolean,
+    val playTrailer: () -> Unit,
+    val moreFromSeasonEpisodes: List<BaseItemDto>,
+    val moreFromSeasonTitle: String,
+    val boxSetItems: List<BaseItemDto>,
+    val boxSetCast: List<BaseItemPerson>,
+    val showReviewsEnabled: Boolean,
+    val onBackPressed: () -> Unit,
+    val onSimilarItemClick: (String) -> Unit,
+    val onEpisodeClick: (String) -> Unit,
+    val onPersonClick: (String) -> Unit,
+    val onSeriesOverviewClick: (String) -> Unit,
+    val onRemoteTrailerClick: (String, String?) -> Unit,
+    val onSeasonClick: (String, String, String?, String?, String?) -> Unit
+) {
+    val isEpisode: Boolean get() = item.type == "Episode"
+    val isSeerDetail: Boolean get() = extras.isSeerDetail
+}
 
 @Composable
 fun DetailContent(
@@ -89,36 +108,63 @@ fun DetailContent(
     onSeriesOverviewClick: (String) -> Unit = {},
     onSeasonClick: (String, String, String?, String?, String?) -> Unit = { _, _, _, _, _ -> }
 ) {
+    platform.Layout(
+        rememberDetailContentState(
+            item = item,
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
+            preferences = preferences,
+            platform = platform,
+            isLoading = isLoading,
+            forceMergeVersions = forceMergeVersions,
+            trackSelectionSyncVersion = trackSelectionSyncVersion,
+            onBackPressed = onBackPressed,
+            onPlayClick = onPlayClick,
+            onRemoteTrailerClick = onRemoteTrailerClick,
+            onPreferredStreamIndexesChanged = onPreferredStreamIndexesChanged,
+            onSimilarItemClick = onSimilarItemClick,
+            onEpisodeClick = onEpisodeClick,
+            onVersionItemSelected = onVersionItemSelected,
+            onPersonClick = onPersonClick,
+            onCastButtonClick = onCastButtonClick,
+            onSeriesOverviewClick = onSeriesOverviewClick,
+            onSeasonClick = onSeasonClick
+        )
+    )
+}
+
+@Composable
+fun rememberDetailContentState(
+    item: BaseItemDto,
+    mediaRepository: MediaRepository,
+    authRepository: AuthRepository,
+    preferences: Preferences,
+    platform: DetailPlatform,
+    isLoading: Boolean = false,
+    forceMergeVersions: Boolean = false,
+    trackSelectionSyncVersion: Int = 0,
+    onBackPressed: () -> Unit = {},
+    onPlayClick: (Int?, Int?) -> Unit = { _, _ -> },
+    onRemoteTrailerClick: (String, String?) -> Unit = { _, _ -> },
+    onPreferredStreamIndexesChanged: (Int?, Int?) -> Unit = { _, _ -> },
+    onSimilarItemClick: (String) -> Unit = {},
+    onEpisodeClick: (String) -> Unit = onSimilarItemClick,
+    onVersionItemSelected: (String) -> Unit = {},
+    onPersonClick: (String) -> Unit = {},
+    onCastButtonClick: () -> Unit = {},
+    onSeriesOverviewClick: (String) -> Unit = {},
+    onSeasonClick: (String, String, String?, String?, String?) -> Unit = { _, _, _, _, _ -> }
+): DetailContentState {
     val coroutineScope = rememberCoroutineScope()
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
     val activeServerId by authRepository.getActiveServerId()
         .collectAsState(initial = authRepository.getActiveSessionSnapshot().activeServerId)
-    val screenWidthDp = containerWidthDp()
-    val screenHeightDp = containerHeightDp()
-    val isWidescreenLayout = isTabletLayout(screenWidthDp)
-    val useTabletBackdropLayout = isTabletDetailLayout(
-        screenWidthDp = screenWidthDp,
-        screenHeightDp = screenHeightDp
-    )
     val mergeVersionsEnabled by preferences.MergeVersionsEnabled()
         .collectAsState(initial = preferences.isMergeVersionsEnabled())
     val shouldMergeVersions = forceMergeVersions || mergeVersionsEnabled
     val showReviewsEnabled by preferences.ShowReviewsEnabled()
         .collectAsState(initial = preferences.isShowReviewsEnabled())
-    val metadataScrollState = rememberScrollState()
-    val detailListState = rememberLazyListState()
     val isEpisode = item.type == "Episode"
-    val overviewInteractionSource = remember { MutableInteractionSource() }
-    val overviewModifier = item.seriesId?.takeIf {
-        isEpisode && it.isNotBlank()
-    }?.let { seriesId ->
-        Modifier.clickable(
-            interactionSource = overviewInteractionSource,
-            indication = null
-        ) {
-            onSeriesOverviewClick(seriesId)
-        }
-    } ?: Modifier
     val episodeHeaderText = remember(
         item.type,
         item.parentIndexNumber,
@@ -318,6 +364,8 @@ fun DetailContent(
             }
     }
 
+    val hasTrailer = selectedRemoteTrailer != null
+
     fun playTrailer() {
         selectedRemoteTrailer?.let { remoteTrailer ->
             onRemoteTrailerClick(
@@ -327,25 +375,6 @@ fun DetailContent(
         }
     }
 
-    val layout = detailScreenLayoutSpec(
-        isWidescreenLayout = isWidescreenLayout,
-        useTabletBackdropLayout = useTabletBackdropLayout,
-        screenWidthDp = screenWidthDp,
-        screenHeightDp = screenHeightDp
-    )
-    val detailActionButtonHeight = if (useTabletBackdropLayout) 40.dp else 46.dp
-    val contentFadeStart = if (useTabletBackdropLayout && layout.backdropHeight.value > 0f) {
-        (
-            ((layout.contentTopPadding + layout.logoContainerHeight) - 56.dp).value /
-                layout.backdropHeight.value
-            ).coerceIn(0f, 1f)
-    } else {
-        null
-    }
-    val detailLogoCompactProgress = rememberCompactProgress(
-        state = detailListState,
-        compactDistance = if (useTabletBackdropLayout) 260.dp else 190.dp
-    )
     val onBackdropLoadError: (Boolean) -> Unit = { hasError ->
         if (
             hasError &&
@@ -393,7 +422,6 @@ fun DetailContent(
         }
     }
 
-    val hasTrailer = selectedRemoteTrailer != null
     LaunchedEffect(
         item.id,
         item.type,
@@ -456,13 +484,7 @@ fun DetailContent(
             return@LaunchedEffect
         }
         val boxSetId = item.id?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        val result = mediaRepository.getUserItems(
-            parentId = boxSetId,
-            sortBy = "SortName",
-            sortOrder = "Ascending",
-            fields = "CommunityRating,ProductionYear,OfficialRating,Overview,Genres,People"
-        )
-        boxSetItems = result.getOrNull()?.items.orEmpty()
+        boxSetItems = platform.loadBoxSetItems(boxSetId, mediaRepository)
     }
 
     LaunchedEffect(item.id, item.type, isSeerDetail, shouldMergeVersions) {
@@ -521,11 +543,6 @@ fun DetailContent(
         remember(effectiveMediaStreams) { buildSubtitleOptions(effectiveMediaStreams) }
     val defaultSubtitleOption =
         remember(effectiveMediaStreams) { buildDefaultSubtitleOption(effectiveMediaStreams) }
-    val codecBadges = CodecBadges(
-        streams = effectiveMediaStreams,
-        selectedVideo = displayedSelectedVideo,
-        selectedAudio = selectedAudio
-    )
     val videoInlineMetaText = remember(
         activeMediaSources,
         effectiveMediaStreams,
@@ -589,6 +606,122 @@ fun DetailContent(
         }
     }
 
+    val boxSetCast = remember(boxSetItems) {
+        boxSetItems.flatMap { it.people.orEmpty() }
+            .filter { it.type == "Actor" && !it.id.isNullOrBlank() }
+            .distinctBy { it.id }
+    }
+
+    return DetailContentState(
+        item = item,
+        isLoading = isLoading,
+        mediaRepository = mediaRepository,
+        activeServerId = activeServerId,
+        extras = extras,
+        mediaStreams = effectiveMediaStreams,
+        backdropImageUrl = backdropImageUrl,
+        onBackdropLoadError = onBackdropLoadError,
+        logoImageUrl = logoImageUrl,
+        logoLoadError = logoLoadError,
+        onLogoLoadError = { logoLoadError = it },
+        logoFallbackTitle = logoFallbackTitle,
+        reserveLogoSpace = reserveLogoSpace,
+        showTitleFallback = showTitleFallback,
+        episodeHeaderText = episodeHeaderText,
+        genresText = genresText,
+        descriptionTagline = descriptionTagline,
+        hasDescriptionContent = hasDescriptionContent,
+        directors = directors,
+        directorCreditLabel = directorCreditLabel,
+        displayedSelectedVideo = displayedSelectedVideo,
+        videoOptions = videoOptions,
+        videoInlineMetaText = videoInlineMetaText,
+        selectedAudio = selectedAudio,
+        audioOptions = audioOptions,
+        selectedSubtitle = selectedSubtitle,
+        subtitleOptions = subtitleOptions,
+        onVideoOptionSelected = onVideoOptionSelected,
+        onAudioOptionSelected = onAudioOptionSelected,
+        onSubtitleOptionSelected = onSubtitleOptionSelected,
+        playButtonText = playButtonText,
+        isPartiallyWatched = isPartiallyWatched,
+        resumeProgress = resumeProgress,
+        play = {
+            val (audioStreamIndex, subtitleStreamIndex) = persistTrackSelection(
+                audioOption = selectedAudio,
+                subtitleOption = selectedSubtitle
+            )
+            onPlayClick(audioStreamIndex, subtitleStreamIndex)
+        },
+        isFavorite = isFavorite,
+        toggleFavorite = ::toggleFavorite,
+        isWatched = isWatched,
+        toggleWatched = ::toggleWatched,
+        hasTrailer = hasTrailer,
+        playTrailer = ::playTrailer,
+        moreFromSeasonEpisodes = moreFromSeasonEpisodes,
+        moreFromSeasonTitle = moreFromSeasonTitle,
+        boxSetItems = boxSetItems,
+        boxSetCast = boxSetCast,
+        showReviewsEnabled = showReviewsEnabled,
+        onBackPressed = onBackPressed,
+        onSimilarItemClick = onSimilarItemClick,
+        onEpisodeClick = onEpisodeClick,
+        onPersonClick = onPersonClick,
+        onSeriesOverviewClick = onSeriesOverviewClick,
+        onRemoteTrailerClick = onRemoteTrailerClick,
+        onSeasonClick = onSeasonClick
+    )
+}
+
+@Composable
+internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
+    val coroutineScope = rememberCoroutineScope()
+    val screenWidthDp = containerWidthDp()
+    val screenHeightDp = containerHeightDp()
+    val isWidescreenLayout = isTabletLayout(screenWidthDp)
+    val useTabletBackdropLayout = isTabletDetailLayout(
+        screenWidthDp = screenWidthDp,
+        screenHeightDp = screenHeightDp
+    )
+    val metadataScrollState = rememberScrollState()
+    val detailListState = rememberLazyListState()
+    val overviewInteractionSource = remember { MutableInteractionSource() }
+    val overviewModifier = item.seriesId?.takeIf {
+        isEpisode && it.isNotBlank()
+    }?.let { seriesId ->
+        Modifier.clickable(
+            interactionSource = overviewInteractionSource,
+            indication = null
+        ) {
+            onSeriesOverviewClick(seriesId)
+        }
+    } ?: Modifier
+    val layout = detailScreenLayoutSpec(
+        isWidescreenLayout = isWidescreenLayout,
+        useTabletBackdropLayout = useTabletBackdropLayout,
+        screenWidthDp = screenWidthDp,
+        screenHeightDp = screenHeightDp
+    )
+    val detailActionButtonHeight = if (useTabletBackdropLayout) 40.dp else 46.dp
+    val contentFadeStart = if (useTabletBackdropLayout && layout.backdropHeight.value > 0f) {
+        (
+            ((layout.contentTopPadding + layout.logoContainerHeight) - 56.dp).value /
+                layout.backdropHeight.value
+            ).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+    val detailLogoCompactProgress = rememberCompactProgress(
+        state = detailListState,
+        compactDistance = if (useTabletBackdropLayout) 260.dp else 190.dp
+    )
+    val codecBadges = CodecBadges(
+        streams = mediaStreams,
+        selectedVideo = displayedSelectedVideo,
+        selectedAudio = selectedAudio
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -608,7 +741,7 @@ fun DetailContent(
                     DetailHeroCastButtonOverlay(
                         showWatchedButton = true,
                         isWatched = isWatched,
-                        onWatchedClick = ::toggleWatched,
+                        onWatchedClick = toggleWatched,
                         castButton = { extras.HeroCastButton() }
                     )
                 }
@@ -639,7 +772,7 @@ fun DetailContent(
                             DetailHeroCastButtonOverlay(
                                 showWatchedButton = true,
                                 isWatched = isWatched,
-                                onWatchedClick = ::toggleWatched,
+                                onWatchedClick = toggleWatched,
                                 castButton = { extras.HeroCastButton() }
                             )
                         }
@@ -683,7 +816,7 @@ fun DetailContent(
                                         contentScale = ContentScale.Fit,
                                         alignment = Alignment.CenterStart,
                                         onErrorStateChange = { hasError ->
-                                            logoLoadError = hasError
+                                            onLogoLoadError(hasError)
                                         }
                                     )
                                 } else if (showTitleFallback) {
@@ -905,7 +1038,7 @@ fun DetailContent(
                                     .padding(top = if (hasDescriptionContent) 12.dp else 14.dp),
                                 buttonHeight = detailActionButtonHeight,
                                 hasTrailer = hasTrailer,
-                                onTrailerClick = ::playTrailer
+                                onTrailerClick = playTrailer
                             )
                         }
 
@@ -944,19 +1077,9 @@ fun DetailContent(
                                 isFavorite = isFavorite,
                                 hasTrailer = hasTrailer,
                                 extras = extras,
-                                onPlayClick = {
-                                    val (selectedAudioStreamIndex, selectedSubtitleStreamIndex) =
-                                        persistTrackSelection(
-                                            audioOption = selectedAudio,
-                                            subtitleOption = selectedSubtitle
-                                        )
-                                    onPlayClick(
-                                        selectedAudioStreamIndex,
-                                        selectedSubtitleStreamIndex
-                                    )
-                                },
-                                onTrailerClick = ::playTrailer,
-                                onFavoriteClick = ::toggleFavorite
+                                onPlayClick = play,
+                                onTrailerClick = playTrailer,
+                                onFavoriteClick = toggleFavorite
                             )
                         }
 
@@ -980,7 +1103,7 @@ fun DetailContent(
                                     .padding(top = if (hasDescriptionContent) 14.dp else 18.dp),
                                 buttonHeight = detailActionButtonHeight,
                                 hasTrailer = hasTrailer,
-                                onTrailerClick = ::playTrailer
+                                onTrailerClick = playTrailer
                             )
                         }
 
@@ -1010,11 +1133,6 @@ fun DetailContent(
                         }
 
                         if (item.type == "BoxSet" && boxSetItems.isNotEmpty()) {
-                            val boxSetCast = remember(boxSetItems) {
-                                boxSetItems.flatMap { it.people.orEmpty() }
-                                    .filter { it.type == "Actor" && !it.id.isNullOrBlank() }
-                                    .distinctBy { it.id }
-                            }
                             if (boxSetCast.isNotEmpty()) {
                                 BoxSetCastRow(
                                     people = boxSetCast,
@@ -1040,8 +1158,8 @@ fun DetailContent(
                                 isFavorite = isFavorite,
                                 hasTrailer = hasTrailer,
                                 extras = extras,
-                                onTrailerClick = ::playTrailer,
-                                onFavoriteClick = ::toggleFavorite
+                                onTrailerClick = playTrailer,
+                                onFavoriteClick = toggleFavorite
                             )
 
                             item.id?.let { seriesId ->
@@ -1124,7 +1242,7 @@ fun DetailContent(
             DetailActionsOverlay(
                 progress = detailLogoCompactProgress,
                 isWatched = isWatched,
-                onWatchedClick = ::toggleWatched,
+                onWatchedClick = toggleWatched,
                 extras = extras,
                 modifier = Modifier.align(Alignment.TopEnd)
             )
@@ -1166,7 +1284,7 @@ private fun DetailActionsOverlay(
     }
 }
 
-private fun List<BaseItemDto>.withUserDataRefresh(
+internal fun List<BaseItemDto>.withUserDataRefresh(
     event: UserDataRefreshEvent?
 ): List<BaseItemDto> {
     val itemId = event?.itemId?.takeIf { it.isNotBlank() } ?: return this

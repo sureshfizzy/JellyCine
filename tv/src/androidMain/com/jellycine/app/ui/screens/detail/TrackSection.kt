@@ -2,225 +2,271 @@ package com.jellycine.app.ui.screens.detail
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
+import com.jellycine.ui.screens.detail.DetailContentState
+
+internal enum class DetailTrack { Video, Audio, Subtitles }
+
+private fun DetailContentState.options(track: DetailTrack): List<String> = when (track) {
+    DetailTrack.Video -> videoOptions
+    DetailTrack.Audio -> audioOptions
+    DetailTrack.Subtitles -> subtitleOptions.takeIf { it.size > 1 }.orEmpty()
+}
+
+private fun DetailContentState.selected(track: DetailTrack): String = when (track) {
+    DetailTrack.Video -> displayedSelectedVideo
+    DetailTrack.Audio -> selectedAudio
+    DetailTrack.Subtitles -> selectedSubtitle
+}.ifBlank { options(track).firstOrNull().orEmpty() }
+
+private fun DetailContentState.select(track: DetailTrack, option: String) = when (track) {
+    DetailTrack.Video -> onVideoOptionSelected(option)
+    DetailTrack.Audio -> onAudioOptionSelected(option)
+    DetailTrack.Subtitles -> onSubtitleOptionSelected(option)
+}
+
+private fun DetailContentState.availableTracks() =
+    DetailTrack.entries.filter { options(it).isNotEmpty() }
 
 @Composable
-internal fun TrackSection(
-    displayedSelectedVideo: String,
-    videoOptions: List<String>,
-    videoInlineMetaText: String?,
-    selectedAudio: String,
-    audioOptions: List<String>,
-    selectedSubtitle: String,
-    subtitleOptions: List<String>,
-    onVideoOptionSelected: (String) -> Unit,
-    onAudioOptionSelected: (String) -> Unit,
-    onSubtitleOptionSelected: (String) -> Unit,
+internal fun TrackPills(
+    state: DetailContentState,
+    upFocusRequester: FocusRequester,
+    onTrackClick: (DetailTrack) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasVideoSection = videoOptions.isNotEmpty()
-    val hasAudioSection = audioOptions.isNotEmpty()
-    val hasSubtitleSection = subtitleOptions.size > 1
+    val tracks = state.availableTracks()
+    if (tracks.isEmpty()) return
+    val firstPillRequester = remember { FocusRequester() }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = modifier
+            .padding(top = 4.dp)
+            .focusRow(firstPillRequester),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (hasVideoSection) {
-            TrackField(
-                modifier = Modifier.weight(1.2f),
-                label = "Video",
-                selectedOption = displayedSelectedVideo,
-                options = videoOptions,
-                inlineMetaText = videoInlineMetaText,
-                onOptionSelected = onVideoOptionSelected
-            )
-        }
-
-        if (hasAudioSection) {
-            TrackField(
-                modifier = Modifier.weight(1f),
-                label = "Audio",
-                selectedOption = selectedAudio,
-                options = audioOptions,
-                onOptionSelected = onAudioOptionSelected
-            )
-        }
-
-        if (hasSubtitleSection) {
-            TrackField(
-                modifier = Modifier.weight(0.8f),
-                label = "Subtitles",
-                selectedOption = selectedSubtitle,
-                options = subtitleOptions,
-                onOptionSelected = onSubtitleOptionSelected
+        tracks.forEach { track ->
+            TrackPill(
+                label = track.name,
+                value = state.selected(track),
+                hasChoices = state.options(track).size > 1,
+                onClick = { onTrackClick(track) },
+                modifier = Modifier
+                    .then(
+                        if (track == tracks.first()) {
+                            Modifier.focusRequester(firstPillRequester)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .focusProperties { up = upFocusRequester }
             )
         }
     }
 }
 
 @Composable
-internal fun TrackField(
+private fun TrackPill(
     label: String,
-    selectedOption: String,
-    options: List<String>,
-    modifier: Modifier = Modifier,
-    inlineMetaText: String? = null,
-    onOptionSelected: (String) -> Unit
+    value: String,
+    hasChoices: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    if (options.isEmpty()) return
-
-    if (options.size > 1) {
-        OptionSelectorRow(
-            modifier = modifier,
-            label = label,
-            selectedOption = selectedOption,
-            options = options,
-            inlineMetaText = inlineMetaText,
-            onOptionSelected = onOptionSelected
-        )
-    } else {
-        val value = if (!inlineMetaText.isNullOrBlank()) {
-            "${options.first()} / $inlineMetaText"
-        } else {
-            options.first()
-        }
-        Row(
-            modifier = modifier,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = value,
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun OptionSelectorRow(
-    label: String,
-    selectedOption: String,
-    options: List<String>,
-    modifier: Modifier = Modifier,
-    inlineMetaText: String? = null,
-    onOptionSelected: (String) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var isFocused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val contentColor = if (focused) Color.Black else Color.White
 
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .then(focusLift(focused))
+            .onFocusChanged { focused = it.isFocused }
+            .clip(CircleShape)
+            .background(if (focused) Color.White else Color.Black.copy(alpha = 0.66f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .clickable(onClick = onClick)
+            .height(32.dp)
+            .padding(start = 4.dp, end = if (hasChoices) 8.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
-            fontSize = 13.sp,
+            text = label.uppercase(),
+            fontSize = 9.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.8.sp,
+            fontWeight = FontWeight.Bold,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (focused) Color.Black else Color.White.copy(alpha = 0.14f))
+                .padding(horizontal = 9.dp, vertical = 5.dp)
         )
+        Text(
+            text = value,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 170.dp)
+        )
+        if (hasChoices) {
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
 
-        Spacer(modifier = Modifier.width(10.dp))
+@Composable
+internal fun TrackPanel(
+    state: DetailContentState,
+    track: DetailTrack,
+    onDismiss: () -> Unit
+) {
+    val options = state.options(track)
+    val selectedIndex = options.indexOf(state.selected(track)).coerceAtLeast(0)
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0)
+    )
+    val selectedFocusRequester = remember { FocusRequester() }
 
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = it }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.CenterEnd
         ) {
-            Surface(
+            Column(
                 modifier = Modifier
-                    .menuAnchor(
-                        type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                        enabled = true
-                    )
-                    .heightIn(min = 34.dp)
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
-                                Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                                    expanded = true
-                                    true
-                                }
-                                else -> false
-                            }
-                        } else false
-                    }
-                    .focusable(),
-                color = if (isFocused) Color(0xFF3A3A40) else Color(0xFF2A2A2E),
-                shape = RoundedCornerShape(8.dp),
-                border = if (isFocused) BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)) else null
+                    .fillMaxHeight()
+                    .width(360.dp)
+                    .clip(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp))
+                    .background(Color(0xFF121214))
+                    .padding(horizontal = 18.dp, vertical = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = track.name,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    val displayText = buildString {
-                        append(selectedOption.ifBlank { options.firstOrNull().orEmpty() })
-                        if (!inlineMetaText.isNullOrBlank()) {
-                            append(" / ")
-                            append(inlineMetaText)
-                        }
+                    itemsIndexed(options) { index, option ->
+                        val isSelected = index == selectedIndex
+                        TrackChoice(
+                            option = option,
+                            detail = state.videoInlineMetaText.takeIf {
+                                track == DetailTrack.Video && isSelected
+                            },
+                            isSelected = isSelected,
+                            onClick = {
+                                state.select(track, option)
+                                onDismiss()
+                            },
+                            modifier = if (isSelected) {
+                                Modifier.focusRequester(selectedFocusRequester)
+                            } else {
+                                Modifier
+                            }
+                        )
                     }
-                    Text(
-                        text = displayText,
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 12.sp,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Select $label",
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
-                    )
                 }
             }
+        }
 
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.widthIn(min = 200.dp)
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = option,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        onClick = {
-                            onOptionSelected(option)
-                            expanded = false
-                        }
-                    )
+        LaunchedEffect(Unit) {
+            withFrameNanos {}
+            runCatching { selectedFocusRequester.requestFocus() }
+        }
+    }
+}
+
+@Composable
+private fun TrackChoice(
+    option: String,
+    detail: String?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+    val separator = listOf(" / ", " - ").firstOrNull { it in option }
+    val title = separator?.let { option.substringBefore(it) } ?: option
+    val subtitle = separator?.let { option.substringAfter(it).replace(it, " · ") } ?: detail
+    val shape = RoundedCornerShape(12.dp)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .background(
+                when {
+                    focused -> Color.White.copy(alpha = 0.18f)
+                    isSelected -> Color(0x300080FF)
+                    else -> Color.Transparent
                 }
+            )
+            .clickable(onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            subtitle?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = it,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+        }
+        if (isSelected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Color(0xFF0080FF),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

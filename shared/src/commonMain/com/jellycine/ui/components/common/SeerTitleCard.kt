@@ -6,21 +6,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
-import com.jellycine.data.model.SeerrRecommendationTitle
-import com.jellycine.data.model.SeerrRequestState
+import com.jellycine.data.model.*
 
 @Composable
 fun SeerTitleCard(
@@ -31,15 +26,17 @@ fun SeerTitleCard(
 ) {
     val posterUrl = remember(item.posterUrl) { item.posterUrl?.takeIf { it.isNotBlank() } }
 
-    val clickableModifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
     val cardShape = RoundedCornerShape(10.dp)
+    val focus = LocalCardFocusStyle.current.card(cardShape)
+    val focusModifier = modifier.then(focus.container)
+    val clickableModifier = if (onClick != null) focusModifier.clickable(onClick = onClick) else focusModifier
 
     Column(
         modifier = clickableModifier.width(116.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card(
-            modifier = Modifier
+            modifier = focus.art
                 .fillMaxWidth()
                 .height(166.dp),
             shape = cardShape,

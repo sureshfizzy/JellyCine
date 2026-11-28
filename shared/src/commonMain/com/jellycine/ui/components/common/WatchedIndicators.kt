@@ -1,26 +1,18 @@
 package com.jellycine.ui.components.common
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import com.jellycine.data.model.BaseItemDto
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.jellycine.resources.Res
-import com.jellycine.resources.unwatched
-import com.jellycine.resources.watched
+import androidx.compose.ui.unit.*
+import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -89,5 +81,31 @@ fun WatchedActionButton(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun BoxScope.PlaybackStateOverlay(
+    item: BaseItemDto,
+    progressColor: Color = Color(0xFFE84B3C)
+) {
+    val position = item.userData?.playbackPositionTicks ?: 0L
+    val runtime = item.runTimeTicks ?: 0L
+    if (item.userData?.played == true) {
+        WatchedIndicatorBadge(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+        )
+    } else if (position > 0L && runtime > 0L) {
+        LinearProgressIndicator(
+            progress = { (position.toFloat() / runtime.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(3.dp),
+            color = progressColor,
+            trackColor = Color.White.copy(alpha = 0.2f)
+        )
     }
 }

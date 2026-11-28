@@ -1,23 +1,14 @@
 package com.jellycine.ui.components.common
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.data.model.SeerrItemIds
-import com.jellycine.data.model.SeerrRecommendationTitle
+import androidx.compose.ui.unit.*
+import com.jellycine.data.model.*
 
 fun LazyListScope.seerTitleItems(
     items: List<SeerrRecommendationTitle>,
@@ -54,9 +45,10 @@ fun SeerTitlesRow(
     titleFontSize: TextUnit = 21.sp
 ) {
     if (items.isEmpty()) return
+    val focusStyle = LocalCardFocusStyle.current
 
     Column(
-        modifier = modifier.padding(top = topPadding),
+        modifier = modifier.then(focusStyle.section()).padding(top = topPadding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing)
     ) {
         Text(
@@ -68,8 +60,9 @@ fun SeerTitlesRow(
         )
 
         LazyRow(
+            modifier = focusStyle.row(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = horizontalPadding)
+            contentPadding = PaddingValues(horizontal = horizontalPadding + focusStyle.rowInset)
         ) {
             seerTitleItems(
                 items = items,

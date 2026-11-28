@@ -1,10 +1,11 @@
 package com.jellycine.ui.components.common
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Shape
 
 @Composable
 fun containerWidthDp(): Dp {
@@ -41,3 +42,26 @@ fun detailActionWidth(
     screenWidthDp: Dp,
     useTabletLayout: Boolean = isTabletLayout(screenWidthDp)
 ): Float = if (useTabletLayout) 0.40f else 1f
+
+class CardFocusModifiers(
+    val container: Modifier = Modifier,
+    val art: Modifier = Modifier
+)
+
+interface CardFocusStyle {
+    val rowInset: Dp get() = 0.dp
+    val showsOverlayControls: Boolean get() = true
+
+    @Composable
+    fun section(): Modifier = Modifier
+
+    @Composable
+    fun row(fallback: FocusRequester = FocusRequester.Default): Modifier = Modifier
+
+    @Composable
+    fun card(shape: Shape): CardFocusModifiers = CardFocusModifiers()
+}
+
+private object NoCardFocusStyle : CardFocusStyle
+
+val LocalCardFocusStyle = staticCompositionLocalOf<CardFocusStyle> { NoCardFocusStyle }

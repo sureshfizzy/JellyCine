@@ -1,65 +1,31 @@
 package com.jellycine.ui.screens.detail
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import com.jellycine.util.image.LocalDisablePosterEnhancers
+import com.jellycine.ui.components.common.*
+import androidx.compose.runtime.*
+import com.jellycine.util.image.*
 import com.jellycine.preferences.Preferences
 import kotlinx.coroutines.flow.flowOf
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.*
+import kotlinx.coroutines.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.resources.Res
-import com.jellycine.resources.detail_person_load_failed
-import com.jellycine.resources.detail_person_no_related_titles
-import com.jellycine.resources.detail_person_unknown
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.imageTagFor
-import com.jellycine.util.image.rememberImageUrl
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.SeerrRecommendationTitle
-import com.jellycine.data.model.SeerrItemIds
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.ui.components.common.BackButton
-import com.jellycine.ui.components.common.SeerTitlesRow
-import com.jellycine.ui.components.common.CompactTopText
-import com.jellycine.ui.components.common.rememberCompactProgress
-import com.jellycine.ui.components.common.PosterCountBadge
-import com.jellycine.ui.components.common.ShimmerEffect
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import com.jellycine.resources.*
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 
 object PersonImageCache {
     private var cachedUrl: String? = null
@@ -197,6 +163,7 @@ private fun PersonScreen(
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val focusStyle = LocalCardFocusStyle.current
     val compactProgress = rememberCompactProgress(
         state = listState,
         compactDistance = 160.dp
@@ -250,14 +217,17 @@ private fun PersonScreen(
                         maxLines = if (expanded) Int.MAX_VALUE else 3,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val readMoreFocus = focusStyle.card(RoundedCornerShape(8.dp))
                     Text(
                         text = if (expanded) "Read less" else "Read more",
                         color = Color(0xFF89ECFF),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
+                        modifier = readMoreFocus.container
                             .padding(top = 6.dp)
+                            .then(readMoreFocus.art)
                             .clickable { expanded = !expanded }
+                            .padding(focusStyle.rowInset)
                     )
                 }
             }
@@ -303,12 +273,14 @@ private fun PersonScreen(
         }
         }
 
-        BackButton(
-            onClick = onBackPressed,
-            modifier = Modifier.align(Alignment.TopStart)
-        )
+        if (focusStyle.showsOverlayControls) {
+            BackButton(
+                onClick = onBackPressed,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
 
-        person?.name?.let { name ->
+        person?.name?.takeIf { focusStyle.showsOverlayControls }?.let { name ->
             CompactTopText(
                 text = name,
                 progress = compactProgress,
@@ -403,7 +375,13 @@ private fun FilmographySection(
     mediaRepository: MediaRepository,
     onItemClick: (String) -> Unit
 ) {
-    Column(modifier = Modifier.padding(top = 24.dp)) {
+    val firstTitleRequester = remember { FocusRequester() }
+
+    Column(
+        modifier = Modifier
+            .then(LocalCardFocusStyle.current.section())
+            .padding(top = 24.dp)
+    ) {
         Text(
             text = title,
             color = Color.White,
@@ -413,6 +391,7 @@ private fun FilmographySection(
         )
 
         LazyRow(
+            modifier = LocalCardFocusStyle.current.row(firstTitleRequester),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 20.dp)
         ) {
@@ -420,7 +399,12 @@ private fun FilmographySection(
                 FilmographyCard(
                     item = item,
                     mediaRepository = mediaRepository,
-                    onClick = { item.id?.let(onItemClick) }
+                    onClick = { item.id?.let(onItemClick) },
+                    modifier = if (item == items.first()) {
+                        Modifier.focusRequester(firstTitleRequester)
+                    } else {
+                        Modifier
+                    }
                 )
             }
         }
@@ -431,7 +415,8 @@ private fun FilmographySection(
 private fun FilmographyCard(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val imageItemId = when {
         item.type?.equals("Episode", ignoreCase = true) == true && !item.seriesId.isNullOrBlank() -> item.seriesId
@@ -457,13 +442,16 @@ private fun FilmographyCard(
         else -> item.productionYear?.toString()
     }
 
+    val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(10.dp))
+
     Column(
-        modifier = Modifier
+        modifier = focus.container
+            .then(modifier)
             .width(120.dp)
             .clickable(enabled = !item.id.isNullOrBlank(), onClick = onClick)
     ) {
         Box(
-            modifier = Modifier
+            modifier = focus.art
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .clip(RoundedCornerShape(10.dp))

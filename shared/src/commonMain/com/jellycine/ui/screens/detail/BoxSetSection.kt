@@ -1,58 +1,28 @@
 package com.jellycine.ui.screens.detail
 
-import com.jellycine.data.model.SeerrItemIds
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
+import com.jellycine.ui.components.common.LocalCardFocusStyle
+import androidx.compose.ui.focus.*
+import com.jellycine.data.model.*
+import androidx.compose.runtime.*
 import com.jellycine.util.formatDecimal
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.BaseItemPerson
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.imageTagFor
-import com.jellycine.util.image.primaryImageTagOrNull
+import com.jellycine.util.image.*
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -253,84 +223,105 @@ private fun BoxSetMovieCard(
 }
 
 @Composable
-internal fun BoxSetCastRow(
+fun BoxSetCastRow(
     people: List<BaseItemPerson>,
     mediaRepository: MediaRepository,
     onPersonClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    entryPersonId: String? = null
 ) {
     if (people.isEmpty()) return
     val uniquePeople = remember(people) { people.distinctBy { it.id ?: it.name.orEmpty() } }
+    val focusStyle = LocalCardFocusStyle.current
+    val entryRequester = remember { FocusRequester() }
+    val entryPerson = uniquePeople.firstOrNull { it.id == entryPersonId } ?: uniquePeople.first()
 
-    LazyRow(
-        modifier = modifier.padding(top = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(end = 16.dp)
+    Column(
+        modifier = modifier.then(focusStyle.section()).padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        items(uniquePeople.take(20), key = { it.id ?: it.name.orEmpty() }) { person ->
-            val jellyfinTag = person.primaryImageTagOrNull()
-            val tmdbImageUrl = person.imageUrl?.takeIf { jellyfinTag == null && it.isNotBlank() }
-            var imageUrl by remember(person.id, tmdbImageUrl) { mutableStateOf(tmdbImageUrl) }
-            LaunchedEffect(person.id, jellyfinTag, tmdbImageUrl) {
-                if (tmdbImageUrl != null) return@LaunchedEffect
-                val personId = person.id?.takeIf { SeerrItemIds.personTmdbId(it) == null }
-                    ?: return@LaunchedEffect
-                imageUrl = mediaRepository.getImageUrl(
-                    itemId = personId,
-                    imageType = "Primary",
-                    width = 160,
-                    height = 160,
-                    quality = 85,
-                    imageTag = jellyfinTag
-                ).first()
-            }
+        title?.let {
+            Text(text = it, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+        LazyRow(
+            modifier = focusStyle.row(entryRequester),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = focusStyle.rowInset, end = 16.dp)
+        ) {
+            items(uniquePeople.take(20), key = { it.id ?: it.name.orEmpty() }) { person ->
+                val focus = focusStyle.card(CircleShape)
+                val jellyfinTag = person.primaryImageTagOrNull()
+                val tmdbImageUrl = person.imageUrl?.takeIf { jellyfinTag == null && it.isNotBlank() }
+                var imageUrl by remember(person.id, tmdbImageUrl) { mutableStateOf(tmdbImageUrl) }
+                LaunchedEffect(person.id, jellyfinTag, tmdbImageUrl) {
+                    if (tmdbImageUrl != null) return@LaunchedEffect
+                    val personId = person.id?.takeIf { SeerrItemIds.personTmdbId(it) == null }
+                        ?: return@LaunchedEffect
+                    imageUrl = mediaRepository.getImageUrl(
+                        itemId = personId,
+                        imageType = "Primary",
+                        width = 160,
+                        height = 160,
+                        quality = 85,
+                        imageTag = jellyfinTag
+                    ).first()
+                }
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(72.dp)
-                    .clickable {
-                        person.id?.let { id ->
-                            PersonImageCache.put(id, imageUrl)
-                            onPersonClick(id)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = focus.container
+                        .then(
+                            if (person == entryPerson) {
+                                Modifier.focusRequester(entryRequester)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .width(72.dp)
+                        .clickable {
+                            person.id?.let { id ->
+                                PersonImageCache.put(id, imageUrl)
+                                onPersonClick(id)
+                            }
+                        }
+                ) {
+                    Box(
+                        modifier = focus.art
+                            .size(66.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF2A2A2A)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (imageUrl != null) {
+                            AsyncImage(
+                                model = imageUrl,
+                                contentDescription = person.name,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.5f),
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                     }
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(66.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF2A2A2A)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (imageUrl != null) {
-                        AsyncImage(
-                            model = imageUrl,
-                            contentDescription = person.name,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.5f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Text(
+                        text = person.name ?: "",
+                        fontSize = 10.sp,
+                        color = Color.White.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 12.sp,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .height(24.dp)
+                    )
                 }
-                Text(
-                    text = person.name ?: "",
-                    fontSize = 10.sp,
-                    color = Color.White.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 12.sp,
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .height(24.dp)
-                )
             }
         }
     }

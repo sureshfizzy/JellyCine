@@ -1,43 +1,27 @@
 package com.jellycine.ui.screens.detail
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.ui.components.common.BackButton
-import com.jellycine.ui.components.common.CompactTopLogo
-import com.jellycine.ui.components.common.DetailBackdropHero
-import com.jellycine.ui.components.common.compactHeaderLogo
-import com.jellycine.ui.components.common.containerHeightDp
-import com.jellycine.ui.components.common.containerWidthDp
-import com.jellycine.ui.components.common.isTabletDetailLayout
-import com.jellycine.ui.components.common.rememberCompactProgress
-import com.jellycine.playback.UserDataRefreshSignals
-import com.jellycine.ui.components.common.WatchedIndicatorBadge
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.getBackdrop
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.UserItemDataDto
+import androidx.compose.ui.unit.*
+import com.jellycine.ui.components.common.*
+import com.jellycine.playback.*
+import com.jellycine.util.image.*
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
-import com.jellycine.playback.UserDataRefreshEvent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -420,26 +404,6 @@ fun SeasonDetailScreen(
                 )
             }
             }
-        }
-    }
-}
-
-private fun List<BaseItemDto>.withUserDataRefresh(
-    event: UserDataRefreshEvent?
-): List<BaseItemDto> {
-    val itemId = event?.itemId?.takeIf { it.isNotBlank() } ?: return this
-    val played = event.played ?: return this
-
-    return map { episode ->
-        if (episode.id != itemId) {
-            episode
-        } else {
-            episode.copy(
-                userData = (episode.userData ?: UserItemDataDto(itemId = itemId)).copy(
-                    played = played,
-                    playbackPositionTicks = 0L
-                )
-            )
         }
     }
 }
