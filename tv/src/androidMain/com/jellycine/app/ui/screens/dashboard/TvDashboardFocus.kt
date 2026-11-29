@@ -18,10 +18,7 @@ internal class TvDashboardFocusState(
 
     fun requestHomeReturnFocus(): Boolean {
         val target = homeReturnRequester ?: homeContent
-        return runCatching {
-            target.requestFocus()
-            true
-        }.getOrDefault(false)
+        return runCatching { target.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
     }
 }
 

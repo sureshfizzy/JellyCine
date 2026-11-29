@@ -96,6 +96,10 @@ fun Dashboard(
         )
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
+    LaunchedEffect(heroActionEntryFocusRequester) {
+        onHomeReturnTargetChanged?.invoke(heroActionEntryFocusRequester)
+    }
+
     LaunchedEffect(featureCarouselEnabled) {
         if (!featureCarouselEnabled && selectedCategory != HomeCategory.HOME) {
             selectedCategory = HomeCategory.HOME

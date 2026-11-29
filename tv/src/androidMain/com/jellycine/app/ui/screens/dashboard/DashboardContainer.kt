@@ -107,6 +107,14 @@ fun DashboardContainer(
         }
     }
 
+    var previousRoute by remember { mutableStateOf(currentRoute) }
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == DashboardDestination.Home.route && previousRoute != currentRoute) {
+            dashboardFocus.sidebar.requestFocus()
+        }
+        previousRoute = currentRoute
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -215,8 +223,7 @@ fun DashboardContainer(
                         val restored = dashboardFocus.requestHomeReturnFocus()
                         if (!restored) {
                             val headerRestored = runCatching {
-                                dashboardFocus.homeHeader.requestFocus()
-                                true
+                                dashboardFocus.homeHeader.requestFocus(FocusDirection.Enter)
                             }.getOrDefault(false)
                             if (!headerRestored) {
                                 runCatching { dashboardFocus.homeContent.requestFocus() }
