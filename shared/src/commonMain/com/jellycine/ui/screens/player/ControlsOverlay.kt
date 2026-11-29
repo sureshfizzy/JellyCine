@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
@@ -564,75 +565,17 @@ private fun SeekBar(
                 .height(PROGRESS_BAR_HEIGHT_DP.dp)
                 .align(Alignment.BottomCenter)
         ) {
-            val yOffset = size.height / 2
-            val trackInset = 2.dp.toPx()
-            val trackStart = Offset(trackInset, yOffset)
-            val trackEnd = Offset(size.width - trackInset, yOffset)
             val trackHeight = size.height * trackHeightFraction
-            val markerSpacingPx = 6.dp.toPx()
-            val markerStrokeWidth = 1.5.dp.toPx()
-            val markerVerticalInset = 1.dp.toPx()
-            var progressX: Float? = null
-
-            drawLine(
-                color = Color.White.copy(alpha = 0.28f),
-                start = trackStart,
-                end = trackEnd,
-                strokeWidth = trackHeight,
-                cap = StrokeCap.Round
+            drawSeekTrack(
+                progress = renderedProgress,
+                bufferedProgress = bufferedProgress,
+                duration = duration,
+                chapterMarkers = chapterMarkers,
+                trackHeight = trackHeight,
+                trackInset = 2.dp.toPx(),
+                style = PhoneSeekTrackStyle,
+                thumbRadius = if (renderedProgress > 0f) size.height * thumbRadiusFraction else null
             )
-
-            val clampedBufferedProgress = bufferedProgress.coerceIn(0f, 1f)
-            if (clampedBufferedProgress > 0f) {
-                val bufferedX = trackStart.x + (trackEnd.x - trackStart.x) * clampedBufferedProgress
-                drawLine(
-                    color = Color.White.copy(alpha = 0.55f),
-                    start = trackStart,
-                    end = Offset(bufferedX, yOffset),
-                    strokeWidth = trackHeight,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            if (renderedProgress > 0f) {
-                progressX = trackStart.x + (trackEnd.x - trackStart.x) * renderedProgress
-                drawLine(
-                    color = Color.White.copy(alpha = 0.95f),
-                    start = trackStart,
-                    end = Offset(progressX, yOffset),
-                    strokeWidth = trackHeight,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            if (duration > 0L && chapterMarkers.isNotEmpty()) {
-                var lastMarkerX = Float.NEGATIVE_INFINITY
-                chapterMarkers.forEach { marker ->
-                    val markerProgress = (marker.positionMs.toFloat() / duration.toFloat())
-                        .coerceIn(0f, 1f)
-                    if (markerProgress <= 0f || markerProgress >= 1f) return@forEach
-
-                    val markerX = trackStart.x + (trackEnd.x - trackStart.x) * markerProgress
-                    if (abs(markerX - lastMarkerX) < markerSpacingPx) return@forEach
-
-                    drawLine(
-                        color = Color.White.copy(alpha = 0.95f),
-                        start = Offset(markerX, yOffset - trackHeight / 2f + markerVerticalInset),
-                        end = Offset(markerX, yOffset + trackHeight / 2f - markerVerticalInset),
-                        strokeWidth = markerStrokeWidth,
-                        cap = StrokeCap.Round
-                    )
-                    lastMarkerX = markerX
-                }
-            }
-
-            progressX?.let { thumbX ->
-                drawCircle(
-                    color = Color.White,
-                    radius = size.height * thumbRadiusFraction,
-                    center = Offset(thumbX, yOffset)
-                )
-            }
         }
 
         AnimatedVisibility(
@@ -664,6 +607,100 @@ private fun SeekBar(
                 )
             }
         }
+    }
+}
+
+class SeekTrackStyle(
+    val trackColor: Color,
+    val bufferedColor: Color,
+    val playedColor: Color,
+    val markerColor: Color,
+    val markerSpacing: Dp,
+    val markerStrokeWidth: Dp
+)
+
+private val PhoneSeekTrackStyle = SeekTrackStyle(
+    trackColor = Color.White.copy(alpha = 0.28f),
+    bufferedColor = Color.White.copy(alpha = 0.55f),
+    playedColor = Color.White.copy(alpha = 0.95f),
+    markerColor = Color.White.copy(alpha = 0.95f),
+    markerSpacing = 6.dp,
+    markerStrokeWidth = 1.5.dp
+)
+
+fun DrawScope.drawSeekTrack(
+    progress: Float,
+    bufferedProgress: Float,
+    duration: Long,
+    chapterMarkers: List<ChapterMarker>,
+    trackHeight: Float,
+    trackInset: Float,
+    style: SeekTrackStyle,
+    thumbRadius: Float? = null
+) {
+    val yOffset = size.height / 2
+    val trackStart = Offset(trackInset, yOffset)
+    val trackEnd = Offset(size.width - trackInset, yOffset)
+    val trackWidth = trackEnd.x - trackStart.x
+    val markerSpacingPx = style.markerSpacing.toPx()
+    val markerStrokeWidth = style.markerStrokeWidth.toPx()
+    val markerVerticalInset = 1.dp.toPx()
+
+    drawLine(
+        color = style.trackColor,
+        start = trackStart,
+        end = trackEnd,
+        strokeWidth = trackHeight,
+        cap = StrokeCap.Round
+    )
+
+    if (bufferedProgress > 0f) {
+        drawLine(
+            color = style.bufferedColor,
+            start = trackStart,
+            end = Offset(trackStart.x + trackWidth * bufferedProgress.coerceIn(0f, 1f), yOffset),
+            strokeWidth = trackHeight,
+            cap = StrokeCap.Round
+        )
+    }
+
+    if (progress > 0f) {
+        drawLine(
+            color = style.playedColor,
+            start = trackStart,
+            end = Offset(trackStart.x + trackWidth * progress, yOffset),
+            strokeWidth = trackHeight,
+            cap = StrokeCap.Round
+        )
+    }
+
+    if (duration > 0L && chapterMarkers.isNotEmpty()) {
+        var lastMarkerX = Float.NEGATIVE_INFINITY
+        chapterMarkers.forEach { marker ->
+            val markerProgress = (marker.positionMs.toFloat() / duration.toFloat())
+                .coerceIn(0f, 1f)
+            if (markerProgress <= 0f || markerProgress >= 1f) return@forEach
+
+            val markerX = trackStart.x + trackWidth * markerProgress
+            if (abs(markerX - lastMarkerX) < markerSpacingPx) return@forEach
+
+            drawLine(
+                color = style.markerColor,
+                start = Offset(markerX, yOffset - trackHeight / 2f + markerVerticalInset),
+                end = Offset(markerX, yOffset + trackHeight / 2f - markerVerticalInset),
+                strokeWidth = markerStrokeWidth,
+                cap = StrokeCap.Round
+            )
+            lastMarkerX = markerX
+        }
+    }
+
+    if (thumbRadius != null) {
+        drawCircle(
+            color = Color.White,
+            radius = thumbRadius,
+            center = Offset(trackStart.x + trackWidth * progress, yOffset)
+        )
     }
 }
 

@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
@@ -36,11 +35,19 @@ import com.jellycine.app.ui.screens.detail.*
 import com.jellycine.shared.R
 import com.jellycine.player.core.ChapterMarker
 import com.jellycine.ui.screens.player.*
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val SEEK_BAR_HEIGHT_DP = 20
 private const val SEEK_STEP_FRACTION = 0.01f
+
+private val RemoteSeekTrackStyle = SeekTrackStyle(
+    trackColor = Color.White.copy(alpha = 0.20f),
+    bufferedColor = Color.White.copy(alpha = 0.33f),
+    playedColor = Color.White,
+    markerColor = Color.Black.copy(alpha = 0.66f),
+    markerSpacing = 8.dp,
+    markerStrokeWidth = 2.dp
+)
 
 enum class PlayerControl { PLAY_PAUSE, AUDIO, SUBTITLES, SETTINGS, MEDIA_INFO }
 
@@ -610,76 +617,17 @@ private fun SeekTrack(
             .height(SEEK_BAR_HEIGHT_DP.dp)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val yOffset = size.height / 2
-            val trackInset = trackHeight.toPx() / 2f
-            val trackStart = Offset(trackInset, yOffset)
-            val trackEnd = Offset(size.width - trackInset, yOffset)
             val currentTrackHeight = trackHeight.toPx()
-            val markerSpacingPx = 8.dp.toPx()
-            val markerStrokeWidth = 2.dp.toPx()
-            val markerVerticalInset = 1.dp.toPx()
-
-            // Background full track
-            drawLine(
-                color = Color.White.copy(alpha = 0.20f),
-                start = trackStart,
-                end = trackEnd,
-                strokeWidth = currentTrackHeight,
-                cap = StrokeCap.Round
+            drawSeekTrack(
+                progress = progress,
+                bufferedProgress = bufferedProgress,
+                duration = duration,
+                chapterMarkers = chapterMarkers,
+                trackHeight = currentTrackHeight,
+                trackInset = currentTrackHeight / 2f,
+                style = RemoteSeekTrackStyle,
+                thumbRadius = if (showThumb) 9.dp.toPx() else null
             )
-
-            // Buffered progress track
-            if (bufferedProgress > 0f) {
-                val bufferedX = trackStart.x + (trackEnd.x - trackStart.x) * bufferedProgress
-                drawLine(
-                    color = Color.White.copy(alpha = 0.33f),
-                    start = trackStart,
-                    end = Offset(bufferedX, yOffset),
-                    strokeWidth = currentTrackHeight,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            // Played progress track
-            if (progress > 0f) {
-                val progressX = trackStart.x + (trackEnd.x - trackStart.x) * progress
-                drawLine(
-                    color = Color.White,
-                    start = trackStart,
-                    end = Offset(progressX, yOffset),
-                    strokeWidth = currentTrackHeight,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            if (duration > 0L && chapterMarkers.isNotEmpty()) {
-                var lastMarkerX = Float.NEGATIVE_INFINITY
-                chapterMarkers.forEach { marker ->
-                    val markerProgress = (marker.positionMs.toFloat() / duration.toFloat())
-                        .coerceIn(0f, 1f)
-                    if (markerProgress <= 0f || markerProgress >= 1f) return@forEach
-
-                    val markerX = trackStart.x + (trackEnd.x - trackStart.x) * markerProgress
-                    if (abs(markerX - lastMarkerX) < markerSpacingPx) return@forEach
-
-                    drawLine(
-                        color = Color.Black.copy(alpha = 0.66f),
-                        start = Offset(markerX, yOffset - currentTrackHeight / 2f + markerVerticalInset),
-                        end = Offset(markerX, yOffset + currentTrackHeight / 2f - markerVerticalInset),
-                        strokeWidth = markerStrokeWidth,
-                        cap = StrokeCap.Round
-                    )
-                    lastMarkerX = markerX
-                }
-            }
-
-            if (showThumb) {
-                drawCircle(
-                    color = Color.White,
-                    radius = 9.dp.toPx(),
-                    center = Offset(trackStart.x + (trackEnd.x - trackStart.x) * progress, yOffset)
-                )
-            }
         }
 
         AnimatedVisibility(
