@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.ui.draw.*
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.*
@@ -181,6 +181,9 @@ fun Dashboard(
         val leadingSpace = with(density) { 56.dp.toPx() }
         val trailingSpace = with(density) { 88.dp.toPx() }
         object : BringIntoViewSpec {
+            override val scrollAnimationSpec: AnimationSpec<Float> =
+                tween(240, easing = FastOutSlowInEasing)
+
             override fun calculateScrollDistance(
                 offset: Float,
                 size: Float,
@@ -1139,16 +1142,17 @@ internal fun LibraryItemCard(
     val expandedWidth = 240.dp
     val expandedHeight = 166.dp
 
-    val cardWidth by animateDpAsState(
-        targetValue = if (expanded) expandedWidth else baseWidth,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
-        label = "card_width"
+    val expandProgress by animateFloatAsState(
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = tween(240, easing = FastOutSlowInEasing),
+        label = "expand_progress"
     )
-    val cardHeight by animateDpAsState(
-        targetValue = if (expanded) expandedHeight else baseHeight,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
-        label = "card_height"
-    )
+    val animatedSize = Modifier.layout { measurable, constraints ->
+        val width = lerp(baseWidth, expandedWidth, expandProgress).roundToPx()
+        val height = lerp(baseHeight, expandedHeight, expandProgress).roundToPx()
+        val placeable = measurable.measure(Constraints.fixed(width, height))
+        layout(width, height) { placeable.place(0, 0) }
+    }
 
     // Preload logo for expanded state
     val preloadLogoUrl = if (!landscapeLayout) {
@@ -1172,11 +1176,16 @@ internal fun LibraryItemCard(
     val metadataFontSize = if (landscapeLayout) 14.sp else 12.sp
     val metadataLineHeight = if (landscapeLayout) 16.sp else 13.sp
 
-    Column(modifier = modifier.width(cardWidth)) {
+    Column(
+        modifier = modifier.layout { measurable, constraints ->
+            val width = lerp(baseWidth, expandedWidth, expandProgress).roundToPx()
+            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+            layout(width, placeable.height) { placeable.place(0, 0) }
+        }
+    ) {
         Card(
             modifier = cardModifier
-                .width(cardWidth)
-                .height(cardHeight)
+                .then(animatedSize)
                 .onFocusChanged { state -> isFocused = state.isFocused },
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -1208,13 +1217,11 @@ internal fun LibraryItemCard(
                 )
 
                 // Expanded overlay: backdrop + gradient + logo
-                val backdropAlpha by animateFloatAsState(
-                    targetValue = if (expanded) 1f else 0f,
-                    animationSpec = tween(if (expanded) 280 else 150, easing = LinearOutSlowInEasing),
-                    label = "backdrop_alpha"
-                )
-                if (backdropAlpha > 0f) {
-                    Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha }) {
+                if (!landscapeLayout) {
+                    Box(modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = (expandProgress * 2f).coerceAtMost(1f)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }) {
                         ImageLoader(
                             itemId = stableItem.seriesId ?: stableItem.id,
                             seriesId = stableItem.seriesId,
@@ -1227,7 +1234,7 @@ internal fun LibraryItemCard(
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                             cornerRadius = 12,
-                            crossfadeMillis = 300,
+                            crossfadeMillis = 0,
                             mediaRepository = mediaRepository,
                             imageMetadata = item,
                             itemType = stableItem.type,
@@ -1253,6 +1260,7 @@ internal fun LibraryItemCard(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
+                                    .graphicsLayer { alpha = ((expandProgress - 0.5f) * 2f).coerceIn(0f, 1f) }
                                     .padding(horizontal = 10.dp, vertical = 10.dp)
                                     .fillMaxWidth(0.82f)
                                     .height(38.dp),
