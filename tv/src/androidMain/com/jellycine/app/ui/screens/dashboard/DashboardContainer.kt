@@ -25,6 +25,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.ui.screens.auth.*
 import com.jellycine.ui.screens.dashboard.home.AccountOverview
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 private fun dashboardEnterTransition(): EnterTransition {
     return fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing))
@@ -107,10 +108,31 @@ fun DashboardContainer(
         }
     }
 
+    val focusContent: () -> Boolean = {
+        if (currentRoute == DashboardDestination.Home.route) {
+            dashboardFocus.requestHomeReturnFocus() ||
+                runCatching { dashboardFocus.homeHeader.requestFocus(FocusDirection.Enter) }.getOrDefault(false) ||
+                runCatching { dashboardFocus.homeContent.requestFocus() }.getOrDefault(false)
+        } else {
+            runCatching { contentFocus.requestFocus() }.getOrDefault(false)
+        }
+    }
+
     var previousRoute by remember { mutableStateOf(currentRoute) }
     LaunchedEffect(currentRoute) {
-        if (currentRoute == DashboardDestination.Home.route && previousRoute != currentRoute) {
-            dashboardFocus.sidebar.requestFocus()
+        if (currentRoute in setOf(
+                DashboardDestination.Home.route,
+                DashboardDestination.Settings.route,
+                DashboardDestination.Library.route,
+                DashboardDestination.Favorites.route
+            ) && previousRoute != currentRoute
+        ) {
+            navController.visibleEntries.first { entries -> entries.size == 1 }
+            var attempts = 0
+            while (attempts < 20 && !focusContent()) {
+                delay(100)
+                attempts++
+            }
         }
         previousRoute = currentRoute
     }
@@ -218,21 +240,7 @@ fun DashboardContainer(
                 destinations = destinations,
                 currentRoute = currentRoute,
                 entryFocusRequester = dashboardFocus.sidebar,
-                onMoveRight = {
-                    if (currentRoute == DashboardDestination.Home.route) {
-                        val restored = dashboardFocus.requestHomeReturnFocus()
-                        if (!restored) {
-                            val headerRestored = runCatching {
-                                dashboardFocus.homeHeader.requestFocus(FocusDirection.Enter)
-                            }.getOrDefault(false)
-                            if (!headerRestored) {
-                                runCatching { dashboardFocus.homeContent.requestFocus() }
-                            }
-                        }
-                    } else {
-                        runCatching { contentFocus.requestFocus() }
-                    }
-                },
+                onMoveRight = { focusContent() },
                 onDestinationSelected = navigateToDestination,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
