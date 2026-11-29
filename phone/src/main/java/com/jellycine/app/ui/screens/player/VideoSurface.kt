@@ -15,7 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.*
-import com.jellycine.app.player.mpv.MpvPlayerController
+import com.jellycine.player.mpv.*
 import com.jellycine.player.preferences.PlayerPreferences
 import kotlin.math.roundToInt
 import com.jellycine.ui.screens.player.*
@@ -30,7 +30,6 @@ fun VideoSurface(
     offsetX: Float,
     offsetY: Float,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
-    isHdr: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -69,7 +68,6 @@ fun VideoSurface(
                 player = mpvPlayer,
                 lifecycle = lifecycle,
                 resizeMode = resizeMode,
-                isHdr = isHdr,
                 modifier = surfaceModifier
             )
         } else if (player != null) {

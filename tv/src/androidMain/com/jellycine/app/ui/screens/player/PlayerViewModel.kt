@@ -13,7 +13,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.*
 import com.jellycine.player.audio.SpatializerHelper
 import com.jellycine.player.core.*
-import com.jellycine.player.core.PlayMethod
+import com.jellycine.player.mpv.*
 import com.jellycine.player.preferences.PlayerPreferences
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -27,6 +27,13 @@ import com.jellycine.ui.screens.player.MediaMetadataInfo
 class PlayerViewModel(
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
+    private companion object {
+        const val MPV_FALLBACK_FIRST_FRAME_TIMEOUT_MS = 2_500L
+        val MPV_FALLBACK_ERROR_CODES =
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED until
+                PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+    }
+
     private val _playerState = MutableStateFlow(PlayerState())
     val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
     private val _preferredStreamIndexes = MutableStateFlow(PreferredStreamIndexes())
@@ -36,6 +43,11 @@ class PlayerViewModel(
 
     var exoPlayer: ExoPlayer? = null
         private set
+    private var mpvController: EnginePlayerController? = null
+    val mpvPlayer: MpvPlayerController?
+        get() = mpvController?.engine as? MpvPlayerController
+    private var mpvStateJob: Job? = null
+    private var mpvWatchdogJob: Job? = null
 
     private val trackSelectionCoordinator = PlayerTrackSelection()
     private var playbackSession = PlaybackSessionContext()
@@ -404,15 +416,18 @@ class PlayerViewModel(
     }
 
     fun seekTo(position: Long) {
+        mpvController?.let { return it.seekTo(position) }
         exoPlayer?.seekTo(position)
         _playerState.value = _playerState.value.copy(currentPosition = position)
     }
 
     fun play() {
+        mpvController?.let { return it.play() }
         exoPlayer?.play()
     }
 
     fun pause() {
+        mpvController?.let { return it.pause() }
         exoPlayer?.pause()
         persistPosition()
     }
@@ -425,6 +440,7 @@ class PlayerViewModel(
     }
 
     fun seekBy(deltaMs: Long) {
+        mpvController?.let { return it.seekBy(deltaMs) }
         val player = exoPlayer ?: return
         val duration = player.duration
         val targetPosition = if (duration > 0L) {
@@ -435,13 +451,16 @@ class PlayerViewModel(
         seekTo(targetPosition)
     }
 
-    fun getCurrentPosition(): Long = exoPlayer?.currentPosition ?: 0L
+    fun getCurrentPosition(): Long =
+        exoPlayer?.currentPosition ?: mpvController?.getCurrentPosition() ?: 0L
 
-    fun getBufferedPosition(): Long = exoPlayer?.bufferedPosition?.coerceAtLeast(0L) ?: 0L
+    fun getBufferedPosition(): Long =
+        exoPlayer?.bufferedPosition?.coerceAtLeast(0L) ?: mpvController?.getBufferedPosition() ?: 0L
 
-    fun isPlayingNow(): Boolean = exoPlayer?.isPlaying == true
+    fun isPlayingNow(): Boolean = exoPlayer?.isPlaying == true || mpvController?.isPlayingNow() == true
 
-    fun getDuration(): Long = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
+    fun getDuration(): Long =
+        exoPlayer?.duration?.coerceAtLeast(0L) ?: mpvController?.getDuration() ?: 0L
 
     private fun currentMediaHasVideo(): Boolean =
         apiMediaStreams.isNullOrEmpty() || apiMediaStreams.orEmpty().any { stream ->
@@ -458,6 +477,7 @@ class PlayerViewModel(
         val targetEpisodeId = nextEpisodeId?.takeIf { it.isNotBlank() }
         if (
             targetEpisodeId == null ||
+            mpvController != null ||
             targetEpisodeId == playbackSession.mediaId ||
             !playerPreferences.isCacheNextEpisodeEnabled()
         ) {
@@ -666,7 +686,76 @@ class PlayerViewModel(
         _playerState.value = _playerState.value.copy(showControls = !_playerState.value.showControls)
     }
 
+    private fun updateMpvWatchdog() {
+        if (!isAwaitingFirstFrame()) {
+            mpvWatchdogJob?.cancel()
+            return
+        }
+        if (mpvWatchdogJob?.isActive == true) return
+
+        mpvWatchdogJob = viewModelScope.launch {
+            delay(MPV_FALLBACK_FIRST_FRAME_TIMEOUT_MS)
+            if (isAwaitingFirstFrame()) {
+                startMpvFallback()
+            }
+        }
+    }
+
+    private fun isAwaitingFirstFrame(): Boolean {
+        val player = exoPlayer ?: return false
+        return !hasRenderedFirstFrame &&
+            currentMediaHasVideo() &&
+            player.playWhenReady &&
+            player.playbackState == Player.STATE_READY
+    }
+
+    private fun startMpvFallback(): Boolean {
+        val context = playerContext ?: return false
+        val mediaId = playbackSession.mediaId ?: return false
+        val itemDetails = currentItemDetails
+        val resumePositionMs = getCurrentPosition()
+        val shouldResumePlaying = exoPlayer?.playWhenReady == true
+        val streamIndexes = _preferredStreamIndexes.value
+
+        releasePlayer()
+        playerContext = context
+        val playerPreferences = PlayerPreferences(context)
+        val controller = EnginePlayerController(
+            mediaRepository = mediaRepository,
+            preferences = playerPreferences,
+            scope = viewModelScope,
+            engineFactory = {
+                MpvPlayerController(
+                    context = context,
+                    hardwareDecoding = playerPreferences.getMpvHardwareDecoding(),
+                    videoOutput = playerPreferences.getMpvVideoOutput(),
+                    audioOutput = playerPreferences.getMpvAudioOutput()
+                )
+            },
+            onPlaybackCompleted = { _playbackCompletedEvents.tryEmit(it) }
+        )
+        mpvController = controller
+        controller.start(
+            mediaId = mediaId,
+            initialItemDetails = itemDetails,
+            preferredAudioStreamIndex = streamIndexes.audioStreamIndex,
+            preferredSubtitleStreamIndex = streamIndexes.subtitleStreamIndex,
+            initialSeekPositionMs = resumePositionMs,
+            startPlayback = shouldResumePlaying
+        )
+        mpvStateJob = viewModelScope.launch {
+            launch { controller.playerState.collect { _playerState.value = it } }
+            controller.preferredStreamIndexes.collect { _preferredStreamIndexes.value = it }
+        }
+        return true
+    }
+
     fun releasePlayer() {
+        mpvWatchdogJob?.cancel()
+        mpvStateJob?.cancel()
+        mpvStateJob = null
+        mpvController?.releasePlayer()
+        mpvController = null
         persistPosition()
         playbackReporter.reportPlaybackStopped()
         cancelNextEpisodePrefetch()
@@ -792,6 +881,7 @@ class PlayerViewModel(
      * Select audio track by ID
      */
     fun selectAudioTrack(trackId: String) {
+        mpvController?.let { return it.selectAudioTrack(trackId) }
         if (trackId == _playerState.value.currentAudioTrack?.id) return
         val selectedTrack = _playerState.value.availableAudioTracks.firstOrNull { it.id == trackId } ?: return
         if (selectedTrack.requiresPlaybackRestart) {
@@ -816,6 +906,7 @@ class PlayerViewModel(
      * Select subtitle track by ID
      */
     fun selectSubtitleTrack(trackId: String) {
+        mpvController?.let { return it.selectSubtitleTrack(trackId) }
         if (trackId == _playerState.value.currentSubtitleTrack?.id) return
         val selectedTrack = _playerState.value.availableSubtitleTracks.firstOrNull { it.id == trackId } ?: return
         if (selectedTrack.requiresPlaybackRestart) {
@@ -874,6 +965,7 @@ class PlayerViewModel(
      * Uses ExoPlayer's native AspectRatioFrameLayout resize modes for proper aspect ratio handling
      */
     fun cycleAspectRatio() {
+        mpvController?.let { return it.cycleAspectRatio() }
         currentAspectRatio = (currentAspectRatio + 1) % aspectRatioModes.size
 
         currentResizeMode = when (currentAspectRatio) {
@@ -894,7 +986,11 @@ class PlayerViewModel(
     /**
      * Get current resize mode for VideoSurface
      */
-    fun getCurrentResizeMode(): Int = currentResizeMode
+    fun getCurrentResizeMode(): Int = when {
+        mpvController == null -> currentResizeMode
+        _playerState.value.aspectRatioMode == "Zoom" -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+    }
 
 
     /**
@@ -989,6 +1085,8 @@ class PlayerViewModel(
                 updateTrackInformation()
             }
 
+            updateMpvWatchdog()
+
             if (playbackState == Player.STATE_ENDED) {
                 handlePlaybackCompleted()
             }
@@ -1009,9 +1107,11 @@ class PlayerViewModel(
                 isPlaying = playWhenReady && playbackState == Player.STATE_READY,
                 isLoading = shouldShowLoading
             )
+            updateMpvWatchdog()
         }
 
         override fun onRenderedFirstFrame() {
+            mpvWatchdogJob?.cancel()
             hasRenderedFirstFrame = true
             _playerState.value = _playerState.value.copy(
                 isLoading = false,
@@ -1029,6 +1129,9 @@ class PlayerViewModel(
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             hasRenderedFirstFrame = false
+            if (error.errorCode in MPV_FALLBACK_ERROR_CODES && startMpvFallback()) {
+                return
+            }
             _playerState.value = _playerState.value.copy(
                 error = error.errorCodeName,
                 isLoading = false,
@@ -1073,14 +1176,15 @@ class PlayerViewModel(
      * Get unified media metadata information for the modern bubble dialog
      */
     fun getMediaMetadataInfo(): MediaMetadataInfo {
+        val session = mpvController?.playbackSession ?: playbackSession
         return PlayerMetadata.buildMediaMetadataInfo(
             context = playerContext,
             exoPlayer = exoPlayer,
-            mediaStreams = apiMediaStreams,
-            mediaSourceContainer = playbackSession.mediaSourceContainer,
-            mediaSourceBitrateKbps = playbackSession.mediaSourceBitrateKbps,
-            playMethodDisplayName = playbackSession.playMethod.displayName,
-            hdrFormat = playbackHdrFormat()
+            mediaStreams = mpvController?.apiMediaStreams ?: apiMediaStreams,
+            mediaSourceContainer = session.mediaSourceContainer,
+            mediaSourceBitrateKbps = session.mediaSourceBitrateKbps,
+            playMethodDisplayName = session.playMethod.displayName,
+            hdrFormat = if (mpvController != null) _playerState.value.hdrFormat else playbackHdrFormat()
         )
     }
 
@@ -1092,6 +1196,7 @@ class PlayerViewModel(
         }
 
     fun getSourceVideoHeight(): Int? {
+        mpvController?.let { return it.getSourceVideoHeight() }
         return sourceVideoHeight(apiMediaStreams)
     }
 }

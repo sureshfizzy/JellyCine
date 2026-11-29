@@ -3,6 +3,7 @@ package com.jellycine.app.player.mpv
 import android.content.Context
 import android.util.Log
 import com.jellycine.player.core.PlayerEngineListener
+import com.jellycine.player.mpv.*
 import com.jellycine.player.preferences.PlayerPreferences
 import kotlinx.coroutines.*
 
@@ -44,8 +45,7 @@ object MpvWarmPool {
                     context = appContext,
                     hardwareDecoding = config.hardwareDecoding,
                     videoOutput = config.videoOutput,
-                    audioOutput = config.audioOutput,
-                    listener = NoopListener
+                    audioOutput = config.audioOutput
                 )
             }
         } catch (error: CancellationException) {
@@ -161,11 +161,5 @@ object MpvWarmPool {
                 )
             }
         }
-    }
-
-    private object NoopListener : PlayerEngineListener {
-        override fun onBuffering() = Unit
-        override fun onReady() = Unit
-        override fun onEnded() = Unit
     }
 }

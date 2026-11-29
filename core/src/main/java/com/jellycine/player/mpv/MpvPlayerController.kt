@@ -1,30 +1,31 @@
-package com.jellycine.app.player.mpv
+package com.jellycine.player.mpv
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.os.Handler
-import android.os.Looper
+import android.media.*
+import android.os.*
 import android.view.Surface
-import com.jellycine.player.core.PlayerEngine
-import com.jellycine.player.core.PlayerEngineListener
+import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import org.jellycine.mpv.MPVLib
-import org.jellycine.mpv.MPVLib.MpvEvent
-import org.jellycine.mpv.MPVLib.MpvFormat
+import org.jellycine.mpv.MPVLib.*
 
 class MpvPlayerController(
     context: Context,
     private val hardwareDecoding: String,
     private val videoOutput: String,
     private val audioOutput: String,
-    listener: PlayerEngineListener
+    listener: PlayerEngineListener = IdleListener
 ) : PlayerEngine, MPVLib.EventObserver {
 
     companion object {
         private const val DATASPACE_V0_SRGB = 142671872
         private const val DATASPACE_BT2020_PQ = 163971072
+    }
+
+    private object IdleListener : PlayerEngineListener {
+        override fun onBuffering() = Unit
+        override fun onReady() = Unit
+        override fun onEnded() = Unit
     }
 
     private val appContext = context.applicationContext

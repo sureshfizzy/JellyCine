@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.*
 import androidx.media3.common.util.UnstableApi
+import com.jellycine.player.mpv.*
 import kotlin.math.roundToInt
 import com.jellycine.ui.screens.player.*
 
@@ -24,6 +25,7 @@ import com.jellycine.ui.screens.player.*
 @Composable
 fun VideoSurface(
     player: ExoPlayer?,
+    mpvPlayer: MpvPlayerController?,
     lifecycle: Lifecycle.Event,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
     onToggleControls: () -> Unit,
@@ -35,6 +37,16 @@ fun VideoSurface(
     Box(
         modifier = modifier.background(Color.Black)
     ) {
+        if (mpvPlayer != null) {
+            MpvVideoSurface(
+                player = mpvPlayer,
+                lifecycle = lifecycle,
+                resizeMode = resizeMode,
+                modifier = Modifier.fillMaxSize()
+            )
+            return@Box
+        }
+
         AndroidView(
             factory = { context ->
                 PlayerView(context).apply {

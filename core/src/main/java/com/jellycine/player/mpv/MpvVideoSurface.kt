@@ -1,4 +1,4 @@
-package com.jellycine.app.ui.screens.player
+package com.jellycine.player.mpv
 
 import android.view.*
 import androidx.compose.runtime.Composable
@@ -7,7 +7,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
-import com.jellycine.app.player.mpv.MpvPlayerController
 
 @UnstableApi
 @Composable
@@ -15,7 +14,6 @@ fun MpvVideoSurface(
     player: MpvPlayerController,
     lifecycle: Lifecycle.Event,
     resizeMode: Int,
-    @Suppress("UNUSED_PARAMETER") isHdr: Boolean,
     modifier: Modifier
 ) {
     AndroidView(

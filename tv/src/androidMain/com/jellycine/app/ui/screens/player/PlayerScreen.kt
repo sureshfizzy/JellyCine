@@ -575,6 +575,7 @@ fun PlayerScreen(
     ) {
         VideoSurface(
             player = viewModel.exoPlayer,
+            mpvPlayer = viewModel.mpvPlayer,
             lifecycle = lifecycle,
             resizeMode = viewModel.getCurrentResizeMode(),
             onToggleControls = {

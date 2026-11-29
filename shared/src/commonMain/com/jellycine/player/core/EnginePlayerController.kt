@@ -1,18 +1,13 @@
 package com.jellycine.player.core
 
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.MediaStream
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecCapabilityManager
 import com.jellycine.player.mpv.MPVPlayer
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -31,6 +26,7 @@ class EnginePlayerController(
     override val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
 
     private val _preferredStreamIndexes = MutableStateFlow(PreferredStreamIndexes())
+    val preferredStreamIndexes: StateFlow<PreferredStreamIndexes> = _preferredStreamIndexes.asStateFlow()
 
     /** The engine playing the current item; the video surface attaches to it. */
     val engine: PlayerEngine = engineFactory()
@@ -43,8 +39,10 @@ class EnginePlayerController(
         isPausedProvider = { !isPlayingNow() }
     )
 
-    private var playbackSession = PlaybackSessionContext()
-    private var apiMediaStreams: List<MediaStream>? = null
+    var playbackSession = PlaybackSessionContext()
+        private set
+    var apiMediaStreams: List<MediaStream>? = null
+        private set
     private var defaultAudioStreamIndex: Int? = null
     private var defaultSubtitleStreamIndex: Int? = null
     private var externalSubtitleUrls: Map<Int, String> = emptyMap()
@@ -65,6 +63,14 @@ class EnginePlayerController(
     init {
         engine.setListener(
             object : PlayerEngineListener {
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean) {
+                    _playerState.value = _playerState.value.copy(
+                        isPlaying = playWhenReady,
+                        playWhenReady = playWhenReady
+                    )
+                    reporter.onPlaybackPauseStateChanged()
+                }
+
                 override fun onBuffering() {
                     _playerState.value = _playerState.value.copy(isLoading = true)
                 }

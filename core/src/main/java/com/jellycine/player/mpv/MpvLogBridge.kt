@@ -1,13 +1,11 @@
-package com.jellycine.app.player.mpv
+package com.jellycine.player.mpv
 
-import com.jellycine.logging.AppLogger
-import com.jellycine.logging.LogLevel
-import com.jellycine.logging.LogSource
+import com.jellycine.logging.*
 import org.jellycine.mpv.MPVLib
 
 /**
  * Bridges libmpv's log callback into the shared [AppLogger]. Attached per [MPVLib] instance
- * in [MpvPlayerController]; lives here because libmpv is only a phone-module dependency.
+ * in [MpvPlayerController].
  */
 object MpvLogBridge : MPVLib.LogObserver {
 

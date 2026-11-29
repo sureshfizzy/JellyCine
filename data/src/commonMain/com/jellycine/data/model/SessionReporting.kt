@@ -114,13 +114,3 @@ data class BufferedRange(
     @SerialName("end")
     val end: Long
 )
-
-/**
- * Enum class for play methods
- */
-@Serializable
-enum class PlayMethod {
-    DirectPlay,
-    DirectStream,
-    Transcode
-}
