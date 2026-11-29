@@ -34,6 +34,7 @@ import androidx.compose.ui.res.*
 import com.jellycine.shared.R
 import com.jellycine.resources.*
 import com.jellycine.app.ui.screens.dashboard.*
+import com.jellycine.app.ui.screens.detail.TvCardFocusStyle
 import androidx.compose.foundation.gestures.*
 import kotlinx.coroutines.sync.*
 import androidx.compose.ui.focus.*
@@ -640,16 +641,26 @@ fun Dashboard(
                                 .padding(start = TvNavInset)
                                 .offset(y = (-12).dp)
                         ) {
-                            ContinueWatchingSection(
-                                mediaRepository = mediaRepository,
-                                items = ContinueWatchingItems,
-                                isLoading = continueWatchingQuery.isLoading && ContinueWatchingItems.isEmpty(),
-                                error = if (continueWatchingQuery.isError) continueWatchingQuery.error else null,
-                                initialFocusRequester = if (!ShowMyMediaSection) contentEntryFocusRequester else null,
-                                returnFocusRequester = if (!ShowMyMediaSection) heroActionEntryFocusRequester else null,
-                                onReturnTargetChanged = onHomeReturnTargetChanged,
-                                onItemClick = onNavigateToDetail
-                            )
+                            val returnFocusKey = LocalTvReturnFocus.current
+                            CompositionLocalProvider(
+                                LocalCardFocusStyle provides remember { TvCardFocusStyle() }
+                            ) {
+                                ContinueWatchingSection(
+                                    mediaRepository = mediaRepository,
+                                    items = ContinueWatchingItems,
+                                    isLoading = continueWatchingQuery.isLoading && ContinueWatchingItems.isEmpty(),
+                                    error = if (continueWatchingQuery.isError) continueWatchingQuery.error else null,
+                                    initialFocusRequester = if (!ShowMyMediaSection) contentEntryFocusRequester else null,
+                                    returnFocusRequester = if (!ShowMyMediaSection) heroActionEntryFocusRequester else null,
+                                    onReturnTargetChanged = onHomeReturnTargetChanged,
+                                    restoreScrollPosition = true,
+                                    itemModifier = { rememberTvReturnTarget("continue_watching:${it.id}").modifier },
+                                    onItemClick = {
+                                        returnFocusKey?.value = "continue_watching:${it.id}"
+                                        onNavigateToDetail(it)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -661,18 +672,28 @@ fun Dashboard(
                                 .padding(start = TvNavInset)
                                 .offset(y = (-12).dp)
                         ) {
-                            ContinueWatchingSection(
-                                mediaRepository = mediaRepository,
-                                titleRes = Res.string.dashboard_next_up,
-                                errorMessageRes = Res.string.dashboard_failed_next_up,
-                                items = NextUpItems,
-                                isLoading = nextUpQuery.isLoading && NextUpItems.isEmpty(),
-                                error = if (nextUpQuery.isError) nextUpQuery.error else null,
-                                initialFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) contentEntryFocusRequester else null,
-                                returnFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) heroActionEntryFocusRequester else null,
-                                onReturnTargetChanged = onHomeReturnTargetChanged,
-                                onItemClick = onNavigateToDetail
-                            )
+                            val returnFocusKey = LocalTvReturnFocus.current
+                            CompositionLocalProvider(
+                                LocalCardFocusStyle provides remember { TvCardFocusStyle() }
+                            ) {
+                                ContinueWatchingSection(
+                                    mediaRepository = mediaRepository,
+                                    titleRes = Res.string.dashboard_next_up,
+                                    errorMessageRes = Res.string.dashboard_failed_next_up,
+                                    items = NextUpItems,
+                                    isLoading = nextUpQuery.isLoading && NextUpItems.isEmpty(),
+                                    error = if (nextUpQuery.isError) nextUpQuery.error else null,
+                                    initialFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) contentEntryFocusRequester else null,
+                                    returnFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) heroActionEntryFocusRequester else null,
+                                    onReturnTargetChanged = onHomeReturnTargetChanged,
+                                    restoreScrollPosition = true,
+                                    itemModifier = { rememberTvReturnTarget("next_up:${it.id}").modifier },
+                                    onItemClick = {
+                                        returnFocusKey?.value = "next_up:${it.id}"
+                                        onNavigateToDetail(it)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -1005,20 +1026,23 @@ private fun BurstLibrarySection(
                 contentType = { _, _ -> "library_card" }
             ) { index, item ->
                 val cardFocusRequester = remember(item.id, index) { FocusRequester() }
-                val stableOnClick = remember(item.id, item.name) { { onItemClick(item) } }
+                val returnTarget = rememberTvReturnTarget("library_item:${section.libraryId}:${item.id}")
 
                 LibraryItemCard(
                     item = item,
-                    cardModifier = entryCardModifier(
+                    cardModifier = returnTarget.modifier.then(entryCardModifier(
                         cardFocusRequester = cardFocusRequester,
                         initialFocusRequester = if (index == 0) initialFocusRequester else null,
                         returnFocusRequester = if (index == 0) returnFocusRequester else null,
                         rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                         onReturnTargetChanged = onReturnTargetChanged
-                    ),
+                    )),
                     mediaRepository = mediaRepository,
                     disableImageEnhancers = disablePosterEnhancers,
-                    onClick = stableOnClick
+                    onClick = {
+                        returnTarget.markSelected()
+                        onItemClick(item)
+                    }
                 )
             }
             item(key = "view_all", contentType = "view_all_card") {
@@ -1750,18 +1774,22 @@ private fun ProgressiveMovieGenreSection(
                         contentType = { "genre_movie_card" }
                     ) { index ->
                         val cardFocusRequester = remember(genreMovies[index].id, index) { FocusRequester() }
+                        val returnTarget = rememberTvReturnTarget("genre_item:$genreId:${genreMovies[index].id}")
                         LibraryItemCard(
                             item = genreMovies[index],
-                            cardModifier = entryCardModifier(
+                            cardModifier = returnTarget.modifier.then(entryCardModifier(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (index == 0) initialFocusRequester else null,
                                 returnFocusRequester = if (index == 0) returnFocusRequester else null,
                                 rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
-                            ),
+                            )),
                             mediaRepository = mediaRepository,
                             disableImageEnhancers = disablePosterEnhancers,
-                            onClick = { onItemClick(genreMovies[index]) }
+                            onClick = {
+                                returnTarget.markSelected()
+                                onItemClick(genreMovies[index])
+                            }
                         )
                     }
                     item(key = "view_all", contentType = "view_all_card") {
@@ -1890,18 +1918,22 @@ private fun ProgressiveTVShowGenreSection(
                         contentType = { _, _ -> "genre_show_card" }
                     ) { _, show ->
                         val cardFocusRequester = remember(show.id, show.name) { FocusRequester() }
+                        val returnTarget = rememberTvReturnTarget("genre_item:$genreId:${show.id}")
                         LibraryItemCard(
                             item = show,
-                            cardModifier = entryCardModifier(
+                            cardModifier = returnTarget.modifier.then(entryCardModifier(
                                 cardFocusRequester = cardFocusRequester,
                                 initialFocusRequester = if (genreShows.firstOrNull()?.id == show.id) initialFocusRequester else null,
                                 returnFocusRequester = if (genreShows.firstOrNull()?.id == show.id) returnFocusRequester else null,
                                 rowEntryFocusRequester = if (genreShows.firstOrNull()?.id == show.id) rowEntryFocusRequester else null,
                                 onReturnTargetChanged = onReturnTargetChanged
-                            ),
+                            )),
                             mediaRepository = mediaRepository,
                             disableImageEnhancers = disablePosterEnhancers,
-                            onClick = { onItemClick(show) }
+                            onClick = {
+                                returnTarget.markSelected()
+                                onItemClick(show)
+                            }
                         )
                     }
                     item(key = "view_all", contentType = "view_all_card") {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +36,8 @@ fun ContinueWatchingSection(
     initialFocusRequester: FocusRequester? = null,
     returnFocusRequester: FocusRequester? = null,
     onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
+    restoreScrollPosition: Boolean = false,
+    itemModifier: @Composable (BaseItemDto) -> Modifier = { Modifier },
     onItemClick: (BaseItemDto) -> Unit = {}
 ) {
     Column(
@@ -56,20 +60,32 @@ fun ContinueWatchingSection(
                 val lazyRowState = rememberLazyListState()
                 val flingBehavior = ScrollOptimization.rememberUltraSmoothFlingBehavior()
                 val firstItemId = items.firstOrNull()?.id
+                fun initialCount(): Int {
+                    val restoredIndex = if (restoreScrollPosition) {
+                        Snapshot.withoutReadObservation { lazyRowState.firstVisibleItemIndex }
+                    } else 0
+                    return items.size.coerceAtMost(restoredIndex + if (restoredIndex > 0) 8 else 4)
+                }
+
                 var renderedCount by remember(items) {
-                    mutableIntStateOf(items.size.coerceAtMost(4))
+                    mutableIntStateOf(initialCount())
                 }
 
                 LaunchedEffect(items) {
-                    renderedCount = items.size.coerceAtMost(4)
+                    renderedCount = initialCount()
                 }
 
+                var rowContent by rememberSaveable { mutableStateOf<String?>(null) }
                 LaunchedEffect(firstItemId, items.size) {
+                    val content = "$firstItemId:${items.size}"
+                    val keepPosition = restoreScrollPosition &&
+                        (rowContent == null || rowContent == content)
                     val hasScrolled = lazyRowState.firstVisibleItemIndex > 0 ||
                         lazyRowState.firstVisibleItemScrollOffset > 0
-                    if (hasScrolled) {
+                    if (hasScrolled && !keepPosition) {
                         lazyRowState.scrollToItem(0)
                     }
+                    rowContent = content
                 }
 
                 LaunchedEffect(lazyRowState, items) {
@@ -106,12 +122,14 @@ fun ContinueWatchingSection(
                                     item = item,
                                     mediaRepository = mediaRepository,
                                     imageHeaders = imageHeaders,
-                                    cardModifier = entryCardModifier(
-                                        cardFocusRequester = cardFocusRequester,
-                                        initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
-                                        returnFocusRequester = returnFocusRequester.takeIf { index == 0 },
-                                        rowEntryFocusRequester = rowEntryFocusRequester.takeIf { index == 0 },
-                                        onReturnTargetChanged = onReturnTargetChanged
+                                    cardModifier = itemModifier(item).then(
+                                        entryCardModifier(
+                                            cardFocusRequester = cardFocusRequester,
+                                            initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
+                                            returnFocusRequester = returnFocusRequester.takeIf { index == 0 },
+                                            rowEntryFocusRequester = rowEntryFocusRequester.takeIf { index == 0 },
+                                            onReturnTargetChanged = onReturnTargetChanged
+                                        )
                                     ),
                                     onClick = stableOnClick
                                 )
