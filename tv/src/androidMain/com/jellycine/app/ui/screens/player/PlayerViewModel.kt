@@ -344,7 +344,6 @@ class PlayerViewModel(
 
                 // Update track information after player is ready
                 updateTrackInformation()
-                val isHdrPlayback = PlayerMetadata.isCurrentPlaybackHdr(exoPlayer)
 
                 // Apply start maximized setting if enabled
                 applyStartMaximizedSetting(context)
@@ -365,8 +364,7 @@ class PlayerViewModel(
                     currentAudioTranscodeMode = audioTranscodeMode,
                     spatializationResult = spatializationResult,
                     isSpatialAudioEnabled = shouldEnableSpatialAudio,
-                    spatialAudioFormat = spatializationResult?.spatialFormat ?: "Stereo",
-                    isHdrEnabled = isHdrPlayback
+                    spatialAudioFormat = spatializationResult?.spatialFormat ?: "Stereo"
                 )
                 if (itemDetails != null) {
                     applyCommunityPlaybackSegments(mediaId = mediaId, itemDetails = itemDetails)
@@ -719,7 +717,7 @@ class PlayerViewModel(
     private fun updateTrackInformation() {
         exoPlayer?.let { player ->
             try {
-                val isHdrPlayback = PlayerMetadata.isCurrentPlaybackHdr(exoPlayer)
+                val hdrFormat = playbackHdrFormat()
                 val selectedAudioSignature = buildSelectedAudioSignature(player)
                 if (selectedAudioSignature != null && selectedAudioSignature != audioDiagnosticsSignature) {
                     PlayerUtils.logAudioPlaybackDiagnostics(player, reason = "track_changed")
@@ -753,7 +751,8 @@ class PlayerViewModel(
                     availableSubtitleTracks = resolvedTracks.availableSubtitleTracks,
                     currentSubtitleTrack = resolvedTracks.currentSubtitleTrack,
                     availableVideoTracks = resolvedTracks.availableVideoTracks,
-                    isHdrEnabled = isHdrPlayback
+                    isHdrEnabled = hdrFormat.isNotBlank(),
+                    hdrFormat = hdrFormat
                 )
             } catch (e: Exception) {
                 Log.e("PlayerViewModel", "Failed to update track information", e)
@@ -959,7 +958,7 @@ class PlayerViewModel(
             val isNowPlaying = playbackState == Player.STATE_READY && playWhenReady
             val hasReportedStart = playbackReporter.hasReportedStart()
             val shouldShowLoading = when (playbackState) {
-                Player.STATE_IDLE -> !hasReportedStart
+                Player.STATE_IDLE -> !hasReportedStart && currentState.error == null
                 Player.STATE_BUFFERING -> playWhenReady || !hasReportedStart
                 Player.STATE_READY -> playWhenReady && !hasRenderedFirstFrame
                 else -> false
@@ -1000,7 +999,7 @@ class PlayerViewModel(
             val playbackState = exoPlayer?.playbackState ?: Player.STATE_IDLE
             val hasReportedStart = playbackReporter.hasReportedStart()
             val shouldShowLoading = when (playbackState) {
-                Player.STATE_IDLE -> !hasReportedStart
+                Player.STATE_IDLE -> !hasReportedStart && currentState.error == null
                 Player.STATE_BUFFERING -> playWhenReady || !hasReportedStart
                 Player.STATE_READY -> playWhenReady && !hasRenderedFirstFrame
                 else -> false
@@ -1031,7 +1030,7 @@ class PlayerViewModel(
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             hasRenderedFirstFrame = false
             _playerState.value = _playerState.value.copy(
-                error = error.message ?: "Playback error occurred",
+                error = error.errorCodeName,
                 isLoading = false,
                 playWhenReady = false,
                 isPlaying = false
@@ -1080,9 +1079,17 @@ class PlayerViewModel(
             mediaStreams = apiMediaStreams,
             mediaSourceContainer = playbackSession.mediaSourceContainer,
             mediaSourceBitrateKbps = playbackSession.mediaSourceBitrateKbps,
-            playMethodDisplayName = playbackSession.playMethod.displayName
+            playMethodDisplayName = playbackSession.playMethod.displayName,
+            hdrFormat = playbackHdrFormat()
         )
     }
+
+    private fun playbackHdrFormat(): String =
+        if (playbackSession.playMethod == PlayMethod.TRANSCODE) {
+            ""
+        } else {
+            CodecCapabilityManager.detectBestSourceHDRFormat(apiMediaStreams)
+        }
 
     fun getSourceVideoHeight(): Int? {
         return sourceVideoHeight(apiMediaStreams)

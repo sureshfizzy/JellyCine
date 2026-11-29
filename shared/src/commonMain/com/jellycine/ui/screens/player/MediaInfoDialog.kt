@@ -216,7 +216,7 @@ private fun MixedLine(label: String, value: String) {
     }
 }
 
-private fun buildStreamLine(mediaInfo: MediaMetadataInfo): String {
+fun buildStreamLine(mediaInfo: MediaMetadataInfo): String {
     val container = mediaInfo.streamContainer?.uppercase()
         ?: mediaInfo.videoFormat?.mimeType?.substringAfter("/", "")?.uppercase()
         ?: "STREAM"
@@ -229,7 +229,7 @@ private fun buildStreamLine(mediaInfo: MediaMetadataInfo): String {
     }
 }
 
-private fun buildVideoTitle(videoInfo: VideoFormatInfo?, hdrInfo: HdrFormatInfo?): String {
+fun buildVideoTitle(videoInfo: VideoFormatInfo?, hdrInfo: HdrFormatInfo?): String {
     if (videoInfo == null) return "Unknown"
 
     val resolutionTag = when {
@@ -249,7 +249,7 @@ private fun buildVideoTitle(videoInfo: VideoFormatInfo?, hdrInfo: HdrFormatInfo?
         .trim()
 }
 
-private fun buildVideoDetails(videoInfo: VideoFormatInfo?): String? {
+fun buildVideoDetails(videoInfo: VideoFormatInfo?): String? {
     if (videoInfo == null) return null
 
     val parts = mutableListOf<String>()
@@ -261,7 +261,7 @@ private fun buildVideoDetails(videoInfo: VideoFormatInfo?): String? {
     return parts.joinToString(" ").takeIf { it.isNotBlank() }
 }
 
-private fun buildDisplayMode(videoInfo: VideoFormatInfo?): String? {
+fun buildDisplayMode(videoInfo: VideoFormatInfo?): String? {
     if (videoInfo == null) return null
 
     val width = videoInfo.resolution.substringBefore("x", "").trim().takeIf { it.isNotBlank() }
@@ -274,7 +274,7 @@ private fun buildDisplayMode(videoInfo: VideoFormatInfo?): String? {
     }
 }
 
-private fun buildAudioTitle(audioInfo: AudioFormatInfo?): String {
+fun buildAudioTitle(audioInfo: AudioFormatInfo?): String {
     if (audioInfo == null) return "Unknown"
 
     val lang = audioInfo.language?.takeIf { it.isNotBlank() }?.replaceFirstChar {

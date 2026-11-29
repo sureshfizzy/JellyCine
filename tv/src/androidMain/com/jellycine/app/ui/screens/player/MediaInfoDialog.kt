@@ -2,22 +2,18 @@ package com.jellycine.app.ui.screens.player
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import java.util.Locale
 import com.jellycine.ui.screens.player.*
 
 @Composable
 fun MediaInfoDialog(
     mediaInfo: MediaMetadataInfo,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -26,63 +22,39 @@ fun MediaInfoDialog(
         focusRequester.requestFocus()
     }
 
-    Box(
+    SidePanel(
+        title = "Media info",
+        scrimAlpha = 0.25f,
         modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f))
             .focusRequester(focusRequester)
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.Back, Key.Escape -> {
-                            onDismiss()
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
-            }
             .focusable()
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxHeight()
-                .width(300.dp)
-                .align(Alignment.CenterStart)
-                .padding(start = 32.dp, top = 32.dp, bottom = 32.dp)
-                .background(Color(0xF5000000), RoundedCornerShape(12.dp))
-                .padding(14.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                SectionTitle("Stream")
-                PrimaryLine(buildStreamLine(mediaInfo))
-                SecondaryLine("→ ${mediaInfo.playMethod}")
+            SectionTitle("Stream")
+            PrimaryLine(buildStreamLine(mediaInfo))
+            SecondaryLine("→ ${mediaInfo.playMethod}")
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                SectionTitle("Video")
-                PrimaryLine(buildVideoTitle(mediaInfo.videoFormat, mediaInfo.hdrFormat))
-                buildVideoDetails(mediaInfo.videoFormat)?.let { PrimaryLine(it) }
-                SecondaryLine("→ ${mediaInfo.playMethod}")
-                mediaInfo.hardwareAcceleration?.let {
-                    MixedLine("Renderer", if (it.isHardwareDecoding) "MediaCodec" else "Software")
-                    buildDisplayMode(mediaInfo.videoFormat)?.let { mode ->
-                        MixedLine("Display Mode", mode)
-                    }
+            SectionTitle("Video")
+            PrimaryLine(buildVideoTitle(mediaInfo.videoFormat, mediaInfo.hdrFormat))
+            buildVideoDetails(mediaInfo.videoFormat)?.let { PrimaryLine(it) }
+            SecondaryLine("→ ${mediaInfo.playMethod}")
+            mediaInfo.hardwareAcceleration?.let {
+                MixedLine("Renderer", if (it.isHardwareDecoding) "MediaCodec" else "Software")
+                buildDisplayMode(mediaInfo.videoFormat)?.let { mode ->
+                    MixedLine("Display Mode", mode)
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                SectionTitle("Audio")
-                PrimaryLine(buildAudioTitle(mediaInfo.audioFormat))
-                mediaInfo.audioFormat?.sampleRate?.let { PrimaryLine(it) }
-                mediaInfo.audioFormat?.bitrate?.let { PrimaryLine(it) }
-                SecondaryLine("→ ${mediaInfo.playMethod}")
             }
+
+            SectionTitle("Audio")
+            PrimaryLine(buildAudioTitle(mediaInfo.audioFormat))
+            mediaInfo.audioFormat?.sampleRate?.let { PrimaryLine(it) }
+            mediaInfo.audioFormat?.bitrate?.let { PrimaryLine(it) }
+            SecondaryLine("→ ${mediaInfo.playMethod}")
         }
     }
 }
@@ -90,12 +62,13 @@ fun MediaInfoDialog(
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text = text,
-        color = Color(0xFF9E9E9E),
-        fontSize = 11.sp,
+        text = text.uppercase(),
+        color = Color.White.copy(alpha = 0.46f),
+        fontSize = 10.sp,
         lineHeight = 14.sp,
+        letterSpacing = 1.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 2.dp)
+        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
     )
 }
 
@@ -104,9 +77,9 @@ private fun PrimaryLine(text: String) {
     if (text.isBlank()) return
     Text(
         text = text,
-        color = Color(0xFFF3F3F3),
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        color = Color.White,
+        fontSize = 13.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     )
 }
@@ -115,9 +88,9 @@ private fun PrimaryLine(text: String) {
 private fun SecondaryLine(text: String) {
     Text(
         text = text,
-        color = Color(0xFFB0B0B0),
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        color = Color.White.copy(alpha = 0.46f),
+        fontSize = 13.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Normal
     )
 }
@@ -140,88 +113,4 @@ private fun MixedLine(label: String, value: String) {
             fontWeight = FontWeight.Normal
         )
     }
-}
-
-private fun buildStreamLine(mediaInfo: MediaMetadataInfo): String {
-    val container = mediaInfo.streamContainer?.uppercase(Locale.US)
-        ?: mediaInfo.videoFormat?.mimeType?.substringAfter("/", "")?.uppercase(Locale.US)
-        ?: "STREAM"
-
-    val bitrateKbps = mediaInfo.streamBitrateKbps ?: mediaInfo.videoFormat?.bitrateKbps
-    return if (bitrateKbps != null && bitrateKbps > 0) {
-        "$container (${formatMbps(bitrateKbps)} mbps)"
-    } else {
-        container
-    }
-}
-
-private fun buildVideoTitle(videoInfo: VideoFormatInfo?, hdrInfo: HdrFormatInfo?): String {
-    if (videoInfo == null) return "Unknown"
-
-    val resolutionTag = when {
-        videoInfo.resolution.startsWith("3840x", true) || videoInfo.resolution.startsWith("4096x", true) -> "4K"
-        videoInfo.resolution.startsWith("2560x", true) -> "1440p"
-        videoInfo.resolution.startsWith("1920x", true) -> "1080p"
-        else -> videoInfo.resolution
-    }
-
-    val hdrTag = hdrInfo?.currentFormat?.takeIf { it.isNotBlank() }
-        ?: if (hdrInfo?.isSupported == true) "HDR" else null
-
-    val codecTag = mapCodecForDisplay(videoInfo.codec)
-
-    return listOfNotNull(resolutionTag, hdrTag, codecTag)
-        .joinToString(" ")
-        .trim()
-}
-
-private fun buildVideoDetails(videoInfo: VideoFormatInfo?): String? {
-    if (videoInfo == null) return null
-
-    val parts = mutableListOf<String>()
-    videoInfo.profile?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
-    videoInfo.bitDepth?.let { parts.add("${it}bit") }
-    videoInfo.bitrateKbps?.takeIf { it > 0 }?.let { parts.add("${formatMbps(it)} mbps") }
-    videoInfo.frameRate?.takeIf { it > 0f }?.let { parts.add(String.format(Locale.US, "%.3f fps", it)) }
-
-    return parts.joinToString(" ").takeIf { it.isNotBlank() }
-}
-
-private fun buildDisplayMode(videoInfo: VideoFormatInfo?): String? {
-    if (videoInfo == null) return null
-
-    val width = videoInfo.resolution.substringBefore("x", "").trim().takeIf { it.isNotBlank() }
-    val fps = videoInfo.frameRate?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.2f", it) }
-
-    return when {
-        width != null && fps != null -> "$width/$fps"
-        videoInfo.resolution.isNotBlank() && fps != null -> "${videoInfo.resolution}/$fps"
-        else -> null
-    }
-}
-
-private fun buildAudioTitle(audioInfo: AudioFormatInfo?): String {
-    if (audioInfo == null) return "Unknown"
-
-    val lang = audioInfo.language?.takeIf { it.isNotBlank() }?.replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString()
-    }
-    val defaultTag = if (audioInfo.isDefault) " (Default)" else ""
-
-    return listOfNotNull(lang, audioInfo.codec, audioInfo.channels)
-        .joinToString(" ")
-        .trim() + defaultTag
-}
-
-private fun mapCodecForDisplay(codec: String): String {
-    return when (codec.uppercase(Locale.US)) {
-        "H.265", "H265", "HEVC" -> "HEVC"
-        "H.264", "H264", "AVC" -> "AVC"
-        else -> codec.uppercase(Locale.US)
-    }
-}
-
-private fun formatMbps(kbps: Int): String {
-    val mbps = kbps / 1000f
-    return if (mbps >= 10f) String.format(Locale.US, "%.0f", mbps) else String.format(Locale.US, "%.1f", mbps)
 }

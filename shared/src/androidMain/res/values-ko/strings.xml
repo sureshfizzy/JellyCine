@@ -239,9 +239,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">서버 오디오를 2채널로 강제 낮추기</string>
     <string name="player_dialog_audio_mode_surround_summary">최대 5.1 채널 유지</string>
     <string name="player_dialog_audio_mode_passthrough_summary">가능한 경우 최대 7.1 채널 허용</string>
-    <string name="player_dialog_audio_mode_channels_2">최대 2개 채널</string>
-    <string name="player_dialog_audio_mode_channels_6">최대 6개 채널</string>
-    <string name="player_dialog_audio_mode_channels_8">최대 8개 채널</string>
     <string name="player_dialog_no_tracks_available">사용할 수 있는 트랙 없음</string>
     <string name="player_skip_intro">소개 건너뛰기</string>
     <string name="player_skip_recap">요약 건너뛰기</string>

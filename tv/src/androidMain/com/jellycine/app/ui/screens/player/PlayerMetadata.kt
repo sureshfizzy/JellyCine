@@ -6,52 +6,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.jellycine.data.model.MediaStream
 import com.jellycine.player.core.PlayerUtils
 import com.jellycine.player.preferences.PlayerPreferences
-import com.jellycine.player.video.HdrCapabilityManager
 import com.jellycine.ui.screens.player.*
 
 internal object PlayerMetadata {
-
-    fun isCurrentPlaybackHdr(exoPlayer: ExoPlayer?): Boolean {
-        exoPlayer?.currentTracks?.let { tracks ->
-            tracks.groups.forEach { group ->
-                if (group.type == C.TRACK_TYPE_VIDEO) {
-                    for (i in 0 until group.mediaTrackGroup.length) {
-                        if (group.isTrackSelected(i)) {
-                            val format = group.mediaTrackGroup.getFormat(i)
-                            val colorInfo = format.colorInfo?.toString()
-                            val mimeType = format.sampleMimeType
-                            val codecs = format.codecs
-
-                            val isHdrByColorInfo =
-                                colorInfo?.contains("HDR", ignoreCase = true) == true ||
-                                    colorInfo?.contains("Dolby Vision", ignoreCase = true) == true ||
-                                    colorInfo?.contains("SMPTE2084", ignoreCase = true) == true ||
-                                    colorInfo?.contains("BT.2020", ignoreCase = true) == true ||
-                                    colorInfo?.contains("PQ", ignoreCase = true) == true
-
-                            val isHdrByMimeType =
-                                mimeType?.contains("dolby-vision", ignoreCase = true) == true ||
-                                    mimeType?.contains("hdr", ignoreCase = true) == true
-
-                            val isHdrByCodec =
-                                codecs?.contains("dvhe", ignoreCase = true) == true ||
-                                    codecs?.contains("dvh1", ignoreCase = true) == true ||
-                                    codecs?.contains("hev1", ignoreCase = true) == true ||
-                                    codecs?.contains("hvc1", ignoreCase = true) == true
-
-                            val videoFormatAnalysis =
-                                HdrCapabilityManager.analyzeVideoFormat(mimeType, codecs, colorInfo)
-                            return isHdrByColorInfo ||
-                                isHdrByMimeType ||
-                                isHdrByCodec ||
-                                videoFormatAnalysis.hdrSupport != HdrCapabilityManager.HdrSupport.SDR
-                        }
-                    }
-                }
-            }
-        }
-        return false
-    }
 
     fun buildHdrFormatInfo(
         context: Context?,
@@ -90,7 +47,8 @@ internal object PlayerMetadata {
         mediaStreams: List<MediaStream>?,
         mediaSourceContainer: String?,
         mediaSourceBitrateKbps: Int?,
-        playMethodDisplayName: String
+        playMethodDisplayName: String,
+        hdrFormat: String
     ): MediaMetadataInfo {
         val hdrFormatInfo = context?.let { ctx ->
             val deviceHdrInfo = PlayerUtils.getHdrCapabilityInfo(ctx)
@@ -98,84 +56,10 @@ internal object PlayerMetadata {
                 deviceHdrInfo.contains("Dolby Vision") ||
                 deviceHdrInfo.contains("HDR")
 
-            var currentFormat: String? = null
-            var isContentHdr = false
-            var analysisResult: String? = null
-            var originalContentFormat: String? = null
-
-            exoPlayer?.currentTracks?.let { tracks ->
-                tracks.groups.forEach { group ->
-                    if (group.type == C.TRACK_TYPE_VIDEO) {
-                        for (i in 0 until group.mediaTrackGroup.length) {
-                            if (group.isTrackSelected(i)) {
-                                val format = group.mediaTrackGroup.getFormat(i)
-                                val colorInfo = format.colorInfo?.toString()
-                                val mimeType = format.sampleMimeType
-                                val codecs = format.codecs
-
-                                val isHdrByColorInfo =
-                                    colorInfo?.contains("HDR", ignoreCase = true) == true ||
-                                        colorInfo?.contains("Dolby Vision", ignoreCase = true) == true ||
-                                        colorInfo?.contains("SMPTE2084", ignoreCase = true) == true ||
-                                        colorInfo?.contains("BT.2020", ignoreCase = true) == true ||
-                                        colorInfo?.contains("PQ", ignoreCase = true) == true
-
-                                val isHdrByMimeType =
-                                    mimeType?.contains("dolby-vision", ignoreCase = true) == true ||
-                                        mimeType?.contains("hdr", ignoreCase = true) == true
-
-                                val isHdrByCodec =
-                                    codecs?.contains("dvhe", ignoreCase = true) == true ||
-                                        codecs?.contains("dvh1", ignoreCase = true) == true ||
-                                        codecs?.contains("hev1", ignoreCase = true) == true ||
-                                        codecs?.contains("hvc1", ignoreCase = true) == true
-
-                                val videoFormatAnalysis =
-                                    HdrCapabilityManager.analyzeVideoFormat(mimeType, codecs, colorInfo)
-                                val bestFormat = HdrCapabilityManager.getBestPlayableFormat(
-                                    ctx,
-                                    videoFormatAnalysis
-                                )
-                                originalContentFormat = videoFormatAnalysis.hdrSupport.displayName
-
-                                isContentHdr = isHdrByColorInfo ||
-                                    isHdrByMimeType ||
-                                    isHdrByCodec ||
-                                    videoFormatAnalysis.hdrSupport != HdrCapabilityManager.HdrSupport.SDR
-
-                                if (isContentHdr) {
-                                    currentFormat = when {
-                                        colorInfo?.contains("Dolby Vision", ignoreCase = true) == true -> "Dolby Vision"
-                                        codecs?.contains("dvhe", ignoreCase = true) == true ||
-                                            codecs?.contains("dvh1", ignoreCase = true) == true -> "Dolby Vision"
-                                        colorInfo?.contains("HDR10+", ignoreCase = true) == true -> "HDR10+"
-                                        colorInfo?.contains("HDR10", ignoreCase = true) == true ||
-                                            colorInfo?.contains("SMPTE2084", ignoreCase = true) == true -> "HDR10"
-                                        colorInfo?.contains("HLG", ignoreCase = true) == true -> "HLG"
-                                        else -> "HDR"
-                                    }
-                                }
-
-                                analysisResult = if (videoFormatAnalysis.hdrSupport != bestFormat.hdrSupport) {
-                                    "Content: ${originalContentFormat} -> Playing: ${bestFormat.hdrSupport.displayName}"
-                                } else if (isContentHdr) {
-                                    "Playing in native ${currentFormat} format"
-                                } else {
-                                    "Standard Dynamic Range (SDR)"
-                                }
-
-                                break
-                            }
-                        }
-                    }
-                }
-            }
-
             HdrFormatInfo(
-                isSupported = isContentHdr,
-                currentFormat = currentFormat,
-                deviceCapabilities = if (deviceSupportsHdr) "Yes" else "No",
-                analysisResult = analysisResult
+                isSupported = hdrFormat.isNotBlank(),
+                currentFormat = hdrFormat.takeIf { it.isNotBlank() },
+                deviceCapabilities = if (deviceSupportsHdr) "Yes" else "No"
             )
         }
 

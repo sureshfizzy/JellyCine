@@ -429,7 +429,7 @@ private fun TrackTag(text: String) {
     )
 }
 
-private data class TrackOption(
+data class TrackOption(
     val id: String,
     val title: String,
     val details: String = "",
@@ -437,7 +437,7 @@ private data class TrackOption(
     val isForced: Boolean = false
 )
 
-private fun audioTrackOption(track: AudioTrackInfo, fallbackTitle: String): TrackOption {
+fun audioTrackOption(track: AudioTrackInfo, fallbackTitle: String): TrackOption {
     val codec = track.codec
         ?.takeIf { it.isNotBlank() }
         ?.takeUnless { track.label.contains(it, ignoreCase = true) }
@@ -455,7 +455,7 @@ private fun audioTrackOption(track: AudioTrackInfo, fallbackTitle: String): Trac
     )
 }
 
-private fun subtitleTrackOption(track: SubtitleTrackInfo, fallbackTitle: String): TrackOption {
+fun subtitleTrackOption(track: SubtitleTrackInfo, fallbackTitle: String): TrackOption {
     return trackOption(
         id = track.id,
         label = track.label,

@@ -239,9 +239,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">サーバーの音声を強制的に 2 チャンネルに下げる</string>
     <string name="player_dialog_audio_mode_surround_summary">最大5.1チャンネルまで維持</string>
     <string name="player_dialog_audio_mode_passthrough_summary">可能な場合は最大7.1チャンネルまで許可</string>
-    <string name="player_dialog_audio_mode_channels_2">最大 2 チャネル</string>
-    <string name="player_dialog_audio_mode_channels_6">最大 6 チャネル</string>
-    <string name="player_dialog_audio_mode_channels_8">最大 8 チャネル</string>
     <string name="player_dialog_no_tracks_available">利用可能なトラックはありません</string>
     <string name="player_skip_intro">イントロをスキップ</string>
     <string name="player_skip_recap">まとめをスキップ</string>

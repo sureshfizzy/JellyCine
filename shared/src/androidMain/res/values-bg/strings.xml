@@ -241,9 +241,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Принудете звука на сървъра до 2 канала</string>
     <string name="player_dialog_audio_mode_surround_summary">Поддържайте до 5.1 канала</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Позволете до 7.1 канала, когато е възможно</string>
-    <string name="player_dialog_audio_mode_channels_2">Макс. 2 канала</string>
-    <string name="player_dialog_audio_mode_channels_6">Макс. 6 канала</string>
-    <string name="player_dialog_audio_mode_channels_8">Макс. 8 канала</string>
     <string name="player_dialog_no_tracks_available">Няма налични песни</string>
     <string name="player_skip_intro">Пропуснете Въведение</string>
     <string name="player_skip_recap">Пропуснете резюмето</string>

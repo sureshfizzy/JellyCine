@@ -239,9 +239,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Buộc âm thanh máy chủ xuống 2 kênh</string>
     <string name="player_dialog_audio_mode_surround_summary">Duy trì tối đa 5.1 kênh</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Cho phép tối đa 7.1 kênh khi có thể</string>
-    <string name="player_dialog_audio_mode_channels_2">Tối đa 2 kênh</string>
-    <string name="player_dialog_audio_mode_channels_6">Tối đa 6 kênh</string>
-    <string name="player_dialog_audio_mode_channels_8">Tối đa 8 kênh</string>
     <string name="player_dialog_no_tracks_available">Không có bản nhạc nào</string>
     <string name="player_skip_intro">Bỏ qua phần giới thiệu</string>
     <string name="player_skip_recap">Bỏ qua bản tóm tắt</string>

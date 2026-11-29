@@ -243,9 +243,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Forzar el audio del servidor hasta 2 canales</string>
     <string name="player_dialog_audio_mode_surround_summary">Mantiene hasta 5.1 canales</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Permita hasta 7.1 canales cuando sea posible</string>
-    <string name="player_dialog_audio_mode_channels_2">Máx. 2 canales</string>
-    <string name="player_dialog_audio_mode_channels_6">Máximo 6 canales</string>
-    <string name="player_dialog_audio_mode_channels_8">Máximo 8 canales</string>
     <string name="player_dialog_no_tracks_available">No hay pistas disponibles</string>
     <string name="player_skip_intro">Saltar Introducción</string>
     <string name="player_skip_recap">Saltar resumen</string>

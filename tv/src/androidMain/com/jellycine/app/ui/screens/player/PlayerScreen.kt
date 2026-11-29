@@ -8,18 +8,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.core.view.*
 import androidx.lifecycle.*
@@ -27,15 +26,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import coil3.SingletonImageLoader
+import com.jellycine.app.ui.screens.detail.*
 import com.jellycine.shared.R
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
+import com.jellycine.ui.screens.player.*
 import kotlinx.coroutines.delay
 
-private const val NEXT_EPISODE_AUTOPLAY_DELAY_MS = 10_000L
-private const val NEXT_EPISODE_PROGRESS_UPDATE_MS = 16L
 private const val PLAYER_POSITION_UPDATE_MS = 250L
 
 private fun flushImgCache(context: Context) {
@@ -78,6 +77,7 @@ fun PlayerScreen(
     var lifecycle by remember { mutableStateOf(Lifecycle.Event.ON_CREATE) }
     var autoHideKey by remember { mutableStateOf(0) }
     var isScrubbing by remember { mutableStateOf(false) }
+    var quickSeekSeconds by remember(mediaId) { mutableIntStateOf(0) }
     var dismissedCreditsPrompt by remember(mediaId) { mutableStateOf(false) }
 
     val hideSystemBars = {
@@ -228,6 +228,7 @@ fun PlayerScreen(
     val hasPlaybackSettings = playerState.isVideoTranscodingAllowed ||
         playerState.isAudioTranscodingAllowed
     val playbackDuration = viewModel.getDuration()
+    val chapterMarkers = if (chapterMarkersEnabled) playerState.chapterMarkers else emptyList()
     val activeSkippableSegment = remember(
         skipIntroEnabled,
         playerState.recapStartMs,
@@ -283,11 +284,11 @@ fun PlayerScreen(
         }
 
         var elapsedMs = 0L
-        while (elapsedMs < NEXT_EPISODE_AUTOPLAY_DELAY_MS) {
+        while (elapsedMs < PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY) {
             nextEpisodeButtonProgress =
-                elapsedMs.toFloat() / NEXT_EPISODE_AUTOPLAY_DELAY_MS.toFloat()
-            delay(NEXT_EPISODE_PROGRESS_UPDATE_MS)
-            elapsedMs += NEXT_EPISODE_PROGRESS_UPDATE_MS
+                elapsedMs.toFloat() / PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY.toFloat()
+            delay(PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY)
+            elapsedMs += PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY
         }
 
         nextEpisodeButtonProgress = 1f
@@ -419,20 +420,90 @@ fun PlayerScreen(
         }
     }
 
+    val dialogboxOpen = showAudioTrackDialog || showSubtitleTrackDialog ||
+        showStreamingQualityDialog || showAudioTranscodingDialog || showMediaInfo
+    val showControls = uiState.controlsVisible && !dialogboxOpen
+    val skipPromptVisible = showControls &&
+        activeSkippableSegment != null &&
+        activeSkippableSegment.type != SkippableSegmentType.CREDITS
+    val creditsPromptVisible = activeCreditsSegment != null &&
+        !dismissedCreditsPrompt &&
+        !dialogboxOpen
+    val promptVisible = skipPromptVisible || creditsPromptVisible
+
+    val rootFocusRequester = remember { FocusRequester() }
+    val promptFocusRequester = remember { FocusRequester() }
+    val controlFocusRequesters = remember {
+        PlayerControl.entries.associateWith { FocusRequester() }
+    }
+    val playPauseFocusRequester = controlFocusRequesters.getValue(PlayerControl.PLAY_PAUSE)
+    var returnControl by remember(mediaId) { mutableStateOf<PlayerControl?>(null) }
+    val availableReturnControl = returnControl?.takeIf {
+        it != PlayerControl.SETTINGS || hasPlaybackSettings
+    }
+    var controlsWereShown by remember { mutableStateOf(false) }
+    var controlsHaveFocus by remember { mutableStateOf(false) }
+
+    val showControlsOverlay = {
+        resetAutoHideTimer()
+        quickSeekSeconds = 0
+        uiState = uiState.copy(controlsVisible = true)
+    }
+    val hideControlsOverlay = {
+        returnControl = null
+        quickSeekSeconds = 0
+        uiState = uiState.copy(controlsVisible = false)
+    }
+    val togglePlayback = {
+        resetAutoHideTimer()
+        if (playerState.playWhenReady) viewModel.pause() else viewModel.play()
+    }
+
+    LaunchedEffect(showControls, promptVisible, dialogboxOpen, controlsHaveFocus) {
+        withFrameNanos {}
+        val controlsOpened = showControls && !controlsWereShown
+        controlsWereShown = showControls
+        if (dialogboxOpen) return@LaunchedEffect
+
+        val target = when {
+            controlsOpened -> availableReturnControl?.let { controlFocusRequesters.getValue(it) }
+                ?: promptFocusRequester.takeIf { promptVisible }
+                ?: playPauseFocusRequester
+            showControls -> playPauseFocusRequester.takeIf { !promptVisible && !controlsHaveFocus }
+            promptVisible -> promptFocusRequester
+            else -> rootFocusRequester
+        }
+        target?.let { runCatching { it.requestFocus() } }
+    }
+
     LaunchedEffect(
         uiState.controlsVisible,
         playerState.hasStartedPlayback,
         autoHideKey,
-        isScrubbing
+        isScrubbing,
+        dialogboxOpen,
+        playerState.playWhenReady,
+        playerState.error
     ) {
-        if (uiState.controlsVisible && playerState.hasStartedPlayback && !isScrubbing) {
-            delay(3000L)
-            uiState = uiState.copy(controlsVisible = false)
+        if (
+            uiState.controlsVisible &&
+            playerState.hasStartedPlayback &&
+            playerState.playWhenReady &&
+            playerState.error == null &&
+            !isScrubbing &&
+            !dialogboxOpen
+        ) {
+            delay(PlayerConstants.CONTROLS_AUTO_HIDE_DELAY)
+            hideControlsOverlay()
         }
     }
 
-    val dialogboxOpen = showAudioTrackDialog || showSubtitleTrackDialog ||
-        showStreamingQualityDialog || showAudioTranscodingDialog || showMediaInfo
+    LaunchedEffect(quickSeekSeconds, autoHideKey) {
+        if (quickSeekSeconds != 0) {
+            delay(PlayerConstants.CONTROLS_AUTO_HIDE_DELAY)
+            quickSeekSeconds = 0
+        }
+    }
 
     BackHandler {
         when {
@@ -443,20 +514,12 @@ fun PlayerScreen(
                 showAudioTranscodingDialog = false
                 showMediaInfo = false
             }
-            uiState.controlsVisible -> {
-                uiState = uiState.copy(controlsVisible = false)
-            }
+            showControls || quickSeekSeconds != 0 -> hideControlsOverlay()
             else -> {
                 viewModel.releasePlayer()
                 onBackPressed?.invoke()
             }
         }
-    }
-
-    val rootFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        rootFocusRequester.requestFocus()
     }
 
     Box(
@@ -465,55 +528,44 @@ fun PlayerScreen(
             .background(Color.Black)
             .focusRequester(rootFocusRequester)
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (event.type != KeyEventType.KeyDown || dialogboxOpen) {
+                    return@onPreviewKeyEvent false
+                }
 
-                val dialogOpen = showAudioTrackDialog || showSubtitleTrackDialog ||
-                    showStreamingQualityDialog || showAudioTranscodingDialog || showMediaInfo
-                if (dialogOpen) return@onPreviewKeyEvent false
-
-                if (!uiState.controlsVisible) {
-                    when (event.key) {
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            resetAutoHideTimer()
-                            uiState = uiState.copy(controlsVisible = true)
+                when {
+                    event.key == Key.Spacebar || event.key == Key.MediaPlayPause -> {
+                        togglePlayback()
+                        true
+                    }
+                    showControls -> {
+                        resetAutoHideTimer()
+                        false
+                    }
+                    creditsPromptVisible -> when (event.key) {
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            returnControl = PlayerControl.PLAY_PAUSE
+                            showControlsOverlay()
+                            true
+                        }
+                        else -> false
+                    }
+                    else -> when (event.key) {
+                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter,
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            showControlsOverlay()
                             true
                         }
                         Key.DirectionLeft -> {
                             resetAutoHideTimer()
                             viewModel.seekBackward()
-                            uiState = uiState.copy(controlsVisible = true)
+                            quickSeekSeconds = quickSeekSeconds.coerceAtMost(0) - seekBackwardSeconds
                             true
                         }
                         Key.DirectionRight -> {
                             resetAutoHideTimer()
                             viewModel.seekForward()
-                            uiState = uiState.copy(controlsVisible = true)
+                            quickSeekSeconds = quickSeekSeconds.coerceAtLeast(0) + seekForwardSeconds
                             true
-                        }
-                        Key.DirectionUp, Key.DirectionDown -> {
-                            resetAutoHideTimer()
-                            uiState = uiState.copy(controlsVisible = true)
-                            true
-                        }
-                        Key.Spacebar, Key.MediaPlayPause -> {
-                            resetAutoHideTimer()
-                            if (playerState.playWhenReady) viewModel.pause() else viewModel.play()
-                            true
-                        }
-                        else -> false
-                    }
-                } else {
-                    when (event.key) {
-                        Key.Spacebar, Key.MediaPlayPause -> {
-                            resetAutoHideTimer()
-                            if (playerState.playWhenReady) viewModel.pause() else viewModel.play()
-                            true
-                        }
-                        Key.DirectionLeft, Key.DirectionRight,
-                        Key.DirectionUp, Key.DirectionDown,
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            resetAutoHideTimer()
-                            false
                         }
                         else -> false
                     }
@@ -526,36 +578,25 @@ fun PlayerScreen(
             lifecycle = lifecycle,
             resizeMode = viewModel.getCurrentResizeMode(),
             onToggleControls = {
-                resetAutoHideTimer()
-                uiState = uiState.copy(controlsVisible = !uiState.controlsVisible)
+                if (uiState.controlsVisible) hideControlsOverlay() else showControlsOverlay()
             },
             modifier = Modifier.fillMaxSize()
         )
 
-        if (uiState.controlsVisible && !showAudioTrackDialog && !showSubtitleTrackDialog &&
-            !showStreamingQualityDialog && !showAudioTranscodingDialog && !showMediaInfo
-        ) {
+        if (showControls) {
+            val subtitlesTitle = stringResource(R.string.player_dialog_subtitles_title)
+            val audioTitle = stringResource(R.string.player_dialog_audio_title)
             ControlsOverlay(
                 title = playerState.mediaTitle,
                 mediaLogoUrl = playerState.mediaLogoUrl,
                 seasonEpisodeLabel = playerState.seasonEpisodeLabel,
-                chapterMarkers = if (chapterMarkersEnabled) playerState.chapterMarkers else emptyList(),
-                isPlaying = playerState.playWhenReady,
+                chapterMarkers = chapterMarkers,
+                isPlaying = playerState.playWhenReady && playerState.error == null,
+                isLoading = playerState.isLoading,
                 currentPosition = uiState.currentPosition,
                 bufferedPosition = uiState.bufferedPosition,
-                duration = viewModel.getDuration(),
-                onBackClick = {
-                    viewModel.releasePlayer()
-                    onBackPressed?.invoke()
-                },
-                onPlayPause = {
-                    resetAutoHideTimer()
-                    if (playerState.playWhenReady) {
-                        viewModel.pause()
-                    } else {
-                        viewModel.play()
-                    }
-                },
+                duration = playbackDuration,
+                onPlayPause = togglePlayback,
                 onSeek = { progress ->
                     resetAutoHideTimer()
                     viewModel.seekToProgress(progress)
@@ -564,17 +605,30 @@ fun PlayerScreen(
                     isScrubbing = scrubbing
                     resetAutoHideTimer()
                 },
-                spatializationResult = playerState.spatializationResult,
+                hdrLabel = playerState.hdrFormat.takeIf { it.isNotBlank() },
                 isSpatialAudioEnabled = playerState.isSpatialAudioEnabled,
-                isHdrEnabled = playerState.isHdrEnabled,
+                subtitleLabel = playerState.currentSubtitleTrack
+                    ?.let { subtitleTrackOption(it, subtitlesTitle).title }
+                    ?: "Off",
+                audioLabel = playerState.currentAudioTrack
+                    ?.let { audioTrackOption(it, audioTitle).title }
+                    .orEmpty(),
+                aspectRatioLabel = playerState.aspectRatioMode,
+                settingsLabel = if (playerState.isVideoTranscodingAllowed) "Quality" else "Transcoding",
+                settingsValue = if (playerState.isVideoTranscodingAllowed) {
+                    currentStreamingQuality
+                } else {
+                    currentAudioTranscodeMode.displayName
+                },
                 onShowMediaInfo = {
                     resetAutoHideTimer()
+                    returnControl = PlayerControl.MEDIA_INFO
                     showMediaInfo = true
                 },
-                currentStreamingQuality = currentStreamingQuality,
                 showPlaybackSettingsButton = hasPlaybackSettings,
                 onShowPlaybackSettings = {
                     resetAutoHideTimer()
+                    returnControl = PlayerControl.SETTINGS
                     if (playerState.isVideoTranscodingAllowed) {
                         showStreamingQualityDialog = true
                     } else if (playerState.isAudioTranscodingAllowed) {
@@ -584,10 +638,12 @@ fun PlayerScreen(
                 },
                 onShowAudioTrackSelection = {
                     resetAutoHideTimer()
+                    returnControl = PlayerControl.AUDIO
                     showAudioTrackDialog = true
                 },
                 onShowSubtitleTrackSelection = {
                     resetAutoHideTimer()
+                    returnControl = PlayerControl.SUBTITLES
                     showSubtitleTrackDialog = true
                 },
                 onCycleAspectRatio = {
@@ -618,141 +674,128 @@ fun PlayerScreen(
                 },
                 seekBackwardSeconds = seekBackwardSeconds,
                 seekForwardSeconds = seekForwardSeconds,
-                modifier = Modifier.fillMaxSize()
+                controlFocusRequesters = controlFocusRequesters,
+                promptFocusRequester = if (promptVisible) promptFocusRequester else FocusRequester.Default,
+                returnControl = availableReturnControl,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onFocusChanged { controlsHaveFocus = it.hasFocus }
+            )
+        } else if (quickSeekSeconds != 0 && !dialogboxOpen) {
+            QuickSeekOverlay(
+                seekSeconds = quickSeekSeconds,
+                currentPosition = uiState.currentPosition,
+                bufferedPosition = uiState.bufferedPosition,
+                duration = playbackDuration,
+                chapterMarkers = chapterMarkers
             )
         }
 
-        AnimatedVisibility(
-            visible = activeSkippableSegment != null &&
-                activeSkippableSegment?.type != SkippableSegmentType.CREDITS &&
-                uiState.controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(end = 24.dp, bottom = 28.dp)
-        ) {
-            FilledTonalButton(
-                onClick = {
-                    resetAutoHideTimer()
-                    activeSkippableSegment?.seekToMs?.let(viewModel::seekTo)
-                },
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.52f),
-                    contentColor = Color.White
-                ),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-                elevation = ButtonDefaults.filledTonalButtonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 1.dp
-                ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+        playerState.error?.takeIf { !dialogboxOpen }?.let { message ->
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = if (showControls) 96.dp else 0.dp)
+                    .padding(horizontal = 48.dp)
+                    .background(Color.Black.copy(alpha = 0.73f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(
-                        when (activeSkippableSegment?.type) {
-                            SkippableSegmentType.RECAP -> R.string.player_skip_recap
-                            SkippableSegmentType.PREVIEW -> R.string.player_skip_preview
-                            else -> R.string.player_skip_intro
-                        }
-                    ),
-                    fontSize = 14.sp
+                    text = "This video can't be played",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = message,
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
+        val promptModifier = Modifier.focusProperties {
+            if (showControls) down = playPauseFocusRequester
+        }
+
+        val promptPlacement = Modifier
+            .align(Alignment.TopEnd)
+            .padding(end = 48.dp, top = 34.dp)
+
         AnimatedVisibility(
-            visible = activeCreditsSegment != null &&
-                !dismissedCreditsPrompt,
+            visible = skipPromptVisible,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(end = 24.dp, bottom = 28.dp)
+            modifier = promptPlacement
+        ) {
+            PromptButton(
+                label = stringResource(
+                    when (activeSkippableSegment?.type) {
+                        SkippableSegmentType.RECAP -> R.string.player_skip_recap
+                        SkippableSegmentType.PREVIEW -> R.string.player_skip_preview
+                        else -> R.string.player_skip_intro
+                    }
+                ),
+                onClick = {
+                    resetAutoHideTimer()
+                    activeSkippableSegment?.seekToMs?.let(viewModel::seekTo)
+                },
+                modifier = promptModifier.focusRequester(promptFocusRequester)
+            )
+        }
+
+        AnimatedVisibility(
+            visible = creditsPromptVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = promptPlacement
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.keepHorizontalFocus(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                PromptButton(
+                    label = stringResource(R.string.player_watch_credits),
                     onClick = {
-                        resetAutoHideTimer()
                         dismissedCreditsPrompt = true
-                        uiState = uiState.copy(controlsVisible = false)
+                        hideControlsOverlay()
                     },
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.Black.copy(alpha = 0.44f),
-                        contentColor = Color.White
-                    ),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.player_watch_credits),
-                        fontSize = 14.sp
-                    )
-                }
+                    modifier = if (canWatchNextEpisode) {
+                        promptModifier
+                    } else {
+                        promptModifier.focusRequester(promptFocusRequester)
+                    }
+                )
 
                 if (canWatchNextEpisode) {
-                    val buttonLabel = stringResource(R.string.player_watch_next_episode)
-                    val progressFraction = nextEpisodeButtonProgress.coerceIn(0f, 1f)
-                    val buttonShape = RoundedCornerShape(999.dp)
-                    Box(
-                        modifier = Modifier
-                            .clip(buttonShape)
-                            .drawBehind {
-                                drawRect(color = Color.Black.copy(alpha = 0.44f))
-                                if (progressFraction > 0f) {
-                                    drawRect(
-                                        color = Color.White,
-                                        size = Size(size.width * progressFraction, size.height)
-                                    )
-                                }
-                            }
-                            .clickable {
-                                resetAutoHideTimer()
-                                nextEpisodeId
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let { onWatchNextEpisode?.invoke(it) }
-                            }
-                            .border(
-                                width = 1.dp,
-                                color = Color.White.copy(alpha = 0.12f),
-                                shape = buttonShape
-                            )
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = buttonLabel,
-                            fontSize = 14.sp,
-                            modifier = Modifier.drawWithContent {
-                                val progressEdge = (size.width * progressFraction)
-                                    .coerceIn(0f, size.width)
-                                clipRect(left = progressEdge) {
-                                    this@drawWithContent.drawContent()
-                                }
-                            },
-                            color = Color.White
-                        )
-
-                        Text(
-                            text = buttonLabel,
-                            fontSize = 14.sp,
-                            modifier = Modifier.drawWithContent {
-                                val progressEdge = (size.width * progressFraction)
-                                    .coerceIn(0f, size.width)
-                                val overlapPx = 1.dp.toPx()
-                                clipRect(right = (progressEdge + overlapPx).coerceAtMost(size.width)) {
-                                    this@drawWithContent.drawContent()
-                                }
-                            },
-                            color = Color.Black
-                        )
+                    var isFocused by remember { mutableStateOf(false) }
+                    val watchNextEpisode = {
+                        resetAutoHideTimer()
+                        nextEpisodeId
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { onWatchNextEpisode?.invoke(it) }
+                        Unit
                     }
+                    NextEpisodeProgressPill(
+                        label = stringResource(R.string.player_watch_next_episode),
+                        progressFraction = nextEpisodeButtonProgress,
+                        onClick = watchNextEpisode,
+                        modifier = promptModifier
+                            .focusRequester(promptFocusRequester)
+                            .then(focusLift(isFocused, scale = 1.07f))
+                            .onFocusChanged { isFocused = it.isFocused }
+                            .onSelectKey(watchNextEpisode)
+                            .border(
+                                width = 3.dp,
+                                color = if (isFocused) Color.White else Color.Transparent,
+                                shape = CircleShape
+                            )
+                    )
                 }
             }
         }
@@ -764,8 +807,7 @@ fun PlayerScreen(
             onTrackSelected = { trackId ->
                 viewModel.selectAudioTrack(trackId)
                 showAudioTrackDialog = false
-            },
-            onDismiss = { showAudioTrackDialog = false }
+            }
         )
 
         SubtitleTrackSelectionDialog(
@@ -775,16 +817,14 @@ fun PlayerScreen(
             onTrackSelected = { trackId ->
                 viewModel.selectSubtitleTrack(trackId)
                 showSubtitleTrackDialog = false
-            },
-            onDismiss = { showSubtitleTrackDialog = false }
+            }
         )
 
         StreamingQualitySelectionDialog(
             isVisible = showStreamingQualityDialog && playerState.isVideoTranscodingAllowed,
             qualityOptions = availableStreamingQualityOptions,
             currentQuality = currentStreamingQuality,
-            onQualitySelected = applyStreamingQualitySelection,
-            onDismiss = { showStreamingQualityDialog = false }
+            onQualitySelected = applyStreamingQualitySelection
         )
 
         AudioTranscodingModeDialog(
@@ -793,10 +833,6 @@ fun PlayerScreen(
             onModeSelected = { selectedMode ->
                 val targetQuality = pendingStreamingQualitySelection ?: currentStreamingQuality
                 applyPlaybackSettingsSelection(targetQuality, selectedMode)
-            },
-            onDismiss = {
-                pendingStreamingQualitySelection = null
-                showAudioTranscodingDialog = false
             }
         )
 
@@ -807,21 +843,52 @@ fun PlayerScreen(
                     .background(Color.Black.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(48.dp)
-                )
+                if (!showControls) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
             }
         }
 
         if (showMediaInfo) {
             mediaInfoSnapshot?.let { mediaInfo ->
-                MediaInfoDialog(
-                    mediaInfo = mediaInfo,
-                    onDismiss = { showMediaInfo = false }
-                )
+                MediaInfoDialog(mediaInfo = mediaInfo)
             }
         }
+    }
+}
+
+@Composable
+private fun PromptButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .then(focusLift(isFocused, scale = 1.07f))
+            .onFocusChanged { isFocused = it.isFocused }
+            .onSelectKey(onClick)
+            .focusable()
+            .background(
+                color = if (isFocused) Color.White else Color.Black.copy(alpha = 0.73f),
+                shape = CircleShape
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+            .height(40.dp)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (isFocused) Color.Black else Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }

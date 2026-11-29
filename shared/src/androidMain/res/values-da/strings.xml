@@ -241,9 +241,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Tving serverlyd ned til 2 kanaler</string>
     <string name="player_dialog_audio_mode_surround_summary">Hold op til 5.1 kanaler</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Tillad op til 7.1 kanaler, når det er muligt</string>
-    <string name="player_dialog_audio_mode_channels_2">Max 2 kanaler</string>
-    <string name="player_dialog_audio_mode_channels_6">Max 6 kanaler</string>
-    <string name="player_dialog_audio_mode_channels_8">Max 8 kanaler</string>
     <string name="player_dialog_no_tracks_available">Ingen spor tilgængelige</string>
     <string name="player_skip_intro">Spring over Introduktion</string>
     <string name="player_skip_recap">Spring over resumé</string>

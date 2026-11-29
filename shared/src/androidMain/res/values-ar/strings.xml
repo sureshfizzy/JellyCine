@@ -249,9 +249,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">خفض صوت الخادم إلى قناتين</string>
     <string name="player_dialog_audio_mode_surround_summary">حافظ على ما يصل إلى 5.1 قناة</string>
     <string name="player_dialog_audio_mode_passthrough_summary">السماح بما يصل إلى 7.1 قناة عندما يكون ذلك ممكنًا</string>
-    <string name="player_dialog_audio_mode_channels_2">قناتان كحد أقصى</string>
-    <string name="player_dialog_audio_mode_channels_6">6 قنوات كحد أقصى</string>
-    <string name="player_dialog_audio_mode_channels_8">8 قنوات كحد أقصى</string>
     <string name="player_dialog_no_tracks_available">لا توجد مسارات متاحة</string>
     <string name="player_skip_intro">تخطي المقدمة</string>
     <string name="player_skip_recap">تخطي التلخيص</string>

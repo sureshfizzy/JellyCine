@@ -1,58 +1,56 @@
 package com.jellycine.app.ui.screens.player
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.jellycine.app.ui.screens.detail.*
 import com.jellycine.shared.R
-import com.jellycine.detail.SpatializationResult
 import com.jellycine.player.core.ChapterMarker
-import java.util.Locale
+import com.jellycine.ui.screens.player.*
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
-private const val TV_SEEK_BAR_HEIGHT_DP = 14
-private const val TV_SEEK_STEP_FRACTION = 0.01f
+private const val SEEK_BAR_HEIGHT_DP = 20
+private const val SEEK_STEP_FRACTION = 0.01f
+
+enum class PlayerControl { PLAY_PAUSE, AUDIO, SUBTITLES, SETTINGS, MEDIA_INFO }
+
+internal fun Modifier.onSelectKey(onSelect: () -> Unit) = onPreviewKeyEvent { event ->
+    val isSelect = event.key == Key.Enter ||
+        event.key == Key.NumPadEnter ||
+        event.key == Key.DirectionCenter
+    if (isSelect && event.type == KeyEventType.KeyDown) onSelect()
+    isSelect
+}
 
 @Composable
 fun ControlsOverlay(
@@ -64,16 +62,19 @@ fun ControlsOverlay(
     currentPosition: Long,
     bufferedPosition: Long = 0L,
     duration: Long,
-    onBackClick: () -> Unit,
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    spatializationResult: SpatializationResult? = null,
+    isLoading: Boolean = false,
+    hdrLabel: String? = null,
     isSpatialAudioEnabled: Boolean = false,
-    isHdrEnabled: Boolean = false,
-    onShowMediaInfo: () -> Unit = {},
-    currentStreamingQuality: String = "",
+    subtitleLabel: String = "",
+    audioLabel: String = "",
+    aspectRatioLabel: String = "",
+    settingsLabel: String = "",
+    settingsValue: String = "",
     showPlaybackSettingsButton: Boolean = true,
+    onShowMediaInfo: () -> Unit = {},
     onShowPlaybackSettings: () -> Unit = {},
     onShowAudioTrackSelection: () -> Unit = {},
     onShowSubtitleTrackSelection: () -> Unit = {},
@@ -86,113 +87,95 @@ fun ControlsOverlay(
     canPlayNextEpisode: Boolean = false,
     onPlayPreviousEpisode: () -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
-    onScrubStateChange: (Boolean) -> Unit = {}
+    onScrubStateChange: (Boolean) -> Unit = {},
+    controlFocusRequesters: Map<PlayerControl, FocusRequester> = remember {
+        PlayerControl.entries.associateWith { FocusRequester() }
+    },
+    promptFocusRequester: FocusRequester = FocusRequester.Default,
+    returnControl: PlayerControl? = null
 ) {
-    val context = LocalContext.current
-    val playPauseFocus = remember { FocusRequester() }
+    val playPauseFocus = controlFocusRequesters.getValue(PlayerControl.PLAY_PAUSE)
+    val pillRowFocus = remember { FocusRequester() }
+    val seekBarFocus = remember { FocusRequester() }
 
     val overlayGradient = remember {
         Brush.verticalGradient(
-            listOf(
-                Color.Black.copy(alpha = 0.65f),
-                Color.Transparent,
-                Color.Transparent,
-                Color.Transparent,
-                Color.Black.copy(alpha = 0.80f)
-            )
+            0f to Color.Black.copy(alpha = 0.80f),
+            0.30f to Color.Transparent,
+            0.54f to Color.Transparent,
+            0.78f to Color.Black.copy(alpha = 0.60f),
+            1f to Color.Black.copy(alpha = 0.93f)
         )
-    }
-    val logoRequest = remember(context, mediaLogoUrl) {
-        mediaLogoUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            ImageRequest.Builder(context)
-                .data(url)
-                .size(coil3.size.Size(480, 140))
-                .build()
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        playPauseFocus.requestFocus()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.25f))
             .background(overlayGradient)
     ) {
-        Column(
+        PlayerTitle(
+            title = title,
+            mediaLogoUrl = mediaLogoUrl,
+            seasonEpisodeLabel = seasonEpisodeLabel,
+            hdrLabel = hdrLabel,
+            isSpatialAudioEnabled = isSpatialAudioEnabled,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 48.dp, end = 48.dp, top = 32.dp)
                 .align(Alignment.TopStart)
-        ) {
-            if (logoRequest != null) {
-                AsyncImage(
-                    model = logoRequest,
-                    contentDescription = "$title logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .height(28.dp)
-                        .widthIn(min = 28.dp, max = 220.dp)
-                )
-            } else if (title.isNotBlank()) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (!seasonEpisodeLabel.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = seasonEpisodeLabel,
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                .padding(start = 48.dp, top = 30.dp)
+        )
+
+        val transportFocus = Modifier.focusProperties {
+            up = promptFocusRequester
+            down = pillRowFocus
         }
 
         Row(
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .focusRow(playPauseFocus),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (canPlayPreviousEpisode) {
-                TvIconButton(
+                CircleButton(
                     onClick = onPlayPreviousEpisode,
                     icon = Icons.Filled.SkipPrevious,
                     contentDescription = stringResource(R.string.player_previous_episode),
-                    size = 46.dp,
-                    iconSize = 32.dp
+                    modifier = transportFocus
                 )
             }
 
-            TvIconButton(
+            CircleButton(
                 onClick = onSeekBackward,
                 icon = replayIcon(seekBackwardSeconds),
                 contentDescription = "Rewind $seekBackwardSeconds seconds",
-                size = 48.dp,
-                iconSize = 34.dp
+                modifier = transportFocus
             )
 
-            TvPlayPauseButton(
-                isPlaying = isPlaying,
-                onClick = onPlayPause,
-                focusRequester = playPauseFocus
-            )
+            Box(contentAlignment = Alignment.Center) {
+                CircleButton(
+                    onClick = onPlayPause,
+                    icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    modifier = transportFocus.focusRequester(playPauseFocus),
+                    size = 70.dp,
+                    iconSize = 44.dp
+                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.requiredSize(88.dp)
+                    )
+                }
+            }
 
-            TvIconButton(
+            CircleButton(
                 onClick = onSeekForward,
                 icon = replayforwardIcon(seekForwardSeconds),
                 contentDescription = "Forward $seekForwardSeconds seconds",
-                size = 48.dp,
-                iconSize = 34.dp,
+                modifier = transportFocus,
                 iconModifier = Modifier.graphicsLayer {
                     if (seekForwardSeconds != 5 &&
                         seekForwardSeconds != 10 &&
@@ -204,12 +187,11 @@ fun ControlsOverlay(
             )
 
             if (canPlayNextEpisode) {
-                TvIconButton(
+                CircleButton(
                     onClick = onPlayNextEpisode,
                     icon = Icons.Filled.SkipNext,
                     contentDescription = stringResource(R.string.player_next_episode),
-                    size = 46.dp,
-                    iconSize = 32.dp
+                    modifier = transportFocus
                 )
             }
         }
@@ -218,305 +200,267 @@ fun ControlsOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 48.dp)
-                .padding(bottom = 36.dp)
+                .padding(bottom = 34.dp)
                 .align(Alignment.BottomCenter),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val pillFocus = Modifier.focusProperties {
+                up = playPauseFocus
+                down = seekBarFocus
+            }
+            fun pill(control: PlayerControl, onClick: () -> Unit) = pillFocus
+                .focusRequester(controlFocusRequesters.getValue(control))
+                .onSelectKey(onClick)
+
+            val pillRowFallback = returnControl?.takeIf { it != PlayerControl.PLAY_PAUSE }
+                ?: PlayerControl.AUDIO
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                modifier = Modifier
+                    .focusRequester(pillRowFocus)
+                    .focusRow(controlFocusRequesters.getValue(pillRowFallback)),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isHdrEnabled) {
-                    Surface(
-                        color = Color(0xFFFFB300).copy(alpha = 0.18f),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.HdrOn,
-                            contentDescription = "HDR",
-                            tint = Color(0xFFFFB300),
-                            modifier = Modifier.padding(4.dp).size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
+                TrackPill(
+                    label = stringResource(R.string.player_dialog_audio_title),
+                    value = audioLabel,
+                    hasChoices = false,
+                    onClick = onShowAudioTrackSelection,
+                    modifier = pill(PlayerControl.AUDIO, onShowAudioTrackSelection)
+                )
+                TrackPill(
+                    label = stringResource(R.string.player_dialog_subtitles_title),
+                    value = subtitleLabel,
+                    hasChoices = false,
+                    onClick = onShowSubtitleTrackSelection,
+                    modifier = pill(PlayerControl.SUBTITLES, onShowSubtitleTrackSelection)
+                )
+                if (showPlaybackSettingsButton) {
+                    TrackPill(
+                        label = settingsLabel,
+                        value = settingsValue,
+                        hasChoices = false,
+                        onClick = onShowPlaybackSettings,
+                        modifier = pill(PlayerControl.SETTINGS, onShowPlaybackSettings)
+                    )
                 }
-                if (isSpatialAudioEnabled) {
-                    Surface(
-                        color = Color(0xFF4CAF50).copy(alpha = 0.18f),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_spatial_audio),
-                                contentDescription = null,
-                                tint = Color(0xFF4CAF50),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = "Spatial",
-                                color = Color(0xFF4CAF50),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                }
-
-                TvSmallActionButton(
+                TrackPill(
+                    label = "Screen",
+                    value = aspectRatioLabel,
+                    hasChoices = false,
+                    onClick = onCycleAspectRatio,
+                    modifier = pillFocus.onSelectKey(onCycleAspectRatio)
+                )
+                CircleButton(
                     onClick = onShowMediaInfo,
                     icon = Icons.Outlined.Info,
                     contentDescription = "Media Info",
-                    tint = Color(0xFF4CAF50)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                TvSmallActionButton(
-                    onClick = onCycleAspectRatio,
-                    icon = Icons.Outlined.AspectRatio,
-                    contentDescription = "Aspect Ratio"
-                )
-                if (showPlaybackSettingsButton) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    TvSmallActionButton(
-                        onClick = onShowPlaybackSettings,
-                        icon = Icons.Outlined.Settings,
-                        contentDescription = "Playback Settings"
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                TvSmallActionButton(
-                    onClick = onShowAudioTrackSelection,
-                    icon = Icons.Outlined.Audiotrack,
-                    contentDescription = "Audio Tracks"
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                TvSmallActionButton(
-                    onClick = onShowSubtitleTrackSelection,
-                    icon = Icons.Outlined.Subtitles,
-                    contentDescription = "Subtitles"
+                    modifier = pillFocus.focusRequester(
+                        controlFocusRequesters.getValue(PlayerControl.MEDIA_INFO)
+                    ),
+                    size = 40.dp,
+                    iconSize = 22.dp
                 )
             }
 
-            TvSeekBar(
-                progress = if (duration > 0 && currentPosition >= 0) {
-                    (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                } else 0f,
-                bufferedProgress = if (duration > 0 && bufferedPosition >= 0) {
-                    (bufferedPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                } else 0f,
+            SeekBar(
+                currentPosition = currentPosition,
+                bufferedPosition = bufferedPosition,
                 duration = duration,
                 chapterMarkers = chapterMarkers,
                 onSeek = onSeek,
-                onScrubStateChange = onScrubStateChange
-            )
-
-            Text(
-                text = "${formatTime(currentPosition)} / ${formatTime(if (duration > 0) duration else 0L)}",
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
+                onScrubStateChange = onScrubStateChange,
+                modifier = Modifier
+                    .focusRequester(seekBarFocus)
+                    .focusProperties { up = pillRowFocus }
             )
         }
     }
 }
 
 @Composable
-private fun TvPlayPauseButton(
-    isPlaying: Boolean,
-    onClick: () -> Unit,
-    focusRequester: FocusRequester
+private fun PlayerTitle(
+    title: String,
+    mediaLogoUrl: String?,
+    seasonEpisodeLabel: String?,
+    hdrLabel: String?,
+    isSpatialAudioEnabled: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    var isFocused by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val logoRequest = remember(context, mediaLogoUrl) {
+        mediaLogoUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            ImageRequest.Builder(context)
+                .data(url)
+                .size(coil3.size.Size(480, 140))
+                .build()
+        }
+    }
 
-    Box(
-        modifier = Modifier
-            .size(64.dp)
-            .focusRequester(focusRequester)
-            .onFocusChanged { isFocused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            onClick()
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
-            }
-            .focusable()
-            .background(
-                color = if (isFocused) Color.White.copy(alpha = 0.25f)
-                else Color.White.copy(alpha = 0.10f),
-                shape = CircleShape
-            )
-            .then(
-                if (isFocused) Modifier.border(2.5.dp, Color.White, CircleShape)
-                else Modifier
-            ),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier.widthIn(max = 560.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (isPlaying) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(7.dp)
-                        .height(28.dp)
-                        .background(Color.White, RoundedCornerShape(3.dp))
-                )
-                Box(
-                    modifier = Modifier
-                        .width(7.dp)
-                        .height(28.dp)
-                        .background(Color.White, RoundedCornerShape(3.dp))
+        if (logoRequest != null) {
+            AsyncImage(
+                model = logoRequest,
+                contentDescription = "$title logo",
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .height(32.dp)
+                    .widthIn(min = 32.dp, max = 220.dp)
+            )
+        } else if (title.isNotBlank()) {
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!seasonEpisodeLabel.isNullOrBlank()) {
+                Text(
+                    text = seasonEpisodeLabel,
+                    color = Color.White.copy(alpha = 0.82f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
             }
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = "Play",
-                tint = Color.White,
-                modifier = Modifier.size(42.dp)
-            )
+            if (hdrLabel != null) {
+                PlayerBadge(
+                    text = hdrLabel,
+                    color = Color.White,
+                    background = Color.White.copy(alpha = 0.12f)
+                )
+            }
+            if (isSpatialAudioEnabled) {
+                PlayerBadge(
+                    text = "Spatial Audio",
+                    color = Color(0xFF4FD06B),
+                    background = Color(0xFF4FD06B).copy(alpha = 0.19f),
+                    icon = ImageVector.vectorResource(R.drawable.ic_spatial_audio)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TvIconButton(
+private fun PlayerBadge(
+    text: String,
+    color: Color,
+    background: Color,
+    icon: ImageVector? = null
+) {
+    Row(
+        modifier = Modifier
+            .background(background, RoundedCornerShape(5.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(13.dp)
+            )
+        }
+        Text(
+            text = text,
+            color = color,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun CircleButton(
     onClick: () -> Unit,
     icon: ImageVector,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    tint: Color = Color.White,
-    size: Dp = 56.dp,
-    iconSize: Dp = 36.dp,
+    size: Dp = 52.dp,
+    iconSize: Dp = 30.dp,
     iconModifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
+            .then(focusLift(isFocused, scale = 1.1f))
             .size(size)
             .onFocusChanged { isFocused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            onClick()
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
-            }
+            .onSelectKey(onClick)
             .focusable()
             .background(
-                color = if (isFocused) Color.White.copy(alpha = 0.18f) else Color.Transparent,
+                color = if (isFocused) Color.White else Color.Black.copy(alpha = 0.53f),
                 shape = CircleShape
-            )
-            .then(
-                if (isFocused) Modifier.border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                else Modifier
             ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
+            tint = if (isFocused) Color.Black else Color.White,
             modifier = iconModifier.size(iconSize)
         )
     }
 }
 
 @Composable
-private fun TvSmallActionButton(
-    onClick: () -> Unit,
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color = Color.White.copy(alpha = 0.85f)
-) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .onFocusChanged { isFocused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            onClick()
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
-            }
-            .focusable()
-            .background(
-                color = if (isFocused) Color.White.copy(alpha = 0.15f) else Color.Transparent,
-                shape = CircleShape
-            )
-            .then(
-                if (isFocused) Modifier.border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape)
-                else Modifier
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (isFocused) Color.White else tint,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-private fun TvSeekBar(
-    progress: Float,
-    bufferedProgress: Float = 0f,
+private fun SeekBar(
+    currentPosition: Long,
+    bufferedPosition: Long,
     duration: Long,
     chapterMarkers: List<ChapterMarker>,
     onSeek: (Float) -> Unit,
     onScrubStateChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val progress = progressOf(currentPosition, duration)
     var isFocused by remember { mutableStateOf(false) }
-    var scrubProgress by remember { mutableFloatStateOf(progress.coerceIn(0f, 1f)) }
+    var scrubProgress by remember { mutableFloatStateOf(progress) }
     var isScrubbing by remember { mutableStateOf(false) }
 
     LaunchedEffect(progress) {
         if (!isScrubbing) {
-            scrubProgress = progress.coerceIn(0f, 1f)
+            scrubProgress = progress
         }
     }
 
-    val trackHeight by animateFloatAsState(
-        targetValue = if (isFocused) 0.9f else 0.5f,
-        label = "tvSeekTrackHeight"
-    )
+    val scrubPosition = (duration * scrubProgress).toLong()
 
-    Box(
+    fun cancelScrub() {
+        isScrubbing = false
+        scrubProgress = progress
+        onScrubStateChange(false)
+    }
+
+    SeekRow(
+        position = if (isScrubbing) scrubPosition else currentPosition,
+        duration = duration,
         modifier = modifier
-            .fillMaxWidth()
-            .height(TV_SEEK_BAR_HEIGHT_DP.dp)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (!it.isFocused && isScrubbing) {
-                    isScrubbing = false
-                    scrubProgress = progress.coerceIn(0f, 1f)
-                    onScrubStateChange(false)
+                    cancelScrub()
                 }
             }
             .onPreviewKeyEvent { event ->
@@ -524,22 +468,18 @@ private fun TvSeekBar(
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
 
                 when (event.key) {
-                    Key.DirectionLeft -> {
+                    Key.DirectionLeft, Key.DirectionRight -> {
                         if (!isScrubbing) {
                             isScrubbing = true
-                            scrubProgress = progress.coerceIn(0f, 1f)
+                            scrubProgress = progress
                             onScrubStateChange(true)
                         }
-                        scrubProgress = (scrubProgress - TV_SEEK_STEP_FRACTION).coerceIn(0f, 1f)
-                        true
-                    }
-                    Key.DirectionRight -> {
-                        if (!isScrubbing) {
-                            isScrubbing = true
-                            scrubProgress = progress.coerceIn(0f, 1f)
-                            onScrubStateChange(true)
+                        val step = if (event.key == Key.DirectionLeft) {
+                            -SEEK_STEP_FRACTION
+                        } else {
+                            SEEK_STEP_FRACTION
                         }
-                        scrubProgress = (scrubProgress + TV_SEEK_STEP_FRACTION).coerceIn(0f, 1f)
+                        scrubProgress = (scrubProgress + step).coerceIn(0f, 1f)
                         true
                     }
                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
@@ -552,9 +492,7 @@ private fun TvSeekBar(
                     }
                     Key.Back -> {
                         if (isScrubbing) {
-                            isScrubbing = false
-                            scrubProgress = progress.coerceIn(0f, 1f)
-                            onScrubStateChange(false)
+                            cancelScrub()
                             true
                         } else false
                     }
@@ -563,27 +501,127 @@ private fun TvSeekBar(
             }
             .focusable()
     ) {
-        val renderedProgress = scrubProgress.coerceIn(0f, 1f)
+        SeekTrack(
+            progress = scrubProgress,
+            bufferedProgress = progressOf(bufferedPosition, duration),
+            duration = duration,
+            chapterMarkers = chapterMarkers,
+            isFocused = isFocused,
+            showThumb = isFocused || isScrubbing,
+            bubbleText = formatTime(scrubPosition).takeIf { isScrubbing && duration > 0L },
+            bubbleCaption = "Select to jump"
+        )
+    }
+}
 
-        Canvas(
+@Composable
+fun QuickSeekOverlay(
+    seekSeconds: Int,
+    currentPosition: Long,
+    bufferedPosition: Long,
+    duration: Long,
+    chapterMarkers: List<ChapterMarker>,
+    modifier: Modifier = Modifier
+) {
+    val gradient = remember {
+        Brush.verticalGradient(
+            0.74f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.80f)
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(gradient)
+    ) {
+        SeekRow(
+            position = currentPosition,
+            duration = duration,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(TV_SEEK_BAR_HEIGHT_DP.dp)
-                .align(Alignment.Center)
+                .align(Alignment.BottomCenter)
+                .padding(start = 48.dp, end = 48.dp, bottom = 34.dp)
         ) {
+            SeekTrack(
+                progress = progressOf(currentPosition, duration),
+                bufferedProgress = progressOf(bufferedPosition, duration),
+                duration = duration,
+                chapterMarkers = chapterMarkers,
+                isFocused = false,
+                showThumb = true,
+                bubbleText = if (seekSeconds > 0) "+${seekSeconds}s" else "${seekSeconds}s"
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeekRow(
+    position: Long,
+    duration: Long,
+    modifier: Modifier = Modifier,
+    track: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SEEK_BAR_HEIGHT_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = formatTime(position),
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.widthIn(min = 48.dp)
+        )
+        Box(modifier = Modifier.weight(1f)) {
+            track()
+        }
+        Text(
+            text = formatTime(duration),
+            color = Color.White.copy(alpha = 0.74f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SeekTrack(
+    progress: Float,
+    bufferedProgress: Float,
+    duration: Long,
+    chapterMarkers: List<ChapterMarker>,
+    isFocused: Boolean,
+    showThumb: Boolean,
+    bubbleText: String?,
+    bubbleCaption: String? = null
+) {
+    val trackHeight by animateDpAsState(
+        targetValue = if (isFocused) 10.dp else 6.dp,
+        label = "seekTrackHeight"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(SEEK_BAR_HEIGHT_DP.dp)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
             val yOffset = size.height / 2
-            val trackInset = 4.dp.toPx()
+            val trackInset = trackHeight.toPx() / 2f
             val trackStart = Offset(trackInset, yOffset)
             val trackEnd = Offset(size.width - trackInset, yOffset)
-            val currentTrackHeight = size.height * trackHeight
+            val currentTrackHeight = trackHeight.toPx()
             val markerSpacingPx = 8.dp.toPx()
             val markerStrokeWidth = 2.dp.toPx()
-            val markerVerticalInset = 2.dp.toPx()
+            val markerVerticalInset = 1.dp.toPx()
 
             // Background full track
             drawLine(
-                color = if (isFocused) Color.White.copy(alpha = 0.35f)
-                else Color.White.copy(alpha = 0.20f),
+                color = Color.White.copy(alpha = 0.20f),
                 start = trackStart,
                 end = trackEnd,
                 strokeWidth = currentTrackHeight,
@@ -591,12 +629,10 @@ private fun TvSeekBar(
             )
 
             // Buffered progress track
-            val clampedBufferedProgress = bufferedProgress.coerceIn(0f, 1f)
-            if (clampedBufferedProgress > 0f) {
-                val bufferedX = trackStart.x + (trackEnd.x - trackStart.x) * clampedBufferedProgress
+            if (bufferedProgress > 0f) {
+                val bufferedX = trackStart.x + (trackEnd.x - trackStart.x) * bufferedProgress
                 drawLine(
-                    color = if (isFocused) Color.White.copy(alpha = 0.60f)
-                    else Color.White.copy(alpha = 0.45f),
+                    color = Color.White.copy(alpha = 0.33f),
                     start = trackStart,
                     end = Offset(bufferedX, yOffset),
                     strokeWidth = currentTrackHeight,
@@ -605,8 +641,8 @@ private fun TvSeekBar(
             }
 
             // Played progress track
-            if (renderedProgress > 0f) {
-                val progressX = trackStart.x + (trackEnd.x - trackStart.x) * renderedProgress
+            if (progress > 0f) {
+                val progressX = trackStart.x + (trackEnd.x - trackStart.x) * progress
                 drawLine(
                     color = Color.White,
                     start = trackStart,
@@ -614,14 +650,6 @@ private fun TvSeekBar(
                     strokeWidth = currentTrackHeight,
                     cap = StrokeCap.Round
                 )
-
-                if (isFocused) {
-                    drawCircle(
-                        color = Color.White,
-                        radius = size.height * 0.65f,
-                        center = Offset(progressX, yOffset)
-                    )
-                }
             }
 
             if (duration > 0L && chapterMarkers.isNotEmpty()) {
@@ -635,7 +663,7 @@ private fun TvSeekBar(
                     if (abs(markerX - lastMarkerX) < markerSpacingPx) return@forEach
 
                     drawLine(
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Color.Black.copy(alpha = 0.66f),
                         start = Offset(markerX, yOffset - currentTrackHeight / 2f + markerVerticalInset),
                         end = Offset(markerX, yOffset + currentTrackHeight / 2f - markerVerticalInset),
                         strokeWidth = markerStrokeWidth,
@@ -644,62 +672,59 @@ private fun TvSeekBar(
                     lastMarkerX = markerX
                 }
             }
+
+            if (showThumb) {
+                drawCircle(
+                    color = Color.White,
+                    radius = 9.dp.toPx(),
+                    center = Offset(trackStart.x + (trackEnd.x - trackStart.x) * progress, yOffset)
+                )
+            }
         }
 
         AnimatedVisibility(
-            visible = isScrubbing && duration > 0L,
-            modifier = Modifier.align(Alignment.TopCenter),
+            visible = bubbleText != null,
             enter = fadeIn(),
-            exit = fadeOut()
+            exit = fadeOut(),
+            modifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(Constraints())
+                val maxX = (constraints.maxWidth - placeable.width).coerceAtLeast(0)
+                val x = (constraints.maxWidth * progress - placeable.width / 2f)
+                    .roundToInt()
+                    .coerceIn(0, maxX)
+                layout(constraints.maxWidth, 0) {
+                    placeable.place(x, -placeable.height - 6.dp.roundToPx())
+                }
+            }
         ) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.90f),
-                shape = RoundedCornerShape(10.dp),
-                tonalElevation = 4.dp,
-                shadowElevation = 6.dp
+            Column(
+                modifier = Modifier
+                    .background(Color.White, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = formatTime((duration * renderedProgress).toLong()),
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    text = bubbleText.orEmpty(),
+                    color = Color.Black,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
+                if (bubbleCaption != null) {
+                    Text(
+                        text = bubbleCaption,
+                        color = Color.Black.copy(alpha = 0.53f),
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }
 }
 
-private fun replayIcon(seconds: Int): ImageVector {
-    return when (seconds) {
-        5 -> Icons.Filled.Replay5
-        10 -> Icons.Filled.Replay10
-        30 -> Icons.Filled.Replay30
-        else -> Icons.Filled.Replay
-    }
-}
-
-private fun replayforwardIcon(seconds: Int): ImageVector {
-    return when (seconds) {
-        5 -> Icons.Filled.Forward5
-        10 -> Icons.Filled.Forward10
-        30 -> Icons.Filled.Forward30
-        else -> Icons.Filled.Replay
-    }
-}
-
-private fun formatTime(timeMs: Long): String {
-    val totalSeconds = timeMs / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-
-    return if (hours > 0) {
-        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
-    }
-}
+private fun progressOf(position: Long, duration: Long): Float =
+    if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
 
 @Preview(
     name = "TV Controls - Playing",
@@ -720,14 +745,8 @@ fun ControlsOverlayPreviewPlaying() {
         isPlaying = true,
         currentPosition = 1800000L,
         duration = 8280000L,
-        onBackClick = { },
         onPlayPause = { },
         onSeek = { },
-        spatializationResult = SpatializationResult(
-            canSpatialize = true,
-            reason = "Content and device support spatial audio",
-            spatialFormat = "Dolby Atmos"
-        ),
         isSpatialAudioEnabled = true,
         onShowMediaInfo = { },
         onShowAudioTrackSelection = { },
@@ -759,14 +778,8 @@ fun ControlsOverlayPreviewPaused() {
         isPlaying = false,
         currentPosition = 3600000L,
         duration = 8880000L,
-        onBackClick = { },
         onPlayPause = { },
         onSeek = { },
-        spatializationResult = SpatializationResult(
-            canSpatialize = true,
-            reason = "Content and device support spatial audio",
-            spatialFormat = "DTS:X"
-        ),
         isSpatialAudioEnabled = false,
         onShowMediaInfo = { },
         onShowAudioTrackSelection = { },

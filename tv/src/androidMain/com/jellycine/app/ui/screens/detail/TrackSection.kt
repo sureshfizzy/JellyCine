@@ -80,7 +80,7 @@ internal fun TrackPills(
 }
 
 @Composable
-private fun TrackPill(
+internal fun TrackPill(
     label: String,
     value: String,
     hasChoices: Boolean,

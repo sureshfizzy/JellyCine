@@ -478,7 +478,7 @@ fun ControlsOverlay(
     }
 }
 
-private fun replayIcon(seconds: Int): ImageVector {
+fun replayIcon(seconds: Int): ImageVector {
     return when (seconds) {
         5 -> Icons.Filled.Replay5
         10 -> Icons.Filled.Replay10
@@ -487,7 +487,7 @@ private fun replayIcon(seconds: Int): ImageVector {
     }
 }
 
-private fun replayforwardIcon(seconds: Int): ImageVector {
+fun replayforwardIcon(seconds: Int): ImageVector {
     return when (seconds) {
         5 -> Icons.Filled.Forward5
         10 -> Icons.Filled.Forward10
@@ -667,7 +667,7 @@ private fun SeekBar(
     }
 }
 
-private fun formatTime(timeMs: Long): String {
+fun formatTime(timeMs: Long): String {
     val totalSeconds = timeMs / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60

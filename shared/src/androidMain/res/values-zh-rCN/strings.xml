@@ -239,9 +239,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">强制服务器音频降至 2 个声道</string>
     <string name="player_dialog_audio_mode_surround_summary">最多保持 5.1 个频道</string>
     <string name="player_dialog_audio_mode_passthrough_summary">尽可能允许最多 7.1 个频道</string>
-    <string name="player_dialog_audio_mode_channels_2">最多 2 个频道</string>
-    <string name="player_dialog_audio_mode_channels_6">最多 6 个通道</string>
-    <string name="player_dialog_audio_mode_channels_8">最多 8 个通道</string>
     <string name="player_dialog_no_tracks_available">没有曲目可用</string>
     <string name="player_skip_intro">跳过简介</string>
     <string name="player_skip_recap">跳过回顾</string>

@@ -245,9 +245,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Уменьшите громкость звука сервера до 2 каналов</string>
     <string name="player_dialog_audio_mode_surround_summary">Поддерживайте до 5.1 каналов</string>
     <string name="player_dialog_audio_mode_passthrough_summary">По возможности разрешайте использовать до 7.1 каналов</string>
-    <string name="player_dialog_audio_mode_channels_2">Максимум 2 канала</string>
-    <string name="player_dialog_audio_mode_channels_6">Максимум 6 каналов</string>
-    <string name="player_dialog_audio_mode_channels_8">Максимум 8 каналов</string>
     <string name="player_dialog_no_tracks_available">Нет доступных треков</string>
     <string name="player_skip_intro">Пропустить вступление</string>
     <string name="player_skip_recap">Пропустить обзор</string>

@@ -691,16 +691,17 @@ internal fun BoxScope.PlayerOverlayHost(
 }
 
 @Composable
-private fun NextEpisodeProgressPill(
+fun NextEpisodeProgressPill(
     label: String,
     progressFraction: Float,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val clampedProgress = progressFraction.coerceIn(0f, 1f)
     val pillShape = RoundedCornerShape(999.dp)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(pillShape)
             .drawBehind {
                 drawRect(color = Color.Black.copy(alpha = 0.44f))

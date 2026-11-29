@@ -241,9 +241,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Sunucu sesini 2 kanala düşürün</string>
     <string name="player_dialog_audio_mode_surround_summary">5.1 kanala kadar devam edin</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Mümkünse 7.1 kanala kadar izin verin</string>
-    <string name="player_dialog_audio_mode_channels_2">Maksimum 2 kanal</string>
-    <string name="player_dialog_audio_mode_channels_6">Maksimum 6 kanal</string>
-    <string name="player_dialog_audio_mode_channels_8">Maksimum 8 kanal</string>
     <string name="player_dialog_no_tracks_available">Kullanılabilir parça yok</string>
     <string name="player_skip_intro">Girişi Atla</string>
     <string name="player_skip_recap">Özeti Atla</string>

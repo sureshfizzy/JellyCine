@@ -241,9 +241,6 @@
     <string name="player_dialog_audio_mode_stereo_summary">Serveraudio auf 2 Kanäle reduzieren</string>
     <string name="player_dialog_audio_mode_surround_summary">Behalte bis zu 5.1 Kanäle</string>
     <string name="player_dialog_audio_mode_passthrough_summary">Erlaube bis zu 7,1 Kanäle, wenn möglich</string>
-    <string name="player_dialog_audio_mode_channels_2">Max. 2 Kanäle</string>
-    <string name="player_dialog_audio_mode_channels_6">Max. 6 Kanäle</string>
-    <string name="player_dialog_audio_mode_channels_8">Max. 8 Kanäle</string>
     <string name="player_dialog_no_tracks_available">Keine Titel verfügbar</string>
     <string name="player_skip_intro">Intro überspringen</string>
     <string name="player_skip_recap">Zusammenfassung überspringen</string>
