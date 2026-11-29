@@ -57,7 +57,6 @@ fun DashboardContainer(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: DashboardDestination.Home.route
     val contentFocus = remember { FocusRequester() }
-    var contentFocusRequest by remember { mutableIntStateOf(0) }
     var showAccountMenu by rememberSaveable { mutableStateOf(false) }
     val serverSwitchDialogsState = rememberServerSwitchDialogsState()
     val returnFocusKey = rememberSaveable { mutableStateOf<String?>(null) }
@@ -105,13 +104,6 @@ fun DashboardContainer(
         val allowedRoutes = destinations.map(DashboardDestination::route).toSet()
         if (!allowedRoutes.contains(currentRoute)) {
             navigateToDestination(DashboardDestination.Home)
-        }
-    }
-
-    LaunchedEffect(contentFocusRequest) {
-        if (contentFocusRequest > 0) {
-            delay(250)
-            runCatching { contentFocus.requestFocus() }
         }
     }
 
@@ -234,10 +226,7 @@ fun DashboardContainer(
                         runCatching { contentFocus.requestFocus() }
                     }
                 },
-                onDestinationSelected = { destination ->
-                    navigateToDestination(destination)
-                    if (destination != DashboardDestination.Profile) contentFocusRequest++
-                },
+                onDestinationSelected = navigateToDestination,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
         }

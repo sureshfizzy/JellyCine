@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
-import com.jellycine.app.ui.screens.dashboard.home.LibraryItemCard
+import com.jellycine.app.ui.screens.dashboard.home.*
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.recommendations.loadWatchedFeed
@@ -169,14 +169,7 @@ fun Discover(
                         }
                     }
 
-                    isLoading -> {
-                        DiscoverLoadingSkeleton(
-                            feed = feed,
-                            onFeedChange = { feed = it }
-                        )
-                    }
-
-                    hasAnySections -> {
+                    isLoading || hasAnySections -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 110.dp)
@@ -188,27 +181,30 @@ fun Discover(
                                 )
                             }
 
-                            itemsIndexed(
-                                items = activeSections,
-                                key = { index, section -> "${section.title}_$index" }
-                            ) { _, section ->
-                                val viewAllContentType = when (section.title) {
-                                    watchedMoviesTitle -> ContentType.MOVIES
-                                    watchedShowsTitle -> ContentType.SERIES
-                                    else -> ContentType.EPISODES
+                            if (isLoading) {
+                                items(3) { ShimmerPosterRail() }
+                            } else {
+                                itemsIndexed(
+                                    items = activeSections,
+                                    key = { index, section -> "${section.title}_$index" }
+                                ) { _, section ->
+                                    val viewAllContentType = when (section.title) {
+                                        watchedMoviesTitle -> ContentType.MOVIES
+                                        watchedShowsTitle -> ContentType.SERIES
+                                        else -> ContentType.EPISODES
+                                    }
+                                    RecommendationRail(
+                                        section = section,
+                                        mediaRepository = mediaRepository,
+                                        disablePosterEnhancers = disablePosterEnhancers,
+                                        isWatchedFeed = showWatchedTab,
+                                        onViewAllClick = {
+                                            onNavigateToViewAll(viewAllContentType, WATCHED_VIEW_ALL_PARENT_ID, section.title)
+                                        },
+                                        onItemClick = if (showWatchedTab) onWatchedItemClick else onItemClick
+                                    )
                                 }
-                                RecommendationRail(
-                                    section = section,
-                                    mediaRepository = mediaRepository,
-                                    disablePosterEnhancers = disablePosterEnhancers,
-                                    isWatchedFeed = showWatchedTab,
-                                    onViewAllClick = {
-                                        onNavigateToViewAll(viewAllContentType, WATCHED_VIEW_ALL_PARENT_ID, section.title)
-                                    },
-                                    onItemClick = if (showWatchedTab) onWatchedItemClick else onItemClick
-                                )
                             }
-
                         }
                     }
 
@@ -366,20 +362,6 @@ private fun DiscoverFeedPills(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun DiscoverLoadingSkeleton(
-    feed: DiscoverFeed,
-    onFeedChange: (DiscoverFeed) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        DiscoverFeedPills(
-            feed = feed,
-            onFeedChange = onFeedChange
-        )
-        repeat(3) { ShimmerPosterRail() }
     }
 }
 

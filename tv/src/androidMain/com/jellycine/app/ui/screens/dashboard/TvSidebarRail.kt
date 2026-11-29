@@ -136,7 +136,7 @@ internal fun TvSidebarRail(
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(start = 6.dp, top = 20.dp, bottom = 22.dp)
+                .padding(start = 6.dp, top = lerp(14.dp, 10.dp, openFraction), bottom = 22.dp)
                 .width(lerp(32.dp, 160.dp, openFraction))
                 .onFocusChanged {
                     railHasFocus = it.hasFocus
