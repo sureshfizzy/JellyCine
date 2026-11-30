@@ -14,6 +14,7 @@ import com.jellycine.data.security.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.util.UUID
@@ -72,16 +73,16 @@ object ImageLoaderConfig {
         val dataStore = DataStoreProvider.getDataStore(context)
         val secureSessionStore = SecureSessionStore(context)
         val authHeaderLock = Any()
-        var cachedAuthHeader: String? = null
+        var cachedAuth: Pair<HttpUrl?, String>? = null
         var cachedAuthHeaderAt = 0L
         val authHeaderTtlMs = 1200L
 
-        fun buildAuthHeader(): String {
+        fun buildAuth(): Pair<HttpUrl?, String> {
             val now = System.currentTimeMillis()
             synchronized(authHeaderLock) {
-                val existingHeader = cachedAuthHeader
-                if (existingHeader != null && (now - cachedAuthHeaderAt) < authHeaderTtlMs) {
-                    return existingHeader
+                val existingAuth = cachedAuth
+                if (existingAuth != null && (now - cachedAuthHeaderAt) < authHeaderTtlMs) {
+                    return existingAuth
                 }
 
                 val preferences = runBlocking {
@@ -103,20 +104,28 @@ object ImageLoaderConfig {
                     version = DataModuleConfig.CLIENT_VERSION,
                     accessToken = accessToken
                 ).asHeaderValue()
-                cachedAuthHeader = header
+                val auth = serverUrl?.toHttpUrlOrNull() to header
+                cachedAuth = auth
                 cachedAuthHeaderAt = now
-                return header
+                return auth
             }
         }
 
         val authInterceptor = Interceptor { chain ->
             val originalRequest = chain.request()
-            val authHeader = buildAuthHeader()
+            val (server, authHeader) = buildAuth()
+            val url = originalRequest.url
+            val isServerRequest = server != null &&
+                url.scheme == server.scheme && url.host == server.host && url.port == server.port
             val newRequest = originalRequest.newBuilder()
                 .apply {
-                    listOf("Authorization", "X-Emby-Authorization")
-                        .filter { originalRequest.header(it) == null }
-                        .forEach { header(it, authHeader) }
+                    listOf("Authorization", "X-Emby-Authorization").forEach { name ->
+                        if (!isServerRequest) {
+                            removeHeader(name)
+                        } else if (originalRequest.header(name) == null) {
+                            header(name, authHeader)
+                        }
+                    }
                 }
                 .addHeader("Content-Type", "application/json")
                 .build()
