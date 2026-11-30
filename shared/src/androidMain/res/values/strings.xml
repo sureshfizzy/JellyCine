@@ -637,7 +637,7 @@
     <string name="home_layout_by_date">By date</string>
     <string name="home_layout_extras">Extras</string>
     <string name="home_layout_hide_watched">Hide Watched</string>
-    <string name="home_layout_hide_watched_subtitle">Show only titles you have not watched in Recently Added.</string>
+    <string name="home_layout_hide_watched_subtitle">Show only titles you have not watched in Recently Added and Smart Rows.</string>
 
     <!-- Clips settings -->
     <string name="settings_clips">Clips</string>

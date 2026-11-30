@@ -2,14 +2,10 @@ package com.jellycine.ui.screens.dashboard.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.HomeLibrarySectionData
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.MediaRepository
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -19,6 +15,7 @@ data class HomeUiState(
     val nextUp: List<BaseItemDto> = emptyList(),
     val libraries: List<BaseItemDto> = emptyList(),
     val sections: List<HomeLibrarySectionData> = emptyList(),
+    val smartRows: List<SmartRowUi>? = null,
     val imageHeaders: Map<String, String> = emptyMap(),
     val serverName: String? = null,
     val serverType: String? = null,
@@ -29,9 +26,12 @@ data class HomeUiState(
 class HomeViewModel(
     private val mediaRepository: MediaRepository,
     private val authRepository: AuthRepository,
-    private val hideWatched: () -> Boolean = { false }
+    private val hideWatched: () -> Boolean = { false },
+    smartRowStats: String? = null,
+    saveSmartRowStats: (String) -> Unit = {}
 ) : ViewModel() {
 
+    private val smartRowLoader = SmartRowLoader(mediaRepository, smartRowStats, saveSmartRowStats)
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
@@ -63,6 +63,7 @@ class HomeViewModel(
                     nextUp = snapshot?.nextUpItems.orEmpty(),
                     libraries = snapshot?.myMediaLibraries.orEmpty(),
                     sections = snapshot?.homeLibrarySections.orEmpty().filter { section -> section.items.isNotEmpty() },
+                    smartRows = it.smartRows ?: savedSmartRows(SmartRowPage.HOME, snapshot),
                     profileImageUrl = snapshot?.profileImageUrl
                 )
             }
@@ -105,6 +106,20 @@ class HomeViewModel(
         }
     }
 
+    fun loadSmartRows() {
+        viewModelScope.launch {
+            val category = _uiState.value.selectedCategory
+            val rows = smartRowLoader.load(smartRowPage(category), hideWatched())
+            _uiState.update {
+                if (it.selectedCategory == category) it.copy(smartRows = rows.ifEmpty { it.smartRows.orEmpty() }) else it
+            }
+        }
+    }
+
+    fun recordSmartRowTap(key: String) {
+        smartRowLoader.recordTap(key)
+    }
+
     fun reloadSections() {
         viewModelScope.launch { loadSections() }
     }
@@ -132,7 +147,7 @@ class HomeViewModel(
 
     fun selectCategory(category: String) {
         if (category == _uiState.value.selectedCategory) return
-        _uiState.update { it.copy(selectedCategory = category, isLoading = true, featured = emptyList()) }
+        _uiState.update { it.copy(selectedCategory = category, isLoading = true, featured = emptyList(), smartRows = savedSmartRows(smartRowPage(category), null)) }
         viewModelScope.launch {
             val featured = loadFeatured(category).orEmpty()
             _uiState.update {

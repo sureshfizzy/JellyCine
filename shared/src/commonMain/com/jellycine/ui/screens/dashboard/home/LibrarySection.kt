@@ -22,19 +22,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.request.*
+import coil3.compose.LocalPlatformContext
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.data.util.*
 import com.jellycine.preferences.*
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.GenreSectionSkeleton
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
 import com.jellycine.ui.screens.dashboard.home.ScrollOptimization
 import com.jellycine.ui.screens.dashboard.home.StableBaseItem
 import org.jetbrains.compose.resources.stringResource
 
 private const val RecentItemMaxAgeDays = 7L
-private const val MillisPerDay = 86_400_000L
+internal const val MillisPerDay = 86_400_000L
 
 @Stable
 @Immutable
@@ -48,6 +50,7 @@ data class HomeLibrarySectionUi(
 fun viewAllContentType(collectionType: String?): String = when (collectionType) {
     "movies" -> "MOVIES"
     "tvshows" -> "SERIES"
+    "smart_row" -> "SMART_ROW"
     else -> "ALL"
 }
 
@@ -288,6 +291,59 @@ fun LazyListScope.mergedRecentlyAddedItems(
                 }
             } else null,
             onItemClick = onItemClick,
+            onNavigateToViewAll = onNavigateToViewAll
+        )
+    }
+}
+
+@Composable
+fun PreloadSmartRowImages(rows: List<SmartRowUi>, mediaRepository: MediaRepository) {
+    val context = LocalPlatformContext.current
+    LaunchedEffect(rows) {
+        val items = rows.flatMap { it.items }.distinctBy { it.id }
+        if (items.isNotEmpty()) {
+            ImagePreloader.preloadCriticalImages(
+                items = items,
+                mediaRepository = mediaRepository,
+                context = context,
+                maxItems = items.size
+            )
+        }
+    }
+}
+
+@Composable
+private fun smartRowTitle(row: SmartRowUi): String {
+    val resource = Res.allStringResources["smart_row_${row.titleId}"] ?: return row.titleId
+    return row.argument?.let { stringResource(resource, it) } ?: stringResource(resource)
+}
+
+fun LazyListScope.smartRowItems(
+    rows: List<SmartRowUi>?,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    imageHeaders: Map<String, String> = emptyMap(),
+    onItemClick: (BaseItemDto) -> Unit = {},
+    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> },
+    onRowTap: (String) -> Unit = {}
+) {
+    if (rows == null) {
+        item(key = "smart_rows_loading") {
+            GenreSectionSkeleton()
+        }
+        return
+    }
+    items(rows, key = { it.key }) { row ->
+        BurstLibrarySection(
+            section = HomeLibrarySectionUi(libraryId = row.viewAllId, libraryName = "", collectionType = "smart_row", items = row.items),
+            mediaRepository = mediaRepository,
+            disablePosterEnhancers = disablePosterEnhancers,
+            imageHeaders = imageHeaders,
+            title = smartRowTitle(row),
+            onItemClick = { item ->
+                onRowTap(row.key)
+                onItemClick(item)
+            },
             onNavigateToViewAll = onNavigateToViewAll
         )
     }

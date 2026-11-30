@@ -2,6 +2,7 @@ package com.jellycine.ui.screens.dashboard.media
 
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.ui.screens.dashboard.home.SmartRowRegistry
 import androidx.lifecycle.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -139,6 +140,7 @@ class ViewAllViewModel(
                             }
                         }
                         ContentType.AWARD -> loadAwardItems(parentId)
+                        ContentType.SMART_ROW -> loadSmartRowItems(parentId)
                         else -> mediaRepository.getViewAllItems(
                             contentType = contentType,
                             parentId = parentId,
@@ -157,7 +159,7 @@ class ViewAllViewModel(
                                 .matchingAllGenres(_uiState.value.selectedGenres)
                             totalItems = queryResult.totalRecordCount ?: 0
                             hasMorePages = !isWatchedRequest &&
-                                contentType != ContentType.AWARD &&
+                                !contentType.isFixedList() &&
                                 (currentPage + 1) * pageSize < totalItems
 
                             withContext(Dispatchers.Main) {
@@ -192,6 +194,11 @@ class ViewAllViewModel(
                 )
             }
         }
+    }
+
+    private fun loadSmartRowItems(parentId: String?): Result<QueryResult<BaseItemDto>> {
+        val items = SmartRowRegistry.items(parentId.orEmpty())
+        return Result.success(QueryResult(items = items, totalRecordCount = items.size, startIndex = 0))
     }
 
     private suspend fun loadAwardItems(parentId: String?): Result<QueryResult<BaseItemDto>> {

@@ -9,6 +9,7 @@ def composeResourcesDir = layout.buildDirectory.dir('generated/composeResourcesS
 def syncComposeResources = tasks.register('syncComposeResources', Sync) {
     from('src/androidMain/res') {
         include 'values*/strings.xml'
+        include 'values*/smart_row_strings.xml'
         include 'drawable/jellycine_logo.png'
         include 'drawable/ic_emby_placeholder.xml'
         include 'drawable/ic_jellyfin_placeholder.xml'

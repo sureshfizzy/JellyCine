@@ -113,6 +113,9 @@ fun Dashboard(
             initialValue = preferences.isHideWatchedEnabled()
         )
     val currentHideWatched by rememberUpdatedState(hideWatchedEnabled)
+    val smartRowLoader = remember(mediaRepository) {
+        SmartRowLoader(mediaRepository, preferences.getSmartRowStats()) { preferences.setSmartRowStats(it) }
+    }
     val seerrStudiosEnabled by preferences.SeerrStudiosEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isSeerrStudiosEnabled()
@@ -138,6 +141,21 @@ fun Dashboard(
     var persistedHomeSnapshot by remember {
         mutableStateOf<PersistedHomeSnapshot?>(mediaRepository.getPersistedHomeSnapshot())
     }
+    val smartRowsState by produceState(
+        selectedCategory to savedSmartRows(smartRowPage(selectedCategory), persistedHomeSnapshot),
+        selectedCategory,
+        hideWatchedEnabled,
+        isNetworkAvailable
+    ) {
+        val category = selectedCategory
+        val page = smartRowPage(category)
+        val saved = savedSmartRows(page, persistedHomeSnapshot)
+        value = category to saved
+        val loaded = if (isNetworkAvailable) smartRowLoader.load(page, hideWatchedEnabled) else emptyList()
+        value = category to loaded.ifEmpty { saved.orEmpty() }
+    }
+    val smartRows = smartRowsState.second.takeIf { smartRowsState.first == selectedCategory }
+    PreloadSmartRowImages(smartRows.orEmpty(), mediaRepository)
     val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
         initial = authRepository.getActiveSessionSnapshot()
     )
@@ -212,13 +230,8 @@ fun Dashboard(
     val queryManager = remember(dashboardSessionKey) {
         DashboardHomeQueryStore.get(dashboardSessionKey)
     }
-    var previousSessionKey by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(dashboardSessionKey, isNetworkAvailable) {
-        if (previousSessionKey != null && previousSessionKey != dashboardSessionKey) {
-            GenreCache.clear()
-        }
-        previousSessionKey = dashboardSessionKey
         persistedHomeSnapshot = mediaRepository.loadPersistedHomeSnapshot()
     }
 
@@ -885,39 +898,16 @@ fun Dashboard(
                             }
                         }
                     }
-                } else if (selectedCategory == HomeCategory.MOVIES) {
-                    val topPadding = if (ContinueWatchingItems.isEmpty() && !continueWatchingQuery.isLoading) 16.dp else 0.dp
-
-                    item(key = "movies_genres") {
-                        Column(
-                            modifier = Modifier.padding(top = topPadding)
-                        ) {
-                            MovieGenreSections(
-                                mediaRepository = mediaRepository,
-                                imageHeaders = featureImageHeaders,
-                                disablePosterEnhancers = disablePosterEnhancers,
-                                onItemClick = onNavigateToDetail,
-                                onNavigateToViewAll = onNavigateToViewAll
-                            )
-                        }
-                    }
-                } else if (selectedCategory == HomeCategory.TV_SHOWS) {
-                    val topPadding = if (ContinueWatchingItems.isEmpty() && !continueWatchingQuery.isLoading) 16.dp else 0.dp
-
-                    item(key = "tv_genres") {
-                        Column(
-                            modifier = Modifier.padding(top = topPadding)
-                        ) {
-                            TVShowGenreSections(
-                                mediaRepository = mediaRepository,
-                                imageHeaders = featureImageHeaders,
-                                disablePosterEnhancers = disablePosterEnhancers,
-                                onItemClick = onNavigateToDetail,
-                                onNavigateToViewAll = onNavigateToViewAll
-                            )
-                        }
-                    }
                 }
+                smartRowItems(
+                    rows = smartRows,
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    imageHeaders = featureImageHeaders,
+                    onItemClick = onNavigateToDetail,
+                    onNavigateToViewAll = onNavigateToViewAll,
+                    onRowTap = smartRowLoader::recordTap
+                )
             }
         }
     }

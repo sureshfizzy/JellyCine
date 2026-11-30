@@ -437,6 +437,7 @@ fun AppNavigation() {
                     "SEERR_STUDIO" -> com.jellycine.data.model.ContentType.SEERR_STUDIO
                     "SEERR_NETWORK" -> com.jellycine.data.model.ContentType.SEERR_NETWORK
                     "AWARD" -> com.jellycine.data.model.ContentType.AWARD
+                    "SMART_ROW" -> com.jellycine.data.model.ContentType.SMART_ROW
                     else -> com.jellycine.data.model.ContentType.ALL
                 }
 

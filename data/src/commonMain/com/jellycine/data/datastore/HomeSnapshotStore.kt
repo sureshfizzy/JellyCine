@@ -1,16 +1,11 @@
 package com.jellycine.data.datastore
 
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.HomeLibrarySectionData
-import com.jellycine.data.model.PersistedHomeSnapshot
+import com.jellycine.data.model.*
 import com.jellycine.data.network.JellyCineJson
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.*
+import kotlinx.coroutines.sync.*
 import kotlinx.coroutines.withContext
-import com.jellycine.data.util.currentTimeMillis
-import com.jellycine.data.util.ioDispatcher
+import com.jellycine.data.util.*
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -62,7 +57,8 @@ class HomeSnapshotStore(
         isAudioTranscodingAllowed: Boolean? = null,
         isSyncTranscodingAllowed: Boolean? = null,
         canManageSubtitles: Boolean? = null,
-        subtitleLanguagePreference: String? = null
+        subtitleLanguagePreference: String? = null,
+        smartRows: Map<String, List<SmartRowData>>? = null
     ) {
         withContext(ioDispatcher) {
             homeSnapshotMutex.withLock {
@@ -92,7 +88,8 @@ class HomeSnapshotStore(
                         canManageSubtitles = canManageSubtitles
                             ?: sameSessionSnapshot?.canManageSubtitles,
                         subtitleLanguagePreference = subtitleLanguagePreference
-                            ?: sameSessionSnapshot?.subtitleLanguagePreference
+                            ?: sameSessionSnapshot?.subtitleLanguagePreference,
+                        smartRows = sameSessionSnapshot?.smartRows.orEmpty() + smartRows.orEmpty()
                     )
                     writeSnapshotAtomically(file, next)
                 }

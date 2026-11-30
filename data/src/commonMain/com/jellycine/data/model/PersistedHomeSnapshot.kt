@@ -9,6 +9,14 @@ data class HomeLibrarySectionData(
 )
 
 @Serializable
+data class SmartRowData(
+    val key: String,
+    val titleId: String = "",
+    val items: List<BaseItemDto>,
+    val argument: String? = null
+)
+
+@Serializable
 data class PersistedHomeSnapshot(
     val snapshotKey: String,
     val updatedAt: Long,
@@ -26,5 +34,6 @@ data class PersistedHomeSnapshot(
     val isAudioTranscodingAllowed: Boolean? = null,
     val isSyncTranscodingAllowed: Boolean? = null,
     val canManageSubtitles: Boolean? = null,
-    val subtitleLanguagePreference: String? = null
+    val subtitleLanguagePreference: String? = null,
+    val smartRows: Map<String, List<SmartRowData>>? = null
 )

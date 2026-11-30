@@ -1,8 +1,11 @@
 package com.jellycine.data.model
 
 enum class ContentType {
-    ALL, MOVIES, SERIES, EPISODES, MOVIES_GENRE, TVSHOWS_GENRE, SEERR_STUDIO, SEERR_NETWORK, AWARD
+    ALL, MOVIES, SERIES, EPISODES, MOVIES_GENRE, TVSHOWS_GENRE, SEERR_STUDIO, SEERR_NETWORK, AWARD, SMART_ROW
 }
+
+fun ContentType.isFixedList(): Boolean =
+    this == ContentType.AWARD || this == ContentType.SMART_ROW
 
 fun ContentType.isSeerrCatalog(): Boolean =
     this == ContentType.SEERR_STUDIO || this == ContentType.SEERR_NETWORK

@@ -9,22 +9,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
-import coil3.compose.LocalPlatformContext
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import coil3.compose.*
+import coil3.network.*
+import coil3.request.*
 import coil3.size.Precision
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.util.ioDispatcher
-import com.jellycine.util.image.WarmImageUrl
-import com.jellycine.util.image.imageTagFor
+import com.jellycine.util.image.*
 import com.jellycine.util.platformBitmapConfig
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
+
+private const val MaxImageRetries = 2
+private const val ImageRetryDelayMillis = 600L
+private const val HttpNotFound = 404
 
 @Composable
 fun ImageLoader(
@@ -105,11 +103,17 @@ fun ImageLoader(
             else -> Triple(240, 360, 80)
         }
     }
-    val selectedImageTag = remember(imageMetadata, actualItemId, currentImageType, imageTag) {
-        imageMetadata?.imageTagFor(
-            imageType = currentImageType,
-            targetItemId = actualItemId
-        ) ?: imageTag
+    var tagRejected by remember(actualItemId, currentImageType) { mutableStateOf(false) }
+    var retries by remember(actualItemId, currentImageType) { mutableStateOf(0) }
+    val selectedImageTag = remember(imageMetadata, actualItemId, currentImageType, imageTag, tagRejected) {
+        if (tagRejected) {
+            null
+        } else {
+            imageMetadata?.imageTagFor(
+                imageType = currentImageType,
+                targetItemId = actualItemId
+            ) ?: imageTag
+        }
     }
     val initialCachedUrl = remember(actualItemId, currentImageType, width, height, hasImageEnhancers, selectedImageTag) {
         if (actualItemId.isNullOrBlank()) {
@@ -155,8 +159,9 @@ fun ImageLoader(
     val context = LocalPlatformContext.current
     WarmImageUrl(imageUrl = imageUrl, allowRgb565 = allowRgb565)
 
-    LaunchedEffect(actualItemId, currentImageType, hasImageEnhancers, selectedImageTag) {
+    LaunchedEffect(actualItemId, currentImageType, hasImageEnhancers, selectedImageTag, retries) {
         if (actualItemId != null) {
+            if (retries > 0) delay(ImageRetryDelayMillis * retries)
             hasError = false
             if (!imageUrl.isNullOrBlank()) {
                 isImageLoaded = true
@@ -282,7 +287,15 @@ fun ImageLoader(
                             }
                         }
                         is AsyncImagePainter.State.Error -> {
-                            if (hasMoreFallbacks) {
+                            val notFound = (state.result.throwable as? HttpException)?.response?.code == HttpNotFound
+                            if (!notFound && retries < MaxImageRetries) {
+                                imageUrl = null
+                                isImageLoaded = false
+                                retries += 1
+                            } else if (!notFound && selectedImageTag != null) {
+                                retries = 0
+                                tagRejected = true
+                            } else if (hasMoreFallbacks) {
                                 imageUrl = null
                                 imageTypeIndex += 1
                                 hasError = false

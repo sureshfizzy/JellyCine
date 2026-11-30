@@ -14,7 +14,8 @@ fun ContentType.genreItemTypes(): String? = when (this) {
     ContentType.EPISODES,
     ContentType.SEERR_STUDIO,
     ContentType.SEERR_NETWORK,
-    ContentType.AWARD -> null
+    ContentType.AWARD,
+    ContentType.SMART_ROW -> null
 }
 
 fun ContentType.includesSeriesItems(): Boolean {

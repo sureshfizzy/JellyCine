@@ -68,11 +68,11 @@ fun ViewAllScreen(
     val isSeerrCatalog = contentType.isSeerrCatalog()
     val isLibraryCatalog = contentType.isLibraryCatalog()
     val isGenreCatalog = contentType.isGenreCatalog()
-    val isAward = contentType == ContentType.AWARD
+    val isFixedList = contentType.isFixedList()
     val isWatchedViewAll = parentId == WATCHED_VIEW_ALL_PARENT_ID
     val isFavoritesViewAll = parentId == FAVORITES_VIEW_ALL_PARENT_ID
     val isWatchedEpisodeViewAll = (isWatchedViewAll || isFavoritesViewAll) && contentType == ContentType.EPISODES
-    val usesCompactHeader = isSeerrCatalog || isLibraryCatalog || isGenreCatalog || isAward
+    val usesCompactHeader = isSeerrCatalog || isLibraryCatalog || isGenreCatalog || isFixedList
 
     val gridCells = remember(screenWidthDp) {
         if (screenWidthDp >= 1200.dp) {
@@ -450,7 +450,7 @@ fun ViewAllScreen(
             )
         }
 
-        if (isLibraryCatalog || isGenreCatalog) {
+        if (isLibraryCatalog || isGenreCatalog || isFixedList) {
             CompactTopText(
                 text = resolvedTitle,
                 progress = compactHeader,
@@ -479,7 +479,7 @@ fun ViewAllScreen(
             )
         }
 
-        if (!isSeerrCatalog && !isWatchedEpisodeViewAll && !isAward) {
+        if (!isSeerrCatalog && !isWatchedEpisodeViewAll && !isFixedList) {
             val expanded by remember {
                 derivedStateOf { gridState.firstVisibleItemIndex == 0 }
             }
@@ -493,7 +493,7 @@ fun ViewAllScreen(
             )
         }
 
-        if (showSortSheet && !isSeerrCatalog && !isWatchedEpisodeViewAll && !isAward) {
+        if (showSortSheet && !isSeerrCatalog && !isWatchedEpisodeViewAll && !isFixedList) {
             SortBottomSheet(
                 currentSortBy = uiState.sortBy,
                 currentSortOrder = uiState.sortOrder,

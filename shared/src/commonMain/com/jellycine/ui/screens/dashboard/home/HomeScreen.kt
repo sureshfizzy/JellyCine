@@ -2,24 +2,16 @@ package com.jellycine.ui.screens.dashboard.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.ContentType
-import com.jellycine.data.repository.AuthRepository
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.resources.Res
-import com.jellycine.resources.dashboard_failed_next_up
-import com.jellycine.resources.dashboard_next_up
-import com.jellycine.data.model.SeerrCatalog
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import com.jellycine.resources.*
 import com.jellycine.preferences.Preferences
 import com.jellycine.ui.components.common.UserProfileAvatar
 import kotlinx.coroutines.flow.flowOf
@@ -40,7 +32,13 @@ fun HomeScreen(
     }
     val disablePosterEnhancers = com.jellycine.util.image.rememberDisablePosterEnhancers(preferences, authRepository)
     val viewModel: HomeViewModel = viewModel {
-        HomeViewModel(mediaRepository, authRepository, hideWatched = { preferences?.isHideWatchedEnabled() ?: false })
+        HomeViewModel(
+            mediaRepository,
+            authRepository,
+            hideWatched = { preferences?.isHideWatchedEnabled() ?: false },
+            smartRowStats = preferences?.getSmartRowStats(),
+            saveSmartRowStats = { preferences?.setSmartRowStats(it) }
+        )
     }
     val state by viewModel.uiState.collectAsState()
     var showAccountOverview by remember { mutableStateOf(false) }
@@ -48,6 +46,10 @@ fun HomeScreen(
         .collectAsState(initial = preferences?.getRecentlyAddedLayout() ?: Preferences.RECENTLY_ADDED_LIBRARIES)
     val hideWatchedEnabled by (preferences?.HideWatchedEnabled() ?: flowOf(false))
         .collectAsState(initial = preferences?.isHideWatchedEnabled() ?: false)
+    LaunchedEffect(hideWatchedEnabled, state.selectedCategory) {
+        viewModel.loadSmartRows()
+    }
+    PreloadSmartRowImages(state.smartRows.orEmpty(), mediaRepository)
     var appliedHideWatched by remember { mutableStateOf(hideWatchedEnabled) }
     LaunchedEffect(hideWatchedEnabled) {
         if (hideWatchedEnabled != appliedHideWatched) {
@@ -213,30 +215,6 @@ fun HomeScreen(
                 }
             }
 
-            if (state.selectedCategory == HomeCategory.MOVIES) {
-                item(key = "movies_genres") {
-                    MovieGenreSections(
-                        mediaRepository = mediaRepository,
-                        imageHeaders = state.imageHeaders,
-                        disablePosterEnhancers = disablePosterEnhancers,
-                        onItemClick = onItemClick,
-                        onNavigateToViewAll = openViewAll
-                    )
-                }
-            }
-
-            if (state.selectedCategory == HomeCategory.TV_SHOWS) {
-                item(key = "tv_genres") {
-                    TVShowGenreSections(
-                        mediaRepository = mediaRepository,
-                        imageHeaders = state.imageHeaders,
-                        disablePosterEnhancers = disablePosterEnhancers,
-                        onItemClick = onItemClick,
-                        onNavigateToViewAll = openViewAll
-                    )
-                }
-            }
-
             if (isHomeCategory && state.sections.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
                 mergedRecentlyAddedItems(
                     sections = state.sections.map { it.toUiSection() },
@@ -262,6 +240,16 @@ fun HomeScreen(
                     onNavigateToViewAll = openViewAll
                 )
             }
+
+            smartRowItems(
+                rows = state.smartRows,
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                imageHeaders = state.imageHeaders,
+                onItemClick = onItemClick,
+                onNavigateToViewAll = openViewAll,
+                onRowTap = viewModel::recordSmartRowTap
+            )
         }
 
         if (showAccountOverview) {

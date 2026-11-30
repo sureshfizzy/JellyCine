@@ -27,6 +27,7 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_THEME_MUSIC_VOLUME = "theme_music_volume"
         private const val KEY_RECENTLY_ADDED_LAYOUT = "recently_added_layout"
         private const val KEY_HIDE_WATCHED_ENABLED = "hide_watched_enabled"
+        private const val KEY_SMART_ROW_STATS = "smart_row_stats"
 
         private const val KEY_CLIPS_MUTED = "clips_muted"
         private const val KEY_CLIPS_MAX_QUALITY = "clips_max_quality"
@@ -372,6 +373,14 @@ class Preferences(private val prefs: KeyValueStore) {
             .filter { key -> key == null || key == KEY_HIDE_WATCHED_ENABLED }
             .collect { emit(isHideWatchedEnabled()) }
     }.distinctUntilChanged()
+
+    fun getSmartRowStats(): String? {
+        return prefs.getString(KEY_SMART_ROW_STATS, null)
+    }
+
+    fun setSmartRowStats(stats: String) {
+        prefs.putString(KEY_SMART_ROW_STATS, stats)
+    }
 
     private fun validateThemeMusicMode(mode: String?): String {
         return when (mode) {

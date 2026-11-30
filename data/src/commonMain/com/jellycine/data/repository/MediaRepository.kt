@@ -31,7 +31,13 @@ class MediaRepository(
         private val SERVER_TYPE_KEY = stringPreferencesKey("server_type")
         private val USER_ID_KEY = stringPreferencesKey("user_id")
         private val PROVIDER_KEYS = listOf("Imdb", "Tmdb", "Tvdb")
+        private const val SMART_ROW_PAGE_SIZE = 1000
+        private const val SMART_ROW_HISTORY_LIMIT = 150
+        private const val SMART_ROW_CACHE_MILLIS = 6 * 60 * 60 * 1000L
+        private const val SMART_ROW_FIELDS = "Genres,CommunityRating,ProductionYear,RunTimeTicks,OfficialRating,ChildCount,RecursiveItemCount,UserData"
     }
+
+    private val smartRowCache = mutableMapOf<String, Pair<Long, List<BaseItemDto>>>()
 
     private val tmdbApi by lazy { TmdbApi(platform.createExternalHttpClient()) }
 
@@ -252,7 +258,8 @@ class MediaRepository(
         isAudioTranscodingAllowed: Boolean? = null,
         isSyncTranscodingAllowed: Boolean? = null,
         canManageSubtitles: Boolean? = null,
-        subtitleLanguagePreference: String? = null
+        subtitleLanguagePreference: String? = null,
+        smartRows: Map<String, List<SmartRowData>>? = null
     ) {
         val config = getSessionConfig() ?: return
         homeSnapshotStore.persistHomeSnapshot(
@@ -271,7 +278,8 @@ class MediaRepository(
             isAudioTranscodingAllowed = isAudioTranscodingAllowed,
             isSyncTranscodingAllowed = isSyncTranscodingAllowed,
             canManageSubtitles = canManageSubtitles,
-            subtitleLanguagePreference = subtitleLanguagePreference
+            subtitleLanguagePreference = subtitleLanguagePreference,
+            smartRows = smartRows
         )
     }
 
@@ -906,6 +914,59 @@ class MediaRepository(
             filters = "IsFavorite",
             fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,IndexNumber,ParentIndexNumber,ProductionYear,RunTimeTicks,Overview,DateCreated"
         )
+    }
+
+    suspend fun getSmartRowCandidates(includeItemType: String): Result<List<BaseItemDto>> {
+        val cacheKey = "${getUserId()}:$includeItemType"
+        smartRowCache[cacheKey]
+            ?.takeIf { currentTimeMillis() - it.first < SMART_ROW_CACHE_MILLIS }
+            ?.let { return Result.success(it.second) }
+        val first = getSmartRowPage(includeItemType, 0)
+        val firstPage = first.getOrNull()
+            ?: return Result.failure(first.exceptionOrNull() ?: Exception())
+        val total = firstPage.totalRecordCount ?: 0
+        val rest = coroutineScope {
+            (SMART_ROW_PAGE_SIZE until total step SMART_ROW_PAGE_SIZE)
+                .map { startIndex -> async { getSmartRowPage(includeItemType, startIndex).getOrNull()?.items.orEmpty() } }
+                .awaitAll()
+        }
+        val items = firstPage.items.orEmpty() + rest.flatten()
+        smartRowCache[cacheKey] = currentTimeMillis() to items
+        return Result.success(items)
+    }
+
+    private suspend fun getSmartRowPage(includeItemType: String, startIndex: Int): Result<QueryResult<BaseItemDto>> {
+        return getUserItems(
+            includeItemTypes = includeItemType,
+            recursive = true,
+            sortBy = "CommunityRating",
+            sortOrder = "Descending",
+            limit = SMART_ROW_PAGE_SIZE,
+            startIndex = startIndex,
+            fields = SMART_ROW_FIELDS
+        )
+    }
+
+    suspend fun getSmartRowHistory(): Result<List<BaseItemDto>> {
+        return getUserItems(
+            includeItemTypes = "Movie,Series",
+            recursive = true,
+            sortBy = "DatePlayed",
+            sortOrder = "Descending",
+            limit = SMART_ROW_HISTORY_LIMIT,
+            fields = "Genres,UserData"
+        ).map { result ->
+            result.items.orEmpty().filter { it.userData?.lastPlayedDate != null || it.userData?.played == true }
+        }
+    }
+
+    suspend fun getSmartRowFavorites(): Result<List<BaseItemDto>> {
+        return getUserItems(
+            includeItemTypes = "Movie,Series",
+            recursive = true,
+            filters = "IsFavorite",
+            fields = "Genres"
+        ).map { it.items.orEmpty() }
     }
 
     suspend fun setFavoriteStatus(itemId: String, isFavorite: Boolean): Result<Unit> {
