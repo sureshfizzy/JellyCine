@@ -126,7 +126,8 @@ fun InterfaceSettingsScreen(
                         title = stringResource(Res.string.settings_home_layout),
                         subtitle = stringResource(Res.string.settings_home_layout_subtitle),
                         onClick = onNavigateToHomeLayout,
-                        accentColor = Color(0xFF8B5CF6)
+                        accentColor = Color(0xFF8B5CF6),
+                        showIconBackground = false
                     )
                     HorizontalDivider(
                         thickness = 1.dp,

@@ -118,7 +118,8 @@ fun ClickableSettingsItem(
     onClick: () -> Unit,
     enabled: Boolean = true,
     isDestructive: Boolean = false,
-    accentColor: Color = MaterialTheme.colorScheme.primary
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    showIconBackground: Boolean = true
 ) {
     BaseSettingsItem(
         icon = icon,
@@ -127,6 +128,7 @@ fun ClickableSettingsItem(
         enabled = enabled,
         isDestructive = isDestructive,
         accentColor = accentColor,
+        showIconBackground = showIconBackground,
         onClick = if (enabled) onClick else null,
         trailing = {
             if (enabled) {
@@ -150,6 +152,7 @@ fun BaseSettingsItem(
     enabled: Boolean = true,
     isDestructive: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    showIconBackground: Boolean = true,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
@@ -167,16 +170,20 @@ fun BaseSettingsItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier
-                .size(42.dp)
-                .background(
-                    color = when {
-                        isDestructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
-                        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        else -> accentColor.copy(alpha = 0.16f)
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ),
+            modifier = if (showIconBackground) {
+                Modifier
+                    .size(42.dp)
+                    .background(
+                        color = when {
+                            isDestructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
+                            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                            else -> accentColor.copy(alpha = 0.16f)
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    )
+            } else {
+                Modifier
+            },
             contentAlignment = Alignment.Center
         ) {
             Icon(
