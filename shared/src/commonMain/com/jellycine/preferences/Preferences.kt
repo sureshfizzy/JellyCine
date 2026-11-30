@@ -25,6 +25,8 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
         private const val KEY_THEME_MUSIC_MODE = "theme_music_mode"
         private const val KEY_THEME_MUSIC_VOLUME = "theme_music_volume"
+        private const val KEY_RECENTLY_ADDED_LAYOUT = "recently_added_layout"
+        private const val KEY_HIDE_WATCHED_ENABLED = "hide_watched_enabled"
 
         private const val KEY_CLIPS_MUTED = "clips_muted"
         private const val KEY_CLIPS_MAX_QUALITY = "clips_max_quality"
@@ -46,6 +48,10 @@ class Preferences(private val prefs: KeyValueStore) {
         const val THEME_MUSIC_ONCE = "once"
         const val THEME_MUSIC_ENDLESS = "endless"
         const val DEFAULT_THEME_MUSIC_VOLUME = 0.6f
+        const val RECENTLY_ADDED_LIBRARIES = "libraries"
+        const val RECENTLY_ADDED_MIXED = "mixed"
+        const val RECENTLY_ADDED_TABS = "tabs"
+        const val RECENTLY_ADDED_DATE = "date"
     }
 
     fun isWifiOnlyDownloadsEnabled(): Boolean {
@@ -333,6 +339,39 @@ class Preferences(private val prefs: KeyValueStore) {
     }
     fun clipsExcludedGenres(): Flow<Set<Int>> =
         clipsFlow(KEY_CLIPS_EXCLUDED_GENRES) { getClipsExcludedGenres() }
+
+    fun getRecentlyAddedLayout(): String {
+        return when (val layout = prefs.getString(KEY_RECENTLY_ADDED_LAYOUT, RECENTLY_ADDED_LIBRARIES)) {
+            RECENTLY_ADDED_MIXED, RECENTLY_ADDED_TABS, RECENTLY_ADDED_DATE -> layout
+            else -> RECENTLY_ADDED_LIBRARIES
+        }
+    }
+
+    fun setRecentlyAddedLayout(layout: String) {
+        prefs.putString(KEY_RECENTLY_ADDED_LAYOUT, layout)
+    }
+
+    fun RecentlyAddedLayout(): Flow<String> = flow {
+        emit(getRecentlyAddedLayout())
+        prefs.changes
+            .filter { key -> key == null || key == KEY_RECENTLY_ADDED_LAYOUT }
+            .collect { emit(getRecentlyAddedLayout()) }
+    }.distinctUntilChanged()
+
+    fun isHideWatchedEnabled(): Boolean {
+        return prefs.getBoolean(KEY_HIDE_WATCHED_ENABLED, false)
+    }
+
+    fun setHideWatchedEnabled(enabled: Boolean) {
+        prefs.putBoolean(KEY_HIDE_WATCHED_ENABLED, enabled)
+    }
+
+    fun HideWatchedEnabled(): Flow<Boolean> = flow {
+        emit(isHideWatchedEnabled())
+        prefs.changes
+            .filter { key -> key == null || key == KEY_HIDE_WATCHED_ENABLED }
+            .collect { emit(isHideWatchedEnabled()) }
+    }.distinctUntilChanged()
 
     private fun validateThemeMusicMode(mode: String?): String {
         return when (mode) {

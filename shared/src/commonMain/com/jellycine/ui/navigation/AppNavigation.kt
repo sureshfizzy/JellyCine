@@ -113,7 +113,7 @@ private data class ViewAllRoute(
     val title: String
 )
 
-private enum class SettingsPage { ABOUT, INTERFACE, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
+private enum class SettingsPage { ABOUT, INTERFACE, HOME_LAYOUT, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
 
 @Composable
 private fun Dashboard(
@@ -302,7 +302,12 @@ private fun Dashboard(
                     SettingsPage.INTERFACE -> InterfaceSettingsScreen(
                         preferences = preferences,
                         authRepository = authRepository,
+                        onNavigateToHomeLayout = { settingsPage = SettingsPage.HOME_LAYOUT },
                         onBackPressed = closePage
+                    )
+                    SettingsPage.HOME_LAYOUT -> HomeLayoutSettingsScreen(
+                        preferences = preferences,
+                        onBackPressed = { settingsPage = SettingsPage.INTERFACE }
                     )
                     SettingsPage.CACHE -> CacheSettingsScreen(
                         viewModel = settingsViewModel,

@@ -39,9 +39,22 @@ fun HomeScreen(
         onNavigateToViewAll(contentType, parentId, title)
     }
     val disablePosterEnhancers = com.jellycine.util.image.rememberDisablePosterEnhancers(preferences, authRepository)
-    val viewModel: HomeViewModel = viewModel { HomeViewModel(mediaRepository, authRepository) }
+    val viewModel: HomeViewModel = viewModel {
+        HomeViewModel(mediaRepository, authRepository, hideWatched = { preferences?.isHideWatchedEnabled() ?: false })
+    }
     val state by viewModel.uiState.collectAsState()
     var showAccountOverview by remember { mutableStateOf(false) }
+    val recentlyAddedLayout by (preferences?.RecentlyAddedLayout() ?: flowOf(Preferences.RECENTLY_ADDED_LIBRARIES))
+        .collectAsState(initial = preferences?.getRecentlyAddedLayout() ?: Preferences.RECENTLY_ADDED_LIBRARIES)
+    val hideWatchedEnabled by (preferences?.HideWatchedEnabled() ?: flowOf(false))
+        .collectAsState(initial = preferences?.isHideWatchedEnabled() ?: false)
+    var appliedHideWatched by remember { mutableStateOf(hideWatchedEnabled) }
+    LaunchedEffect(hideWatchedEnabled) {
+        if (hideWatchedEnabled != appliedHideWatched) {
+            appliedHideWatched = hideWatchedEnabled
+            viewModel.reloadSections()
+        }
+    }
     val seerrStudiosEnabled by (preferences?.SeerrStudiosEnabled() ?: flowOf(false))
         .collectAsState(initial = preferences?.isSeerrStudiosEnabled() ?: false)
     val seerrNetworksEnabled by (preferences?.SeerrNetworksEnabled() ?: flowOf(false))
@@ -224,7 +237,22 @@ fun HomeScreen(
                 }
             }
 
-            items(if (isHomeCategory) state.sections else emptyList(), key = { it.library.id.orEmpty() }) { section ->
+            if (isHomeCategory && state.sections.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
+                mergedRecentlyAddedItems(
+                    sections = state.sections.map { it.toUiSection() },
+                    layout = recentlyAddedLayout,
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    imageHeaders = state.imageHeaders,
+                    onItemClick = onItemClick,
+                    onNavigateToViewAll = openViewAll
+                )
+            }
+
+            items(
+                if (isHomeCategory && recentlyAddedLayout == Preferences.RECENTLY_ADDED_LIBRARIES) state.sections else emptyList(),
+                key = { it.library.id.orEmpty() }
+            ) { section ->
                 BurstLibrarySection(
                     section = section.toUiSection(),
                     mediaRepository = mediaRepository,

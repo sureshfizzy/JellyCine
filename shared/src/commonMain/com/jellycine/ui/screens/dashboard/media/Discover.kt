@@ -559,33 +559,11 @@ private fun DiscoverFeedPills(
             add(DiscoverFeed.AWARDS to stringResource(Res.string.dashboard_discover_awards))
         }
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        tabs.forEach { (tab, label) ->
-            val selected = feed == tab
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = if (selected) Color.White else Color.White.copy(alpha = 0.12f),
-                modifier = Modifier.clickable { onFeedChange(tab) }
-            ) {
-                Text(
-                    text = label,
-                    color = if (selected) Color.Black else Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
+    FilterPills(
+        labels = tabs.map { it.second },
+        selectedIndex = tabs.indexOfFirst { it.first == feed },
+        onSelected = { onFeedChange(tabs[it].first) }
+    )
 }
 
 @Composable

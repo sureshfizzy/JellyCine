@@ -1023,7 +1023,8 @@ class MediaRepository(
 
     suspend fun getHomeLibrarySections(
         maxLibraries: Int? = null,
-        itemsPerLibrary: Int = 20
+        itemsPerLibrary: Int = 20,
+        hideWatched: Boolean = false
     ): Result<List<HomeLibrarySectionData>> = coroutineScope {
         val viewsResult = getUserViews()
         viewsResult.fold(
@@ -1056,7 +1057,7 @@ class MediaRepository(
                 val session = getApiSession() ?: return@fold Result.failure(
                     Exception(platform.text(MediaMessage.DATA_ERROR_SESSION_NOT_AVAILABLE))
                 )
-                val fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,ProductionYear,EndDate,IndexNumber,ParentIndexNumber,UserData"
+                val fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,ProductionYear,EndDate,IndexNumber,ParentIndexNumber,UserData,DateCreated"
                 val sectionFetchSemaphore = Semaphore(4)
 
                 val sections = libraries.map { library ->
@@ -1076,7 +1077,8 @@ class MediaRepository(
                                     parentId = libraryId,
                                     includeItemTypes = includeItemTypes,
                                     limit = itemsPerLibrary,
-                                    fields = fields
+                                    fields = fields,
+                                    isPlayed = if (hideWatched) false else null
                                 )
                             }.getOrNull()
 

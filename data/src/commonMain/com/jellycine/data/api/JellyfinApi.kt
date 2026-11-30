@@ -20,7 +20,8 @@ interface MediaServerApi {
         parentId: String? = null,
         includeItemTypes: String? = null,
         limit: Int? = null,
-        fields: String? = null
+        fields: String? = null,
+        isPlayed: Boolean? = null
     ): ApiResponse<List<BaseItemDto>>
 
     suspend fun getUserItems(

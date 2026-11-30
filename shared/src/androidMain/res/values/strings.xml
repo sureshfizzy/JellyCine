@@ -146,6 +146,11 @@
     <string name="dashboard_failed_next_up">Failed to load next up</string>
     <string name="dashboard_recently_added">Recently Added - %1$s</string>
     <string name="dashboard_view_all">View All</string>
+    <string name="recently_added">Recently Added</string>
+    <string name="recently_added_all">All</string>
+    <string name="recently_added_today">Added Today</string>
+    <string name="recently_added_this_week">This Week</string>
+    <string name="recently_added_earlier">Earlier</string>
     <string name="dashboard_no_items_found">No items found</string>
     <string name="dashboard_failed_load_my_media">Failed to load My Media</string>
     <string name="dashboard_discover">Discover</string>
@@ -622,6 +627,17 @@
     <string name="interface_seerr_studios_subtitle">Show the Studios section on the Home screen.</string>
     <string name="interface_seerr_networks">Networks</string>
     <string name="interface_seerr_networks_subtitle">Show the Networks section on the Home screen.</string>
+    <string name="settings_home_layout">Home Layout</string>
+    <string name="settings_home_layout_subtitle">Recently Added style and extras</string>
+    <string name="home_layout_recently_added">Recently Added</string>
+    <string name="home_layout_recently_added_subtitle">How the Recently Added rows appear on the Home screen.</string>
+    <string name="home_layout_libraries">Libraries</string>
+    <string name="home_layout_mixed">Mixed</string>
+    <string name="home_layout_tabs">Tabs</string>
+    <string name="home_layout_by_date">By date</string>
+    <string name="home_layout_extras">Extras</string>
+    <string name="home_layout_hide_watched">Hide Watched</string>
+    <string name="home_layout_hide_watched_subtitle">Show only titles you have not watched in Recently Added.</string>
 
     <!-- Clips settings -->
     <string name="settings_clips">Clips</string>

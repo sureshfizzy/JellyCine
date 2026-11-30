@@ -2,18 +2,14 @@ package com.jellycine.ui.screens.dashboard.home
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,15 +22,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.request.*
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.HomeLibrarySectionData
-import com.jellycine.data.repository.MediaRepository
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import com.jellycine.data.util.*
+import com.jellycine.preferences.*
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
 import com.jellycine.ui.screens.dashboard.home.ScrollOptimization
 import com.jellycine.ui.screens.dashboard.home.StableBaseItem
 import org.jetbrains.compose.resources.stringResource
+
+private const val RecentItemMaxAgeDays = 7L
+private const val MillisPerDay = 86_400_000L
 
 @Stable
 @Immutable
@@ -80,6 +80,8 @@ fun BurstLibrarySection(
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
     imageHeaders: Map<String, String> = emptyMap(),
+    title: String? = null,
+    headerContent: (@Composable () -> Unit)? = null,
     onItemClick: (BaseItemDto) -> Unit = {},
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
 ) {
@@ -108,7 +110,7 @@ fun BurstLibrarySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(Res.string.dashboard_recently_added, sectionTitle),
+                text = title ?: stringResource(Res.string.dashboard_recently_added, sectionTitle),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -117,7 +119,11 @@ fun BurstLibrarySection(
 
             IconButton(
                 onClick = {
-                    onNavigateToViewAll(viewAllContentType(section.collectionType), section.libraryId, sectionTitle)
+                    onNavigateToViewAll(
+                        viewAllContentType(section.collectionType),
+                        section.libraryId.takeIf { it.isNotBlank() },
+                        title ?: sectionTitle
+                    )
                 },
                 modifier = Modifier.size(32.dp)
             ) {
@@ -129,6 +135,8 @@ fun BurstLibrarySection(
                 )
             }
         }
+
+        headerContent?.invoke()
 
         if (section.items.isEmpty()) {
             Box(
@@ -193,6 +201,95 @@ fun BurstLibrarySection(
                 )
             }
         }
+    }
+}
+
+private fun BaseItemDto.addedAgeDays(): Long? {
+    val parts = dateCreated?.take(10)?.split("-")?.mapNotNull { it.toIntOrNull() }
+    if (parts == null || parts.size != 3) return null
+    val (year, month, day) = parts
+    val y = if (month <= 2) year - 1 else year
+    val era = y / 400
+    val yearOfEra = y - era * 400
+    val dayOfYear = (153 * (if (month > 2) month - 3 else month + 9) + 2) / 5 + day - 1
+    val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+    val epochDay = era * 146097L + dayOfEra - 719468L
+    return currentTimeMillis() / MillisPerDay - epochDay
+}
+
+fun LazyListScope.mergedRecentlyAddedItems(
+    sections: List<HomeLibrarySectionUi>,
+    layout: String,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    imageHeaders: Map<String, String> = emptyMap(),
+    onItemClick: (BaseItemDto) -> Unit = {},
+    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
+) {
+    val merged = sections
+        .flatMap { it.items }
+        .distinctBy { it.id }
+        .sortedByDescending { it.dateCreated.orEmpty() }
+    fun mergedSection(items: List<BaseItemDto>) = HomeLibrarySectionUi(
+        libraryId = "",
+        libraryName = "",
+        collectionType = null,
+        items = items
+    )
+
+    if (layout == Preferences.RECENTLY_ADDED_DATE) {
+        val buckets = merged.groupBy {
+            val age = it.addedAgeDays() ?: Long.MAX_VALUE
+            when {
+                age <= 1L -> 0
+                age < RecentItemMaxAgeDays -> 1
+                else -> 2
+            }
+        }
+        listOf(
+            Res.string.recently_added_today,
+            Res.string.recently_added_this_week,
+            Res.string.recently_added_earlier
+        ).forEachIndexed { bucket, titleRes ->
+            val items = buckets[bucket] ?: return@forEachIndexed
+            item(key = "recently_added_$bucket") {
+                BurstLibrarySection(
+                    section = mergedSection(items),
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    imageHeaders = imageHeaders,
+                    title = stringResource(titleRes),
+                    onItemClick = onItemClick,
+                    onNavigateToViewAll = onNavigateToViewAll
+                )
+            }
+        }
+        return
+    }
+
+    val tabs = layout == Preferences.RECENTLY_ADDED_TABS
+    item(key = "recently_added_$layout") {
+        var selectedIndex by rememberSaveable { mutableStateOf(0) }
+        val index = if (tabs) selectedIndex.coerceIn(0, sections.size) else 0
+        val allLabel = stringResource(Res.string.recently_added_all)
+        BurstLibrarySection(
+            section = if (index == 0) mergedSection(merged) else sections[index - 1],
+            mediaRepository = mediaRepository,
+            disablePosterEnhancers = disablePosterEnhancers,
+            imageHeaders = imageHeaders,
+            title = stringResource(Res.string.recently_added),
+            headerContent = if (tabs) {
+                {
+                    FilterPills(
+                        labels = listOf(allLabel) + sections.map { it.libraryName },
+                        selectedIndex = index,
+                        onSelected = { selectedIndex = it }
+                    )
+                }
+            } else null,
+            onItemClick = onItemClick,
+            onNavigateToViewAll = onNavigateToViewAll
+        )
     }
 }
 

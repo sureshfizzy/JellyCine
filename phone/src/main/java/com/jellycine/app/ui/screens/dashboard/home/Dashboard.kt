@@ -104,6 +104,15 @@ fun Dashboard(
         .collectAsStateWithLifecycle(
             initialValue = preferences.isNextUpEnabled()
         )
+    val recentlyAddedLayout by preferences.RecentlyAddedLayout()
+        .collectAsStateWithLifecycle(
+            initialValue = preferences.getRecentlyAddedLayout()
+        )
+    val hideWatchedEnabled by preferences.HideWatchedEnabled()
+        .collectAsStateWithLifecycle(
+            initialValue = preferences.isHideWatchedEnabled()
+        )
+    val currentHideWatched by rememberUpdatedState(hideWatchedEnabled)
     val seerrStudiosEnabled by preferences.SeerrStudiosEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isSeerrStudiosEnabled()
@@ -398,7 +407,8 @@ fun Dashboard(
         ) {
             val result = mediaRepository.getHomeLibrarySections(
                 maxLibraries = null,
-                itemsPerLibrary = 14
+                itemsPerLibrary = 14,
+                hideWatched = currentHideWatched
             )
             result.fold(
                 onSuccess = { sections ->
@@ -506,7 +516,7 @@ fun Dashboard(
                 queryManager.refreshStaleQueries()
             }
         }
-        LaunchedEffect(isTabActive, selectedCategory, isNetworkAvailable) {
+        LaunchedEffect(isTabActive, selectedCategory, isNetworkAvailable, hideWatchedEnabled) {
             if (isTabActive && selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
                 queryManager.invalidateQuery("home_library_burst")
                 if (continueWatchingEnabled) {
@@ -848,6 +858,15 @@ fun Dashboard(
                                 )
                             }
                         }
+                    } else if (libraries.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
+                        mergedRecentlyAddedItems(
+                            sections = libraries,
+                            layout = recentlyAddedLayout,
+                            mediaRepository = mediaRepository,
+                            disablePosterEnhancers = disablePosterEnhancers,
+                            onItemClick = onNavigateToDetail,
+                            onNavigateToViewAll = onNavigateToViewAll
+                        )
                     } else if (libraries.isNotEmpty()) {
                         itemsIndexed(
                             items = libraries,

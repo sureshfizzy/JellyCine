@@ -28,7 +28,8 @@ data class HomeUiState(
 
 class HomeViewModel(
     private val mediaRepository: MediaRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val hideWatched: () -> Boolean = { false }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -85,9 +86,7 @@ class HomeViewModel(
                     }
                 }
                 launch {
-                    mediaRepository.getHomeLibrarySections().getOrNull()?.let { sections ->
-                        _uiState.update { it.copy(sections = sections.filter { section -> section.items.isNotEmpty() }) }
-                    }
+                    loadSections()
                 }
                 launch {
                     mediaRepository.getHomeLibraries().getOrNull()?.let { libraries ->
@@ -103,6 +102,16 @@ class HomeViewModel(
 
             _uiState.update { it.copy(isLoading = false) }
             persistSnapshot()
+        }
+    }
+
+    fun reloadSections() {
+        viewModelScope.launch { loadSections() }
+    }
+
+    private suspend fun loadSections() {
+        mediaRepository.getHomeLibrarySections(hideWatched = hideWatched()).getOrNull()?.let { sections ->
+            _uiState.update { it.copy(sections = sections.filter { section -> section.items.isNotEmpty() }) }
         }
     }
 

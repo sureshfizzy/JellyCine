@@ -66,7 +66,7 @@ fun ViewAllScreen(
     val screenWidthDp = containerWidthDp()
     val isTablet = isTabletLayout(screenWidthDp)
     val isSeerrCatalog = contentType.isSeerrCatalog()
-    val isLibraryCatalog = contentType.isLibraryCatalog() && !parentId.isNullOrBlank()
+    val isLibraryCatalog = contentType.isLibraryCatalog()
     val isGenreCatalog = contentType.isGenreCatalog()
     val isAward = contentType == ContentType.AWARD
     val isWatchedViewAll = parentId == WATCHED_VIEW_ALL_PARENT_ID

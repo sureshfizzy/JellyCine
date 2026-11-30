@@ -42,13 +42,27 @@ fun ClipsSettingsScreen(onBackPressed: () -> Unit = {}) {
 }
 
 @Composable
-fun InterfaceSettingsScreen(onBackPressed: () -> Unit = {}) {
+fun InterfaceSettingsScreen(
+    onNavigateToHomeLayout: () -> Unit = {},
+    onBackPressed: () -> Unit = {}
+) {
     val context = LocalContext.current
     val preferences = remember { Preferences(context) }
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     com.jellycine.ui.screens.dashboard.settings.InterfaceSettingsScreen(
         preferences = preferences,
         authRepository = authRepository,
+        onNavigateToHomeLayout = onNavigateToHomeLayout,
+        onBackPressed = onBackPressed
+    )
+}
+
+@Composable
+fun HomeLayoutSettingsScreen(onBackPressed: () -> Unit = {}) {
+    val context = LocalContext.current
+    val preferences = remember { Preferences(context) }
+    com.jellycine.ui.screens.dashboard.settings.HomeLayoutSettingsScreen(
+        preferences = preferences,
         onBackPressed = onBackPressed
     )
 }

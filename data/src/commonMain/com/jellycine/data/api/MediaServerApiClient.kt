@@ -39,14 +39,16 @@ internal class MediaServerApiClient(
         parentId: String?,
         includeItemTypes: String?,
         limit: Int?,
-        fields: String?
+        fields: String?,
+        isPlayed: Boolean?
     ): ApiResponse<List<BaseItemDto>> = get(
         endpoint = "Users/$userId/Items/Latest",
         queryParameters = listOf(
             "parentId" to parentId,
             "includeItemTypes" to includeItemTypes,
             "limit" to limit,
-            "fields" to fields
+            "fields" to fields,
+            "isPlayed" to isPlayed
         )
     )
 

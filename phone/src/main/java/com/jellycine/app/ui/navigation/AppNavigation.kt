@@ -22,15 +22,8 @@ import com.jellycine.app.ui.screens.auth.AuthScreen
 import com.jellycine.data.model.isSeerrCatalog
 import com.jellycine.app.ui.screens.detail.DetailScreenContainer
 import com.jellycine.app.ui.screens.detail.PersonScreenContainer
-import com.jellycine.app.ui.screens.dashboard.settings.DownloadsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.CacheSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.ConnectionsSettingsScreen
+import com.jellycine.app.ui.screens.dashboard.settings.*
 import com.jellycine.app.ui.screens.admin.ServerInfoScreen
-import com.jellycine.app.ui.screens.dashboard.settings.AboutScreen
-import com.jellycine.app.ui.screens.dashboard.settings.PlayerSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.SubtitleSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.ClipsSettingsScreen
-import com.jellycine.app.ui.screens.dashboard.settings.InterfaceSettingsScreen
 import com.jellycine.app.ui.screens.player.PlayerScreen
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.ui.screens.screentime.ScreenTimeScreen
@@ -508,6 +501,21 @@ fun AppNavigation() {
                 exitTransition = { textExitTransition(400) }
             ) {
                 InterfaceSettingsScreen(
+                    onNavigateToHomeLayout = {
+                        navController.navigate("home_layout_settings")
+                    },
+                    onBackPressed = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                "home_layout_settings",
+                enterTransition = { textTransition(500) },
+                exitTransition = { textExitTransition(400) }
+            ) {
+                HomeLayoutSettingsScreen(
                     onBackPressed = {
                         navController.popBackStack()
                     }
