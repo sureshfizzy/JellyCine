@@ -113,8 +113,11 @@ object ImageLoaderConfig {
             val originalRequest = chain.request()
             val authHeader = buildAuthHeader()
             val newRequest = originalRequest.newBuilder()
-                .addHeader("Authorization", authHeader)
-                .addHeader("X-Emby-Authorization", authHeader)
+                .apply {
+                    listOf("Authorization", "X-Emby-Authorization")
+                        .filter { originalRequest.header(it) == null }
+                        .forEach { header(it, authHeader) }
+                }
                 .addHeader("Content-Type", "application/json")
                 .build()
 
