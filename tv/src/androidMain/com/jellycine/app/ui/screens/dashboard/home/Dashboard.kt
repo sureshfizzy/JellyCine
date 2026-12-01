@@ -117,6 +117,24 @@ fun Dashboard(
     var persistedHomeSnapshot by remember {
         mutableStateOf<PersistedHomeSnapshot?>(mediaRepository.getPersistedHomeSnapshot())
     }
+    val smartRowLoader = remember(mediaRepository) {
+        SmartRowLoader(mediaRepository, preferences.getSmartRowStats()) { preferences.setSmartRowStats(it) }
+    }
+    val smartRowsState by produceState(
+        selectedCategory to savedSmartRows(smartRowPage(selectedCategory), persistedHomeSnapshot),
+        selectedCategory,
+        hideWatchedEnabled,
+        isNetworkAvailable
+    ) {
+        val category = selectedCategory
+        val page = smartRowPage(category)
+        val saved = savedSmartRows(page, persistedHomeSnapshot)
+        value = category to saved
+        val loaded = if (isNetworkAvailable) smartRowLoader.load(page, hideWatchedEnabled) else emptyList()
+        value = category to loaded.ifEmpty { saved.orEmpty() }
+    }
+    val smartRows = smartRowsState.second.takeIf { smartRowsState.first == selectedCategory }
+    PreloadSmartRowImages(smartRows.orEmpty(), mediaRepository)
     val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
         initial = authRepository.getActiveSessionSnapshot()
     )
@@ -576,7 +594,9 @@ fun Dashboard(
                             sidebarFocusRequester = sidebarFocusRequester,
                             initialChipFocusRequester = headerFocusRequester,
                             heroActionFocusRequester = heroActionEntryFocusRequester,
-                            contentFocusRequester = contentEntryFocusRequester.takeIf { selectedCategory == HomeCategory.HOME },
+                            contentFocusRequester = contentEntryFocusRequester.takeIf {
+                                selectedCategory == HomeCategory.HOME || !smartRows.isNullOrEmpty()
+                            },
                             onHeroZoneFocused = {
                                 onHomeReturnTargetChanged?.invoke(heroActionEntryFocusRequester)
                                 scope.launch { lazyColumnState.animateScrollToItem(0) }
@@ -789,6 +809,22 @@ fun Dashboard(
                         }
                     }
                 }
+
+                val isSmartRowFirst = !ShowMyMediaSection &&
+                    !ShowContinueWatchingSection &&
+                    !ShowNextUpSection &&
+                    (selectedCategory != HomeCategory.HOME || LibrarySections.isEmpty())
+                smartRowSections(
+                    rows = smartRows,
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    initialFocusRequester = contentEntryFocusRequester.takeIf { isSmartRowFirst },
+                    returnFocusRequester = heroActionEntryFocusRequester.takeIf { isSmartRowFirst },
+                    onReturnTargetChanged = onHomeReturnTargetChanged,
+                    onItemClick = onNavigateToDetail,
+                    onNavigateToViewAll = onNavigateToViewAll,
+                    onRowTap = smartRowLoader::recordTap
+                )
             }
         }
     }
@@ -1012,6 +1048,51 @@ private fun LazyListScope.mergedRecentlyAddedRows(
     }
 }
 
+private fun LazyListScope.smartRowSections(
+    rows: List<SmartRowUi>?,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    initialFocusRequester: FocusRequester?,
+    returnFocusRequester: FocusRequester?,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)?,
+    onItemClick: (BaseItemDto) -> Unit,
+    onNavigateToViewAll: (String, String?, String) -> Unit,
+    onRowTap: (String) -> Unit
+) {
+    if (rows == null) {
+        item(key = "smart_rows_loading") {
+            Box(modifier = Modifier.padding(start = TvNavInset)) {
+                GenreSectionSkeleton()
+            }
+        }
+        return
+    }
+    itemsIndexed(rows, key = { _, row -> "smart_row_${row.key}" }) { index, row ->
+        Column(modifier = Modifier.padding(start = TvNavInset)) {
+            BurstLibrarySection(
+                section = HomeLibrarySectionUi(
+                    libraryId = row.viewAllId,
+                    libraryName = "",
+                    collectionType = "smart_row",
+                    items = row.items
+                ),
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                title = smartRowTitle(row),
+                initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
+                returnFocusRequester = returnFocusRequester.takeIf { index == 0 },
+                onReturnTargetChanged = onReturnTargetChanged,
+                onItemClick = { item ->
+                    onRowTap(row.key)
+                    onItemClick(item)
+                },
+                onNavigateToViewAll = onNavigateToViewAll
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+    }
+}
+
 @Composable
 private fun BurstLibrarySection(
     section: HomeLibrarySectionUi,
@@ -1117,13 +1198,8 @@ private fun BurstLibrarySection(
                     modifier = returnTarget.modifier,
                     onClick = {
                         returnTarget.markSelected()
-                        val contentType = when (section.collectionType) {
-                            "movies" -> "MOVIES"
-                            "tvshows" -> "SERIES"
-                            else -> "ALL"
-                        }
                         onNavigateToViewAll(
-                            contentType,
+                            viewAllContentType(section.collectionType),
                             section.libraryId.takeIf { it.isNotBlank() },
                             title ?: sectionTitle
                         )

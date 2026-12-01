@@ -56,6 +56,8 @@ internal fun ViewAllScreen(
     val resolvedTitle = title.takeIf { it.isNotBlank() } ?: stringResource(R.string.view_all_title)
     val isWatchedViewAll = parentId == WATCHED_VIEW_ALL_PARENT_ID
     val isWatchedEpisodeViewAll = isWatchedViewAll && contentType == ContentType.EPISODES
+    val isSmartRow = contentType == ContentType.SMART_ROW
+    val showsBrowseControls = !isWatchedViewAll && !isSmartRow
     var openPanel by remember { mutableStateOf<ViewAllPanel?>(null) }
 
     val displayItems = remember(uiState.items) {
@@ -168,7 +170,7 @@ internal fun ViewAllScreen(
                     mediaRepository = mediaRepository
                 )
 
-                if (!isWatchedViewAll) {
+                if (showsBrowseControls) {
                     ViewAllToolbar(
                         uiState = uiState,
                         onOpenSort = { openPanel = ViewAllPanel.SORT },
@@ -189,7 +191,7 @@ internal fun ViewAllScreen(
                 val gridPadding = PaddingValues(
                     start = TvNavInset + 16.dp,
                     top = GridTopPadding,
-                    end = if (isWatchedViewAll) 32.dp else 48.dp,
+                    end = if (showsBrowseControls) 48.dp else 32.dp,
                     bottom = 96.dp
                 )
 
@@ -343,7 +345,7 @@ internal fun ViewAllScreen(
                 }
             }
 
-            if (!isWatchedViewAll) {
+            if (showsBrowseControls) {
                 AlphabetRail(
                     onLetterSelected = viewModel::jumpToLetter,
                     onMoveLeft = {

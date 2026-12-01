@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.*
 import com.jellycine.data.repository.*
 import com.jellycine.data.model.*
+import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.dashboard.media.*
 
 internal const val VIEW_ALL_COLUMNS = 7
@@ -242,6 +243,12 @@ class ViewAllViewModel(private val context: Context) : ViewModel() {
         nameLessThan: String? = null
     ): Result<QueryResult<BaseItemDto>> = withContext(Dispatchers.IO) {
         val current = request ?: return@withContext Result.success(QueryResult<BaseItemDto>(items = emptyList()))
+        if (current.contentType == ContentType.SMART_ROW) {
+            val items = SmartRowRegistry.items(current.parentId.orEmpty())
+            return@withContext Result.success(
+                QueryResult(items = items.drop(startIndex).take(limit), totalRecordCount = items.size)
+            )
+        }
         val state = _uiState.value
         mediaRepository.getViewAllItems(
             contentType = current.contentType,

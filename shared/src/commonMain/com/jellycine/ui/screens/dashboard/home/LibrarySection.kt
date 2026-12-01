@@ -318,7 +318,7 @@ fun PreloadSmartRowImages(rows: List<SmartRowUi>, mediaRepository: MediaReposito
 }
 
 @Composable
-private fun smartRowTitle(row: SmartRowUi): String {
+fun smartRowTitle(row: SmartRowUi): String {
     val resource = Res.allStringResources["smart_row_${row.titleId}"] ?: return row.titleId
     return row.argument?.let { stringResource(resource, it) } ?: stringResource(resource)
 }
