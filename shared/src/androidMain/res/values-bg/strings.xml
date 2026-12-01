@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Изтеглете филми или епизоди, докато сте онлайн и те ще се появят тук.</string>
     <string name="dashboard_offline_downloads">Изтегляния офлайн</string>
     <string name="dashboard_offline_notice">Няма мрежова връзка. Показване само на изтеглени носители.</string>
-    <string name="dashboard_no_movies_found">Не са намерени филми</string>
-    <string name="dashboard_no_tv_shows_found">Не са намерени телевизионни предавания</string>
     <string name="dashboard_more_info">Повече информация</string>
     <string name="feature_logo_content_description">%1$s лого</string>
     <string name="feature_profile_picture_content_description">Профилна снимка на %1$s</string>

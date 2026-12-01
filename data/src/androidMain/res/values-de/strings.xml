@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Ähnliche Elemente konnten nicht abgerufen werden: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Benutzerelemente konnten nicht abgerufen werden: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Benutzeransichten konnten nicht abgerufen werden: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Fehler beim Abrufen von Elementen nach GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Fehler beim Abrufen der Lebenslaufelemente: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Die nächsten Elemente konnten nicht abgerufen werden: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Staffeln konnten nicht abgerufen werden: %1$d - %2$s</string>

@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">无法获取类似的物品：%1$d-%2$s</string>
     <string name="media_error_fetch_user_items_failed">无法提取用户物品：%1$d</string>
     <string name="media_error_fetch_user_views_failed">无法获取用户视图：%1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">通过 GenreID \'%1$s\' 获取物品时出错:%2$s</string>
     <string name="media_error_fetch_resume_items_failed">无法提取简历项目：%1$d-%2$s</string>
     <string name="media_error_fetch_next_up_items_failed">无法提取下一件物品：%1$d-%2$s</string>
     <string name="media_error_fetch_seasons_failed">无法获取季节：%1$d-%2$s</string>

@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">ล้มเหลวในการดึงรายการที่คล้ายกัน: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">ล้มเหลวในการดึงรายการของผู้ใช้: %1$d</string>
     <string name="media_error_fetch_user_views_failed">ล้มเหลวในการดึงมุมมองของผู้ใช้: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">ข้อผิดพลาดในการดึงรายการโดย GenReid \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">ล้มเหลวในการดึงรายการเรซูเม่: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">ล้มเหลวในการดึงรายการถัดไป: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">ล้มเหลวในการดึงฤดูกาล: %1$d - %2$s</string>

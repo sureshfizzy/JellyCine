@@ -253,8 +253,6 @@
     <string name="dashboard_offline_empty_message">在线下载电影或剧集，它们将显示在此处。</string>
     <string name="dashboard_offline_downloads">离线下载</string>
     <string name="dashboard_offline_notice">没有网络连接。仅显示已下载的媒体。</string>
-    <string name="dashboard_no_movies_found">未找到电影</string>
-    <string name="dashboard_no_tv_shows_found">未找到电视节目</string>
     <string name="dashboard_more_info">更多信息</string>
     <string name="feature_logo_content_description">%1$s 徽标</string>
     <string name="feature_profile_picture_content_description">%1$s 的头像</string>

@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">유사한 항목을 가져오지 못했습니다. %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">사용자 항목을 가져오지 못했습니다. %1$d</string>
     <string name="media_error_fetch_user_views_failed">사용자 뷰를 가져오지 못했습니다. %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">장르 ID \'%1$s \'별로 항목을 가져오는 중 오류가 발생했습니다. %2$s</string>
     <string name="media_error_fetch_resume_items_failed">이력서 항목을 가져오지 못했습니다. %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">다음 항목을 가져오지 못했습니다. %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">시즌을 가져오지 못했습니다: %1$d - %2$s</string>

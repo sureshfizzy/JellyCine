@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Laden Sie Filme oder Episoden herunter, während Sie online sind, und sie werden hier angezeigt.</string>
     <string name="dashboard_offline_downloads">Offline-Downloads</string>
     <string name="dashboard_offline_notice">Keine Netzwerkverbindung. Es werden nur heruntergeladene Medien angezeigt.</string>
-    <string name="dashboard_no_movies_found">Keine Filme gefunden</string>
-    <string name="dashboard_no_tv_shows_found">Keine TV-Sendungen gefunden</string>
     <string name="dashboard_more_info">Mehr Infos</string>
     <string name="feature_logo_content_description">%1$s Logo</string>
     <string name="feature_profile_picture_content_description">Profilbild von %1$s</string>

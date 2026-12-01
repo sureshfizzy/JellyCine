@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Ladda ner filmer eller avsnitt när du är online så visas de här.</string>
     <string name="dashboard_offline_downloads">Nedladdningar offline</string>
     <string name="dashboard_offline_notice">Ingen nätverksanslutning. Visar endast nedladdade media.</string>
-    <string name="dashboard_no_movies_found">Inga filmer hittades</string>
-    <string name="dashboard_no_tv_shows_found">Inga TV-program hittades</string>
     <string name="dashboard_more_info">Mer info</string>
     <string name="feature_logo_content_description">%1$s logotyp</string>
     <string name="feature_profile_picture_content_description">Profilbild av %1$s</string>

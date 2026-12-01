@@ -309,29 +309,6 @@ internal class MediaServerApiClient(
         )
     )
 
-    override suspend fun getItemsByGenre(
-        userId: String,
-        genreIds: String,
-        includeItemTypes: String?,
-        recursive: Boolean?,
-        limit: Int?,
-        sortBy: String?,
-        sortOrder: String?,
-        fields: String?
-    ): ApiResponse<QueryResult<BaseItemDto>> = get(
-        endpoint = "Items",
-        queryParameters = listOf(
-            "userId" to userId,
-            "genreIds" to genreIds,
-            "includeItemTypes" to includeItemTypes,
-            "recursive" to recursive,
-            "limit" to limit,
-            "sortBy" to sortBy,
-            "sortOrder" to sortOrder,
-            "fields" to fields
-        )
-    )
-
     override suspend fun getSeasons(
         seriesId: String,
         userId: String,

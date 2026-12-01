@@ -100,7 +100,6 @@ class AndroidMediaPlatform(private val context: Context) : MediaPlatform {
         MediaMessage.DATA_ERROR_USER_ID_NOT_AVAILABLE -> R.string.data_error_user_id_not_available
         MediaMessage.MEDIA_ERROR_FETCH_EPISODES_FAILED -> R.string.media_error_fetch_episodes_failed
         MediaMessage.MEDIA_ERROR_FETCH_ITEM_FAILED -> R.string.media_error_fetch_item_failed
-        MediaMessage.MEDIA_ERROR_FETCH_ITEMS_BY_GENRE_FAILED -> R.string.media_error_fetch_items_by_genre_failed
         MediaMessage.MEDIA_ERROR_FETCH_LATEST_ITEMS_FAILED -> R.string.media_error_fetch_latest_items_failed
         MediaMessage.MEDIA_ERROR_FETCH_MOVIE_RECOMMENDATIONS_FAILED -> R.string.media_error_fetch_movie_recommendations_failed
         MediaMessage.MEDIA_ERROR_FETCH_NEXT_UP_ITEMS_FAILED -> R.string.media_error_fetch_next_up_items_failed

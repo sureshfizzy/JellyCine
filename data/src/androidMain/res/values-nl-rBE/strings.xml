@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Kon soortgelijke items niet ophalen: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Kon gebruikersitems niet ophalen: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Kon gebruikersweergaven niet ophalen: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Fout bij het ophalen van items met GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Het ophalen van cv-items is mislukt: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Kan volgende items niet ophalen: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Kan de seizoenen niet ophalen: %1$d - %2$s</string>

@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">類似商品の取得に失敗しました:%1$d-%2$s</string>
     <string name="media_error_fetch_user_items_failed">ユーザーアイテムを取得できませんでした:%1$d</string>
     <string name="media_error_fetch_user_views_failed">ユーザービューを取得できませんでした:%1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">ジャンル ID \'%1$s\' によるアイテムの取得中にエラーが発生しました:%2$s</string>
     <string name="media_error_fetch_resume_items_failed">レジュームアイテムの取得に失敗しました:%1$d-%2$s</string>
     <string name="media_error_fetch_next_up_items_failed">次のアイテムを取得できませんでした:%1$d-%2$s</string>
     <string name="media_error_fetch_seasons_failed">シーズンの取得に失敗しました:%1$d-%2$s</string>

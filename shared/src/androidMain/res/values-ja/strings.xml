@@ -253,8 +253,6 @@
     <string name="dashboard_offline_empty_message">オンラインで映画やエピソードをダウンロードすると、ここに表示されます。</string>
     <string name="dashboard_offline_downloads">オフラインダウンロード</string>
     <string name="dashboard_offline_notice">ネットワークに接続されていません。ダウンロードしたメディアのみを表示します。</string>
-    <string name="dashboard_no_movies_found">映画が見つかりません</string>
-    <string name="dashboard_no_tv_shows_found">テレビ番組が見つかりません</string>
     <string name="dashboard_more_info">詳細情報</string>
     <string name="feature_logo_content_description">%1$s ロゴ</string>
     <string name="feature_profile_picture_content_description">%1$s のプロフィール写真</string>

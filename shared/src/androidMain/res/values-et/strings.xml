@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Laadige veebis alla filme või episoode ja need ilmuvad siin.</string>
     <string name="dashboard_offline_downloads">Offline allalaadimine</string>
     <string name="dashboard_offline_notice">Võrguühendus puudub. Ainult allalaaditud meediumi kuvamine.</string>
-    <string name="dashboard_no_movies_found">Filme ei leitud</string>
-    <string name="dashboard_no_tv_shows_found">Telesaadeid ei leitud</string>
     <string name="dashboard_more_info">Rohkem infot</string>
     <string name="feature_logo_content_description">%1$s logo</string>
     <string name="feature_profile_picture_content_description">%1$s profiilipilt</string>

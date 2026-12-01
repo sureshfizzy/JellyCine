@@ -257,8 +257,6 @@
     <string name="dashboard_offline_empty_message">Descarga películas o episodios mientras estés en línea y aparecerán aquí.</string>
     <string name="dashboard_offline_downloads">Descargas sin conexión</string>
     <string name="dashboard_offline_notice">No hay conexión de red. Solo se muestran los archivos multimedia descargados.</string>
-    <string name="dashboard_no_movies_found">No se ha encontrado ninguna película</string>
-    <string name="dashboard_no_tv_shows_found">No se ha encontrado ningún programa de TV</string>
     <string name="dashboard_more_info">Más información</string>
     <string name="feature_logo_content_description">Logotipo %1$s</string>
     <string name="feature_profile_picture_content_description">Foto de perfil de %1$s</string>

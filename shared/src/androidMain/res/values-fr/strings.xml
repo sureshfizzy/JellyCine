@@ -257,8 +257,6 @@
     <string name="dashboard_offline_empty_message">Téléchargez des films ou des épisodes en ligne et ils apparaîtront ici.</string>
     <string name="dashboard_offline_downloads">Téléchargements hors ligne</string>
     <string name="dashboard_offline_notice">Aucune connexion réseau. Afficher uniquement les médias téléchargés.</string>
-    <string name="dashboard_no_movies_found">Aucun film n\'a été trouvé</string>
-    <string name="dashboard_no_tv_shows_found">Aucune émission de télévision n\'a été trouvée</string>
     <string name="dashboard_more_info">Plus d\'informations</string>
     <string name="feature_logo_content_description">logo %1$s</string>
     <string name="feature_profile_picture_content_description">Photo de profil de %1$s</string>

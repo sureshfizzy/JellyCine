@@ -1562,40 +1562,6 @@ class MediaRepository(
         }.sortedBy { it.name } // Sort alphabetically for consistent display
     }
 
-    suspend fun getItemsByGenre(
-        genreId: String,
-        includeItemTypes: String? = null,
-        limit: Int? = 20
-    ): Result<List<BaseItemDto>> {
-        return try {
-            val session = getApiSession() ?: return Result.failure(Exception(platform.text(MediaMessage.DATA_ERROR_SESSION_NOT_AVAILABLE)))
-
-            val response = session.api.getItemsByGenre(
-                userId = session.userId,
-                genreIds = genreId,
-                includeItemTypes = includeItemTypes,
-                recursive = true,
-                limit = limit,
-                sortBy = "DateCreated",
-                sortOrder = "Descending",
-                fields = "Genres,RecursiveItemCount,ChildCount,EpisodeCount,ProductionYear,PremiereDate,EndDate,SeriesName,SeriesId"
-            )
-
-            if (response.isSuccessful && response.body() != null) {
-                val body = response.body()!!
-                val items = body.items ?: emptyList()
-
-                Result.success(items)
-            } else {
-                val errorMsg = "Failed to fetch items by genreId '$genreId': ${response.code()} - ${response.message()}"
-
-                Result.failure(Exception(errorMsg))
-            }
-        } catch (e: Exception) {
-            Result.failure(Exception(platform.text(MediaMessage.MEDIA_ERROR_FETCH_ITEMS_BY_GENRE_FAILED, genreId, e.message.orEmpty()), e))
-        }
-    }
-
     suspend fun getResumeItems(
         parentId: String? = null,
         includeItemTypes: String? = "Movie,Series,Episode",

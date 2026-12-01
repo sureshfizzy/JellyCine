@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Не вдалося отримати подібні елементи: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Не вдалося отримати елементи користувача: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Не вдалося отримати перегляди користувачів: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Помилка при отриманні елементів за допомогою GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Не вдалося отримати елементи резюме: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Не вдалося отримати наступні елементи: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Не вдалося отримати сезони: %1$d - %2$s</string>

@@ -263,8 +263,6 @@
     <string name="dashboard_offline_empty_message">قم بتنزيل الأفلام أو الحلقات أثناء الاتصال بالإنترنت وستظهر هنا.</string>
     <string name="dashboard_offline_downloads">التنزيلات دون اتصال بالإنترنت</string>
     <string name="dashboard_offline_notice">لا يوجد اتصال بالشبكة. عرض الوسائط التي تم تنزيلها فقط.</string>
-    <string name="dashboard_no_movies_found">لم يتم العثور على أفلام</string>
-    <string name="dashboard_no_tv_shows_found">لم يتم العثور على برامج تلفزيونية</string>
     <string name="dashboard_more_info">المزيد من المعلومات</string>
     <string name="feature_logo_content_description">شعار %1$s</string>
     <string name="feature_profile_picture_content_description">صورة الملف الشخصي لـ %1$s</string>

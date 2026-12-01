@@ -57,7 +57,6 @@
     <string name="media_error_fetch_similar_items_failed">Failed to fetch similar items: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Failed to fetch user items: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Failed to fetch user views: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Error fetching items by genreId \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Failed to fetch resume items: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Failed to fetch next up items: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Failed to fetch seasons: %1$d - %2$s</string>

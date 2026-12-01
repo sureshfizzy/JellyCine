@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Не удалось получить похожие товары: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Не удалось получить пользовательские элементы: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Не удалось получить просмотры пользователей: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Ошибка при загрузке элементов по GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Не удалось получить элементы резюме: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Не удалось загрузить следующие элементы: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Не удалось получить сезоны: %1$d - %2$s</string>

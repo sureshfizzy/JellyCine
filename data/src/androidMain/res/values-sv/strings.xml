@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Det gick inte att hämta liknande objekt: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Det gick inte att hämta användarobjekt: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Det gick inte att hämta användarvyer: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Fel vid hämtning av objekt med GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Det gick inte att hämta återupptagningsobjekt: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Det gick inte att hämta nästa objekt: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Det gick inte att hämta säsonger: %1$d - %2$s</string>

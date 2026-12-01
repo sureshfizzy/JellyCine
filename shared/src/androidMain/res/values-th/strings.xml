@@ -253,8 +253,6 @@
     <string name="dashboard_offline_empty_message">ดาวน์โหลดภาพยนตร์หรือตอนขณะออนไลน์และพวกเขาจะปรากฏที่นี่</string>
     <string name="dashboard_offline_downloads">ดาวน์โหลดแบบออฟไลน์</string>
     <string name="dashboard_offline_notice">ไม่มีการเชื่อมต่อเครือข่ายแสดงสื่อที่ดาวน์โหลดมาเท่านั้น</string>
-    <string name="dashboard_no_movies_found">ไม่พบภาพยนตร์</string>
-    <string name="dashboard_no_tv_shows_found">ไม่พบรายการทีวี</string>
     <string name="dashboard_more_info">ข้อมูลเพิ่มเติม</string>
     <string name="feature_logo_content_description">โลโก้ %1$s</string>
     <string name="feature_profile_picture_content_description">รูปโปรไฟล์ของ %1$s</string>

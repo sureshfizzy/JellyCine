@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">أخفق جلب العناصر المماثلة: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">فشل جلب عناصر المستخدم: %1$d</string>
     <string name="media_error_fetch_user_views_failed">فشل جلب مشاهدات المستخدم: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">حدث خطأ أثناء جلب العناصر بواسطة GenReid \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">أخفق جلب عناصر السيرة الذاتية: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">أخفق جلب العناصر التالية: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">فشلت عملية جلب المواسم: %1$d - %2$s</string>

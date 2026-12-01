@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Không thể tìm nạp các mục tương tự: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Không thể tìm nạp các mục người dùng: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Không thể tìm nạp lượt xem của người dùng: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Lỗi khi tìm nạp các mục bằng GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Không thể tìm nạp các mục sơ yếu lý lịch: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Không thể tìm nạp các mục tiếp theo: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Không thể tìm nạp các mùa: %1$d - %2$s</string>

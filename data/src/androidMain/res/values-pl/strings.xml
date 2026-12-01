@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Nie udało się pobrać podobnych elementów: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Pobieranie elementów użytkownika nie powiodło się: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Pobieranie widoków użytkowników nie powiodło się: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Błąd pobierania elementów przez GenReid \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Nie udało się pobrać elementów wznowienia: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Nie udało się pobrać następnych elementów: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Nie udało się pobrać pór roku: %1$d - %2$s</string>

@@ -207,6 +207,27 @@ fun BurstLibrarySection(
     }
 }
 
+fun List<HomeLibrarySectionUi>.mergedRecentlyAdded(): List<BaseItemDto> =
+    flatMap { it.items }
+        .distinctBy { it.id }
+        .sortedByDescending { it.dateCreated.orEmpty() }
+
+fun mergedLibrarySection(items: List<BaseItemDto>) = HomeLibrarySectionUi(
+    libraryId = "",
+    libraryName = "",
+    collectionType = null,
+    items = items
+)
+
+fun List<BaseItemDto>.groupedByAddedAge(): Map<Int, List<BaseItemDto>> = groupBy {
+    val age = it.addedAgeDays() ?: Long.MAX_VALUE
+    when {
+        age <= 1L -> 0
+        age < RecentItemMaxAgeDays -> 1
+        else -> 2
+    }
+}
+
 private fun BaseItemDto.addedAgeDays(): Long? {
     val parts = dateCreated?.take(10)?.split("-")?.mapNotNull { it.toIntOrNull() }
     if (parts == null || parts.size != 3) return null
@@ -229,26 +250,10 @@ fun LazyListScope.mergedRecentlyAddedItems(
     onItemClick: (BaseItemDto) -> Unit = {},
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
 ) {
-    val merged = sections
-        .flatMap { it.items }
-        .distinctBy { it.id }
-        .sortedByDescending { it.dateCreated.orEmpty() }
-    fun mergedSection(items: List<BaseItemDto>) = HomeLibrarySectionUi(
-        libraryId = "",
-        libraryName = "",
-        collectionType = null,
-        items = items
-    )
+    val merged = sections.mergedRecentlyAdded()
 
     if (layout == Preferences.RECENTLY_ADDED_DATE) {
-        val buckets = merged.groupBy {
-            val age = it.addedAgeDays() ?: Long.MAX_VALUE
-            when {
-                age <= 1L -> 0
-                age < RecentItemMaxAgeDays -> 1
-                else -> 2
-            }
-        }
+        val buckets = merged.groupedByAddedAge()
         listOf(
             Res.string.recently_added_today,
             Res.string.recently_added_this_week,
@@ -257,7 +262,7 @@ fun LazyListScope.mergedRecentlyAddedItems(
             val items = buckets[bucket] ?: return@forEachIndexed
             item(key = "recently_added_$bucket") {
                 BurstLibrarySection(
-                    section = mergedSection(items),
+                    section = mergedLibrarySection(items),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     imageHeaders = imageHeaders,
@@ -276,7 +281,7 @@ fun LazyListScope.mergedRecentlyAddedItems(
         val index = if (tabs) selectedIndex.coerceIn(0, sections.size) else 0
         val allLabel = stringResource(Res.string.recently_added_all)
         BurstLibrarySection(
-            section = if (index == 0) mergedSection(merged) else sections[index - 1],
+            section = if (index == 0) mergedLibrarySection(merged) else sections[index - 1],
             mediaRepository = mediaRepository,
             disablePosterEnhancers = disablePosterEnhancers,
             imageHeaders = imageHeaders,

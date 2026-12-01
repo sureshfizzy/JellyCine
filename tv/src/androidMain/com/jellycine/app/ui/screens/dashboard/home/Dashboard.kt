@@ -36,7 +36,6 @@ import com.jellycine.resources.*
 import com.jellycine.app.ui.screens.dashboard.*
 import com.jellycine.app.ui.screens.detail.TvCardFocusStyle
 import androidx.compose.foundation.gestures.*
-import kotlinx.coroutines.sync.*
 import androidx.compose.ui.focus.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.*
@@ -94,6 +93,15 @@ fun Dashboard(
         .collectAsStateWithLifecycle(
             initialValue = preferences.isPosterEnhancersEnabled()
         )
+    val recentlyAddedLayout by preferences.RecentlyAddedLayout()
+        .collectAsStateWithLifecycle(
+            initialValue = preferences.getRecentlyAddedLayout()
+        )
+    val hideWatchedEnabled by preferences.HideWatchedEnabled()
+        .collectAsStateWithLifecycle(
+            initialValue = preferences.isHideWatchedEnabled()
+        )
+    val librarySectionsKey = if (hideWatchedEnabled) "home_library_unwatched" else "home_library_burst"
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
     LaunchedEffect(heroActionEntryFocusRequester) {
@@ -123,13 +131,7 @@ fun Dashboard(
     val queryManager = remember(dashboardSessionKey) {
         DashboardHomeQueryStore.get(dashboardSessionKey)
     }
-    var previousSessionKey by remember { mutableStateOf<String?>(null) }
-
     LaunchedEffect(dashboardSessionKey, isNetworkAvailable) {
-        if (previousSessionKey != null && previousSessionKey != dashboardSessionKey) {
-            Cache.clear()
-        }
-        previousSessionKey = dashboardSessionKey
         persistedHomeSnapshot = mediaRepository.loadPersistedHomeSnapshot()
     }
 
@@ -313,7 +315,7 @@ fun Dashboard(
         }
 
         val homeLibraryBurstQuery = useQuery(
-            key = "home_library_burst",
+            key = librarySectionsKey,
             config = QueryConfig(
                 staleTime = 300_000L,
                 enabled = isTabActive && selectedCategory == HomeCategory.HOME && isNetworkAvailable,
@@ -324,11 +326,12 @@ fun Dashboard(
         ) {
             val result = mediaRepository.getHomeLibrarySections(
                 maxLibraries = null,
-                itemsPerLibrary = 14
+                itemsPerLibrary = 14,
+                hideWatched = hideWatchedEnabled
             )
             result.fold(
                 onSuccess = { sections ->
-                    sections.mapNotNull { section ->
+                    sections.filter { it.items.isNotEmpty() }.mapNotNull { section ->
                         val libraryId = section.library.id ?: return@mapNotNull null
                         HomeLibrarySectionUi(
                             libraryId = libraryId,
@@ -424,7 +427,7 @@ fun Dashboard(
         }
         LaunchedEffect(isTabActive, selectedCategory, isNetworkAvailable) {
             if (isTabActive && selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
-                queryManager.invalidateQuery("home_library_burst")
+                queryManager.invalidateQuery(librarySectionsKey)
                 if (continueWatchingEnabled) {
                     val cachedContinueWatching =
                         queryManager.getQuery<List<BaseItemDto>>("continue_watching_resume_api_v2")
@@ -447,7 +450,7 @@ fun Dashboard(
         ) {
             if (userDataRefreshEvent == null) return@LaunchedEffect
 
-            queryManager.invalidateQuery("home_library_burst")
+            queryManager.invalidateQuery(librarySectionsKey)
             if (continueWatchingEnabled) {
                 queryManager.invalidateQuery("continue_watching_resume_api_v2")
             }
@@ -573,7 +576,7 @@ fun Dashboard(
                             sidebarFocusRequester = sidebarFocusRequester,
                             initialChipFocusRequester = headerFocusRequester,
                             heroActionFocusRequester = heroActionEntryFocusRequester,
-                            contentFocusRequester = contentEntryFocusRequester,
+                            contentFocusRequester = contentEntryFocusRequester.takeIf { selectedCategory == HomeCategory.HOME },
                             onHeroZoneFocused = {
                                 onHomeReturnTargetChanged?.invoke(heroActionEntryFocusRequester)
                                 scope.launch { lazyColumnState.animateScrollToItem(0) }
@@ -730,6 +733,19 @@ fun Dashboard(
                                 )
                             }
                         }
+                    } else if (libraries.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
+                        val isFirstContent = !ShowMyMediaSection && !ShowContinueWatchingSection && !ShowNextUpSection
+                        mergedRecentlyAddedRows(
+                            sections = libraries,
+                            layout = recentlyAddedLayout,
+                            mediaRepository = mediaRepository,
+                            disablePosterEnhancers = disablePosterEnhancers,
+                            initialFocusRequester = contentEntryFocusRequester.takeIf { isFirstContent },
+                            returnFocusRequester = heroActionEntryFocusRequester.takeIf { isFirstContent },
+                            onReturnTargetChanged = onHomeReturnTargetChanged,
+                            onItemClick = onNavigateToDetail,
+                            onNavigateToViewAll = onNavigateToViewAll
+                        )
                     } else if (libraries.isNotEmpty()) {
                         itemsIndexed(
                             items = libraries,
@@ -770,40 +786,6 @@ fun Dashboard(
                                     Spacer(modifier = Modifier.height(6.dp))
                                 }
                             }
-                        }
-                    }
-                } else if (selectedCategory == HomeCategory.MOVIES) {
-                    val topPadding = if (ContinueWatchingItems.isEmpty() && !continueWatchingQuery.isLoading) 16.dp else 0.dp
-
-                    item(key = "movies_genres") {
-                        Column(
-                            modifier = Modifier.padding(start = TvNavInset, top = topPadding)
-                        ) {
-                            MovieGenreSections(
-                                disablePosterEnhancers = disablePosterEnhancers,
-                                initialFocusRequester = contentEntryFocusRequester,
-                                returnFocusRequester = heroActionEntryFocusRequester,
-                                onReturnTargetChanged = onHomeReturnTargetChanged,
-                                onItemClick = onNavigateToDetail,
-                                onNavigateToViewAll = onNavigateToViewAll
-                            )
-                        }
-                    }
-                } else if (selectedCategory == HomeCategory.TV_SHOWS) {
-                    val topPadding = if (ContinueWatchingItems.isEmpty() && !continueWatchingQuery.isLoading) 16.dp else 0.dp
-
-                    item(key = "tv_genres") {
-                        Column(
-                            modifier = Modifier.padding(start = TvNavInset, top = topPadding)
-                        ) {
-                            TVShowGenreSections(
-                                disablePosterEnhancers = disablePosterEnhancers,
-                                initialFocusRequester = contentEntryFocusRequester,
-                                returnFocusRequester = heroActionEntryFocusRequester,
-                                onReturnTargetChanged = onHomeReturnTargetChanged,
-                                onItemClick = onNavigateToDetail,
-                                onNavigateToViewAll = onNavigateToViewAll
-                            )
                         }
                     }
                 }
@@ -957,11 +939,86 @@ private fun HomeMyMediaSection(
     }
 }
 
+private fun LazyListScope.mergedRecentlyAddedRows(
+    sections: List<HomeLibrarySectionUi>,
+    layout: String,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    initialFocusRequester: FocusRequester?,
+    returnFocusRequester: FocusRequester?,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)?,
+    onItemClick: (BaseItemDto) -> Unit,
+    onNavigateToViewAll: (String, String?, String) -> Unit
+) {
+    val merged = sections.mergedRecentlyAdded()
+
+    if (layout == Preferences.RECENTLY_ADDED_DATE) {
+        val buckets = merged.groupedByAddedAge().entries.sortedBy { it.key }
+        itemsIndexed(buckets, key = { _, bucket -> "recently_added_${bucket.key}" }) { index, bucket ->
+            Column(modifier = Modifier.padding(start = TvNavInset)) {
+                BurstLibrarySection(
+                    section = mergedLibrarySection(bucket.value),
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    title = stringResource(
+                        when (bucket.key) {
+                            0 -> R.string.recently_added_today
+                            1 -> R.string.recently_added_this_week
+                            else -> R.string.recently_added_earlier
+                        }
+                    ),
+                    initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
+                    returnFocusRequester = returnFocusRequester.takeIf { index == 0 },
+                    onReturnTargetChanged = onReturnTargetChanged,
+                    onItemClick = onItemClick,
+                    onNavigateToViewAll = onNavigateToViewAll
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
+        return
+    }
+
+    val tabs = layout == Preferences.RECENTLY_ADDED_TABS
+    item(key = "recently_added_$layout") {
+        var selectedIndex by rememberSaveable { mutableStateOf(0) }
+        val index = if (tabs) selectedIndex.coerceIn(0, sections.size) else 0
+        val allLabel = stringResource(R.string.recently_added_all)
+        Column(modifier = Modifier.padding(start = TvNavInset)) {
+            BurstLibrarySection(
+                section = if (index == 0) mergedLibrarySection(merged) else sections[index - 1],
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                title = stringResource(R.string.recently_added),
+                headerContent = if (tabs) {
+                    {
+                        FilterPills(
+                            labels = listOf(allLabel) + sections.map { it.libraryName },
+                            selectedIndex = index,
+                            onSelected = { selectedIndex = it },
+                            pillModifier = returnFocusRequester
+                                ?.let { requester -> Modifier.focusProperties { up = requester } }
+                                ?: Modifier
+                        )
+                    }
+                } else null,
+                initialFocusRequester = initialFocusRequester,
+                returnFocusRequester = returnFocusRequester.takeIf { !tabs },
+                onReturnTargetChanged = onReturnTargetChanged,
+                onItemClick = onItemClick,
+                onNavigateToViewAll = onNavigateToViewAll
+            )
+        }
+    }
+}
+
 @Composable
 private fun BurstLibrarySection(
     section: HomeLibrarySectionUi,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
+    title: String? = null,
+    headerContent: (@Composable () -> Unit)? = null,
     initialFocusRequester: FocusRequester? = null,
     returnFocusRequester: FocusRequester? = null,
     onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
@@ -993,7 +1050,7 @@ private fun BurstLibrarySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.dashboard_recently_added, sectionTitle),
+                text = title ?: stringResource(R.string.dashboard_recently_added, sectionTitle),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -1001,6 +1058,8 @@ private fun BurstLibrarySection(
             )
 
         }
+
+        headerContent?.invoke()
 
         if (section.items.isEmpty()) {
             Box(
@@ -1053,7 +1112,7 @@ private fun BurstLibrarySection(
                 )
             }
             item(key = "view_all", contentType = "view_all_card") {
-                val returnTarget = rememberTvReturnTarget("library_view_all:${section.libraryId}")
+                val returnTarget = rememberTvReturnTarget("library_view_all:${section.libraryId}:${title.orEmpty()}")
                 ViewAllCard(
                     modifier = returnTarget.modifier,
                     onClick = {
@@ -1063,7 +1122,11 @@ private fun BurstLibrarySection(
                             "tvshows" -> "SERIES"
                             else -> "ALL"
                         }
-                        onNavigateToViewAll(contentType, section.libraryId, sectionTitle)
+                        onNavigateToViewAll(
+                            contentType,
+                            section.libraryId.takeIf { it.isNotBlank() },
+                            title ?: sectionTitle
+                        )
                     }
                 )
             }
@@ -1396,580 +1459,5 @@ fun DashboardPreview() {
             .background(Color.Black)
     ) {
         Dashboard()
-    }
-}
-
-private object Cache {
-    private val cache = mutableMapOf<String, CacheEntry<Any>>()
-    private const val MAX_CACHE_SIZE = 50
-    private const val MEMORY_CLEANUP_INTERVAL = 300_000L // 5 minutes
-    private var lastCleanup = 0L
-
-    @Stable
-    @Immutable
-    private data class CacheEntry<T>(
-        val data: T,
-        val timestamp: Long,
-        val accessCount: Int = 0,
-        val lastAccessed: Long = System.currentTimeMillis()
-    )
-
-    @Suppress("UNCHECKED_CAST")
-    fun <T> get(key: String): T? {
-        cleanupIfNeeded()
-        val entry = cache[key] as? CacheEntry<T>
-        if (entry != null) {
-            cache[key] = entry.copy(
-                accessCount = entry.accessCount + 1,
-                lastAccessed = System.currentTimeMillis()
-            ) as CacheEntry<Any>
-        }
-        return entry?.data
-    }
-
-    fun <T> put(key: String, data: T) {
-        cleanupIfNeeded()
-
-        if (cache.size >= MAX_CACHE_SIZE) {
-            val oldestKey = cache.entries
-                .minByOrNull { it.value.lastAccessed }
-                ?.key
-            oldestKey?.let { cache.remove(it) }
-        }
-
-        cache[key] = CacheEntry(
-            data = data as Any,
-            timestamp = System.currentTimeMillis()
-        )
-    }
-
-    fun isStale(key: String, staleTime: Long): Boolean {
-        val entry = cache[key] ?: return true
-        return System.currentTimeMillis() - entry.timestamp > staleTime
-    }
-
-    fun invalidate(key: String) {
-        cache.remove(key)
-    }
-
-    fun invalidatePattern(pattern: String) {
-        val keysToRemove = cache.keys.filter { it.contains(pattern) }
-        keysToRemove.forEach { cache.remove(it) }
-    }
-
-    private fun cleanupIfNeeded() {
-        val now = System.currentTimeMillis()
-        if (now - lastCleanup > MEMORY_CLEANUP_INTERVAL) {
-            val cutoff = now - 3_600_000L
-            val keysToRemove = cache.entries
-                .filter { it.value.lastAccessed < cutoff }
-                .map { it.key }
-            keysToRemove.forEach { cache.remove(it) }
-            lastCleanup = now
-        }
-    }
-
-    fun clear() {
-        cache.clear()
-    }
-
-    fun getStats(): String {
-        return "Cache size: ${cache.size}/$MAX_CACHE_SIZE"
-    }
-}
-
-private object GenreCache {
-    fun RefreshMovieGenres(): Boolean {
-        return Cache.isStale("movie_genres", 600_000L)
-    }
-
-    fun RefreshTVGenres(): Boolean {
-        return Cache.isStale("tv_genres", 600_000L)
-    }
-
-    fun RefreshGenreItems(genreId: String): Boolean {
-        val cacheKey = "genre_items_$genreId"
-        if (Cache.isStale(cacheKey, 300_000L)) {
-            return true
-        }
-        val cachedItems = Cache.get<List<BaseItemDto>>(cacheKey) ?: return true
-        if (cachedItems.isEmpty()) {
-            return true
-        }
-        val hasYearMetadata = cachedItems.any { item ->
-            item.productionYear != null ||
-                !item.premiereDate.isNullOrBlank() ||
-                !item.endDate.isNullOrBlank()
-        }
-        return !hasYearMetadata
-    }
-
-    fun updateMovieGenres(genres: List<BaseItemDto>) {
-        Cache.put("movie_genres", genres)
-    }
-
-    fun updateTVGenres(genres: List<BaseItemDto>) {
-        Cache.put("tv_genres", genres)
-    }
-
-    fun updateGenreItems(genreId: String, items: List<BaseItemDto>) {
-        Cache.put("genre_items_$genreId", items)
-    }
-
-    fun getGenreItems(genreId: String): List<BaseItemDto> {
-        return Cache.get("genre_items_$genreId") ?: emptyList()
-    }
-
-    val movieGenres: List<BaseItemDto>
-        get() = Cache.get("movie_genres") ?: emptyList()
-
-    val tvGenres: List<BaseItemDto>
-        get() = Cache.get("tv_genres") ?: emptyList()
-}
-
-private object LibraryCache {
-    fun RefreshLibraryViews(): Boolean {
-        return Cache.isStale("library_views", 600_000L)
-    }
-
-    fun updateLibraryViews(views: List<BaseItemDto>) {
-        Cache.put("library_views", views)
-    }
-
-    fun RefreshLibraryItems(libraryId: String): Boolean {
-        return Cache.isStale("library_$libraryId", 300_000L)
-    }
-
-    fun updateLibraryItems(libraryId: String, items: List<BaseItemDto>) {
-        Cache.put("library_$libraryId", items)
-    }
-
-    fun getLibraryItems(libraryId: String): List<BaseItemDto> {
-        return Cache.get("library_$libraryId") ?: emptyList()
-    }
-
-    val libraryViews: List<BaseItemDto>
-        get() = Cache.get("library_views") ?: emptyList()
-}
-
-@Composable
-private fun MovieGenreSections(
-    disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester? = null,
-    returnFocusRequester: FocusRequester? = null,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
-    onItemClick: (BaseItemDto) -> Unit = {},
-    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
-) {
-    val context = LocalContext.current
-    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
-
-    var movieGenres by remember { mutableStateOf(GenreCache.movieGenres) }
-    var isLoading by remember { mutableStateOf(GenreCache.RefreshMovieGenres()) }
-
-    LaunchedEffect(Unit) {
-        if (GenreCache.RefreshMovieGenres()) {
-            isLoading = true
-            try {
-                withContext(Dispatchers.IO) {
-                    val result = mediaRepository.getFilteredGenres(includeItemTypes = "Movie")
-
-                    withContext(Dispatchers.Main) {
-                        result.fold(
-                            onSuccess = { genres ->
-                                GenreCache.updateMovieGenres(genres)
-                                movieGenres = genres
-                                isLoading = false
-                            },
-                            onFailure = { error ->
-                                isLoading = false
-                            }
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                isLoading = false
-            }
-        } else {
-            movieGenres = GenreCache.movieGenres
-            isLoading = false
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-    ) {
-        if (isLoading) {
-            GenreSectionSkeleton(sectionCount = 6)
-        } else {
-            movieGenres.forEachIndexed { index, genre ->
-                ProgressiveMovieGenreSection(
-                    genre = genre,
-                    mediaRepository = mediaRepository,
-                    disablePosterEnhancers = disablePosterEnhancers,
-                    initialFocusRequester = if (index == 0) initialFocusRequester else null,
-                    returnFocusRequester = if (index == 0) returnFocusRequester else null,
-                    onReturnTargetChanged = onReturnTargetChanged,
-                    onItemClick = onItemClick,
-                    onNavigateToViewAll = onNavigateToViewAll
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TVShowGenreSections(
-    disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester? = null,
-    returnFocusRequester: FocusRequester? = null,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
-    onItemClick: (BaseItemDto) -> Unit = {},
-    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
-) {
-    val context = LocalContext.current
-    val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
-
-    var tvGenres by remember { mutableStateOf(GenreCache.tvGenres) }
-    var isLoading by remember { mutableStateOf(GenreCache.RefreshTVGenres()) }
-
-    LaunchedEffect(Unit) {
-        if (GenreCache.RefreshTVGenres()) {
-            isLoading = true
-            try {
-                val result = mediaRepository.getFilteredGenres(includeItemTypes = "Series")
-                result.fold(
-                    onSuccess = { genres ->
-                        GenreCache.updateTVGenres(genres)
-                        tvGenres = genres
-                        isLoading = false
-                    },
-                    onFailure = { error ->
-                        isLoading = false
-                    }
-                )
-            } catch (e: Exception) {
-                isLoading = false
-            }
-        } else {
-            tvGenres = GenreCache.tvGenres
-            isLoading = false
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-    ) {
-        if (isLoading) {
-            GenreSectionSkeleton(sectionCount = 6)
-        } else {
-            tvGenres.forEachIndexed { index, genre ->
-                ProgressiveTVShowGenreSection(
-                    genre = genre,
-                    mediaRepository = mediaRepository,
-                    disablePosterEnhancers = disablePosterEnhancers,
-                    initialFocusRequester = if (index == 0) initialFocusRequester else null,
-                    returnFocusRequester = if (index == 0) returnFocusRequester else null,
-                    onReturnTargetChanged = onReturnTargetChanged,
-                    onItemClick = onItemClick,
-                    onNavigateToViewAll = onNavigateToViewAll
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressiveMovieGenreSection(
-    genre: BaseItemDto,
-    mediaRepository: MediaRepository,
-    disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester? = null,
-    returnFocusRequester: FocusRequester? = null,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
-    onItemClick: (BaseItemDto) -> Unit = {},
-    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
-) {
-    val genreId = genre.id ?: return // Skip if no genre ID
-    var genreMovies by remember(genreId) { mutableStateOf(GenreCache.getGenreItems(genreId)) }
-    var isLoading by remember(genreId) { mutableStateOf(GenreCache.RefreshGenreItems(genreId)) }
-    val genreTitle = genre.name ?: stringResource(R.string.movies)
-
-    LaunchedEffect(genreId) {
-        if (GenreCache.RefreshGenreItems(genreId)) {
-            isLoading = true
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    mediaRepository.getItemsByGenre(
-                        genreId = genreId,
-                        includeItemTypes = "Movie",
-                        limit = 20
-                    )
-                }
-
-                result.fold(
-                    onSuccess = { items ->
-                        val validItems = items.filter {
-                            it.id != null && !it.name.isNullOrBlank()
-                        }
-                        GenreCache.updateGenreItems(genreId, validItems)
-                        genreMovies = validItems
-                    },
-                    onFailure = {
-                        genreMovies = emptyList()
-                    }
-                )
-                isLoading = false
-            } catch (e: Exception) {
-                isLoading = false
-            }
-        } else {
-            genreMovies = GenreCache.getGenreItems(genreId)
-            isLoading = false
-        }
-    }
-
-    val rowEntryFocusRequester = remember { FocusRequester() }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = genreTitle,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-        }
-
-        when {
-            isLoading -> {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                ) {
-                    items(4) { index ->
-                        PosterSkeleton()
-                    }
-                }
-            }
-            genreMovies.isNotEmpty() -> {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRestorer(rowEntryFocusRequester)
-                        .focusGroup()
-                ) {
-                    items(
-                        count = genreMovies.size,
-                        key = { index -> "${genreMovies[index].id ?: "genre_movie"}_$index" },
-                        contentType = { "genre_movie_card" }
-                    ) { index ->
-                        val cardFocusRequester = remember(genreMovies[index].id, index) { FocusRequester() }
-                        val returnTarget = rememberTvReturnTarget("genre_item:$genreId:${genreMovies[index].id}")
-                        LibraryItemCard(
-                            item = genreMovies[index],
-                            cardModifier = returnTarget.modifier.then(entryCardModifier(
-                                cardFocusRequester = cardFocusRequester,
-                                initialFocusRequester = if (index == 0) initialFocusRequester else null,
-                                returnFocusRequester = if (index == 0) returnFocusRequester else null,
-                                rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
-                                onReturnTargetChanged = onReturnTargetChanged
-                            )),
-                            mediaRepository = mediaRepository,
-                            disableImageEnhancers = disablePosterEnhancers,
-                            onClick = {
-                                returnTarget.markSelected()
-                                onItemClick(genreMovies[index])
-                            }
-                        )
-                    }
-                    item(key = "view_all", contentType = "view_all_card") {
-                        val returnTarget = rememberTvReturnTarget("genre_view_all:$genreId")
-                        ViewAllCard(
-                            modifier = returnTarget.modifier,
-                            onClick = {
-                                returnTarget.markSelected()
-                                onNavigateToViewAll("MOVIES_GENRE", genre.id, genreTitle)
-                            }
-                        )
-                    }
-                }
-            }
-            else -> {
-                if (!isLoading && genreMovies.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.dashboard_no_movies_found),
-                        color = Color.Gray.copy(alpha = 0.5f),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressiveTVShowGenreSection(
-    genre: BaseItemDto,
-    mediaRepository: MediaRepository,
-    disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester? = null,
-    returnFocusRequester: FocusRequester? = null,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
-    onItemClick: (BaseItemDto) -> Unit = {},
-    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
-) {
-    val genreId = genre.id ?: return // Skip if no genre ID
-    var genreShows by remember(genreId) { mutableStateOf(GenreCache.getGenreItems("tv_$genreId")) }
-    var isLoading by remember(genreId) { mutableStateOf(GenreCache.RefreshGenreItems("tv_$genreId")) }
-    val genreTitle = genre.name ?: stringResource(R.string.tv_shows)
-
-    LaunchedEffect(genreId) {
-        val cacheKey = "tv_$genreId"
-        if (GenreCache.RefreshGenreItems(cacheKey)) {
-            isLoading = true
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    mediaRepository.getItemsByGenre(
-                        genreId = genreId,
-                        includeItemTypes = "Series",
-                        limit = 20
-                    )
-                }
-
-                result.fold(
-                    onSuccess = { items ->
-                        val validItems = items.filter {
-                            it.id != null && !it.name.isNullOrBlank()
-                        }
-                        GenreCache.updateGenreItems(cacheKey, validItems)
-                        genreShows = validItems
-                    },
-                    onFailure = {
-                        genreShows = emptyList()
-                    }
-                )
-                isLoading = false
-            } catch (e: Exception) {
-                isLoading = false
-            }
-        } else {
-            genreShows = GenreCache.getGenreItems("tv_$genreId")
-            isLoading = false
-        }
-    }
-
-    val rowEntryFocusRequester = remember { FocusRequester() }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = genreTitle,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-        }
-
-        when {
-            isLoading -> {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(4) {
-                        PosterSkeleton()
-                    }
-                }
-            }
-            genreShows.isNotEmpty() -> {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                        .focusRestorer(rowEntryFocusRequester)
-                        .focusGroup()
-                ) {
-                    itemsIndexed(
-                        items = genreShows,
-                        key = { index, show -> "${show.id ?: "${show.name}_${show.type}"}_$index" },
-                        contentType = { _, _ -> "genre_show_card" }
-                    ) { _, show ->
-                        val cardFocusRequester = remember(show.id, show.name) { FocusRequester() }
-                        val returnTarget = rememberTvReturnTarget("genre_item:$genreId:${show.id}")
-                        LibraryItemCard(
-                            item = show,
-                            cardModifier = returnTarget.modifier.then(entryCardModifier(
-                                cardFocusRequester = cardFocusRequester,
-                                initialFocusRequester = if (genreShows.firstOrNull()?.id == show.id) initialFocusRequester else null,
-                                returnFocusRequester = if (genreShows.firstOrNull()?.id == show.id) returnFocusRequester else null,
-                                rowEntryFocusRequester = if (genreShows.firstOrNull()?.id == show.id) rowEntryFocusRequester else null,
-                                onReturnTargetChanged = onReturnTargetChanged
-                            )),
-                            mediaRepository = mediaRepository,
-                            disableImageEnhancers = disablePosterEnhancers,
-                            onClick = {
-                                returnTarget.markSelected()
-                                onItemClick(show)
-                            }
-                        )
-                    }
-                    item(key = "view_all", contentType = "view_all_card") {
-                        val returnTarget = rememberTvReturnTarget("genre_view_all:$genreId")
-                        ViewAllCard(
-                            modifier = returnTarget.modifier,
-                            onClick = {
-                                returnTarget.markSelected()
-                                onNavigateToViewAll("TVSHOWS_GENRE", genre.id, genreTitle)
-                            }
-                        )
-                    }
-                }
-            }
-            else -> {
-                if (!isLoading && genreShows.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.dashboard_no_tv_shows_found),
-                        color = Color.Gray.copy(alpha = 0.5f),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-            }
-        }
     }
 }

@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Nepodařilo se načíst podobné položky: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Nepodařilo se načíst uživatelské položky: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Nepodařilo se načíst zobrazení uživatelů: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Chyba při načítání položek pomocí GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Nepodařilo se načíst položky obnovení: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Nepodařilo se načíst další položky: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Nepodařilo se načíst roční období: %1$d - %2$s</string>

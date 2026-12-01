@@ -259,8 +259,6 @@
     <string name="dashboard_offline_empty_message">Завантажуйте фільми або епізоди, перебуваючи в Інтернеті, і вони з\'являться тут.</string>
     <string name="dashboard_offline_downloads">Завантаження в автономному режимі</string>
     <string name="dashboard_offline_notice">Немає підключення до мережі. Показ лише завантажених носіїв.</string>
-    <string name="dashboard_no_movies_found">Фільмів не знайдено</string>
-    <string name="dashboard_no_tv_shows_found">Телешоу не знайдено</string>
     <string name="dashboard_more_info">Більше інформації</string>
     <string name="feature_logo_content_description">%1$s логотип</string>
     <string name="feature_profile_picture_content_description">Фото профілю %1$s</string>

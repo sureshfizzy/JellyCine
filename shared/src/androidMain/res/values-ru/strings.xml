@@ -259,8 +259,6 @@
     <string name="dashboard_offline_empty_message">Скачайте фильмы или эпизоды, находясь в сети, и они появятся здесь.</string>
     <string name="dashboard_offline_downloads">Оффлайн-загрузки</string>
     <string name="dashboard_offline_notice">Нет подключения к сети. Отображаются только загруженные медиафайлы.</string>
-    <string name="dashboard_no_movies_found">Фильмы не найдены</string>
-    <string name="dashboard_no_tv_shows_found">ТВ-шоу не найдено</string>
     <string name="dashboard_more_info">Дополнительная информация</string>
     <string name="feature_logo_content_description">логотип %1$s</string>
     <string name="feature_profile_picture_content_description">Изображение профиля %1$s</string>

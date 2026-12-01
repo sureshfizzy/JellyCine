@@ -42,7 +42,6 @@ internal fun ViewAllScreen(
     contentType: ContentType,
     parentId: String? = null,
     title: String = "",
-    genreId: String? = null,
     onDestinationSelected: (DashboardDestination) -> Unit = {},
     onItemClick: (BaseItemDto) -> Unit
 ) {
@@ -64,13 +63,13 @@ internal fun ViewAllScreen(
     }
 
     val restoreFocusRequester = remember { FocusRequester() }
-    var focusedItemKey by rememberSaveable(contentType, parentId, genreId) {
+    var focusedItemKey by rememberSaveable(contentType, parentId) {
         mutableStateOf<String?>(null)
     }
-    var handledResetToken by rememberSaveable(contentType, parentId, genreId) {
+    var handledResetToken by rememberSaveable(contentType, parentId) {
         mutableIntStateOf(0)
     }
-    var focusedItemIndex by rememberSaveable(contentType, parentId, genreId) {
+    var focusedItemIndex by rememberSaveable(contentType, parentId) {
         mutableIntStateOf(0)
     }
     var pendingFocus by remember { mutableStateOf(true) }
@@ -96,8 +95,8 @@ internal fun ViewAllScreen(
         if (focusedPosterRemoved) pendingFocus = true
     }
 
-    LaunchedEffect(contentType, parentId, genreId) {
-        viewModel.ensureItemsLoaded(contentType, parentId, genreId)
+    LaunchedEffect(contentType, parentId) {
+        viewModel.ensureItemsLoaded(contentType, parentId)
     }
 
     LaunchedEffect(userDataRefreshEvent) {

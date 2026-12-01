@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -16,7 +17,8 @@ import androidx.compose.ui.unit.sp
 fun FilterPills(
     labels: List<String>,
     selectedIndex: Int,
-    onSelected: (Int) -> Unit
+    onSelected: (Int) -> Unit,
+    pillModifier: Modifier = Modifier
 ) {
     Row(
         modifier = Modifier
@@ -28,10 +30,15 @@ fun FilterPills(
     ) {
         labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
+            var focused by remember { mutableStateOf(false) }
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = if (selected) Color.White else Color.White.copy(alpha = 0.12f),
-                modifier = Modifier.clickable { onSelected(index) }
+                modifier = pillModifier
+                    .onFocusChanged { focused = it.isFocused }
+                    .scale(if (focused) 1.12f else 1f)
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onSelected(index) }
             ) {
                 Text(
                     text = label,

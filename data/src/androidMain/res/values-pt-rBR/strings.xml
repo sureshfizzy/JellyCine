@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Falha ao buscar itens semelhantes: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Falha ao buscar itens do usuário: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Falha ao obter visualizações do usuário: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Erro ao buscar itens por genreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Falha ao buscar itens de currículo: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Falha ao buscar os próximos itens: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Falha ao buscar as temporadas: %1$d - %2$s</string>

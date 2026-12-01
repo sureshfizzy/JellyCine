@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Benzer öğeler alınamadı: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Kullanıcı öğeleri alınamadı: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Kullanıcı görünümleri alınamadı: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">GenreID \'%1$s\' tarafından öğeler alınırken hata oluştu: %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Özgeçmiş öğeleri alınamadı: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Sonraki öğeler alınamadı: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Mevsimler getirilemedi: %1$d - %2$s</string>

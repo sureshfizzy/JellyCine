@@ -253,8 +253,6 @@
     <string name="dashboard_offline_empty_message">Tải xuống phim hoặc tập phim khi trực tuyến và chúng sẽ xuất hiện tại đây.</string>
     <string name="dashboard_offline_downloads">Tải xuống ngoại tuyến</string>
     <string name="dashboard_offline_notice">Không có kết nối mạng. Chỉ hiển thị phương tiện đã tải xuống.</string>
-    <string name="dashboard_no_movies_found">Không tìm thấy phim</string>
-    <string name="dashboard_no_tv_shows_found">Không tìm thấy chương trình truyền hình</string>
     <string name="dashboard_more_info">Thêm thông tin</string>
     <string name="feature_logo_content_description">%1$s biểu tượng</string>
     <string name="feature_profile_picture_content_description">Ảnh đại diện của %1$s</string>

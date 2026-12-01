@@ -112,7 +112,8 @@ fun DashboardContainer(
         if (currentRoute == DashboardDestination.Home.route) {
             dashboardFocus.requestHomeReturnFocus() ||
                 runCatching { dashboardFocus.homeHeader.requestFocus(FocusDirection.Enter) }.getOrDefault(false) ||
-                runCatching { dashboardFocus.homeContent.requestFocus() }.getOrDefault(false)
+                runCatching { dashboardFocus.homeContent.requestFocus() }.getOrDefault(false) ||
+                runCatching { contentFocus.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
         } else {
             runCatching { contentFocus.requestFocus() }.getOrDefault(false)
         }

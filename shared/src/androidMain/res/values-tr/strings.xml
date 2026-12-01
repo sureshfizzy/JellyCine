@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Çevrimiçi iken filmleri veya bölümleri indirin ve burada görünecekler.</string>
     <string name="dashboard_offline_downloads">Çevrimdışı İndirmeler</string>
     <string name="dashboard_offline_notice">Ağ bağlantısı yok. Yalnızca indirilen medya gösteriliyor.</string>
-    <string name="dashboard_no_movies_found">Film bulunamadı</string>
-    <string name="dashboard_no_tv_shows_found">TV şovu bulunamadı</string>
     <string name="dashboard_more_info">Daha Fazla Bilgi</string>
     <string name="feature_logo_content_description">%1$s logosu</string>
     <string name="feature_profile_picture_content_description">Profil fotoğrafı %1$s</string>

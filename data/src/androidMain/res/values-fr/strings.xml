@@ -80,7 +80,6 @@
     <string name="download_error_no_episodes_queued">Aucun épisode n\'a pu être mis en file d\'attente</string>
     <string name="download_error_no_episodes_found_to_download">Aucun épisode à télécharger n\'a été trouvé</string>
     <string name="auth_error_invalid_url_scheme">Format d\'URL non valide. L\'URL doit commencer par http ://ou https ://</string>
-    <string name="media_error_fetch_items_by_genre_failed">Erreur lors de la récupération des éléments par GenreID \'%1$s\' : %2$s</string>
     <string name="media_error_fetch_item_failed">Impossible de récupérer l\'article : %1$d</string>
     <string name="media_error_fetch_seasons_failed">Impossible de récupérer les saisons : %1$d - %2$s</string>
     <string name="seerr_error_current_user_parse">Impossible d\'analyser l\'utilisateur actuel de Seerr.</string>

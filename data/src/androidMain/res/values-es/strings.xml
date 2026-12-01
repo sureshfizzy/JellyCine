@@ -54,7 +54,6 @@
     <string name="media_error_fetch_similar_items_failed">No se pudieron obtener artículos similares: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">No se pudieron recuperar los elementos del usuario: %1$d</string>
     <string name="media_error_fetch_user_views_failed">No se pudieron obtener las vistas de usuario: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Error al buscar elementos por GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">No se pudieron recuperar los elementos del currículum: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">No se pudieron obtener los siguientes objetos: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">No se pudieron obtener las temporadas: %1$d - %2$s</string>

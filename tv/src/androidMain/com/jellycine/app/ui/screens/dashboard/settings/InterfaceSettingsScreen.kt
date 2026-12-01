@@ -18,6 +18,12 @@ private val CarouselColor = SettingsPalette.Purple
 private val ContinueWatchingColor = Color(0xFFF59E0B)
 private val MergeColor = Color(0xFF14B8A6)
 private val EmbyColor = Color(0xFF10B981)
+private val RecentlyAddedLabels = mapOf(
+    Preferences.RECENTLY_ADDED_LIBRARIES to R.string.home_layout_libraries,
+    Preferences.RECENTLY_ADDED_MIXED to R.string.home_layout_mixed,
+    Preferences.RECENTLY_ADDED_TABS to R.string.home_layout_tabs,
+    Preferences.RECENTLY_ADDED_DATE to R.string.home_layout_by_date
+)
 
 @Composable
 fun InterfaceSettingsScreen() {
@@ -34,6 +40,10 @@ fun InterfaceSettingsScreen() {
         .collectAsStateWithLifecycle(initialValue = preferences.isContinueWatchingEnabled())
     val nextUpEnabled by preferences.NextUpEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isNextUpEnabled())
+    val recentlyAddedLayout by preferences.RecentlyAddedLayout()
+        .collectAsStateWithLifecycle(initialValue = preferences.getRecentlyAddedLayout())
+    val hideWatchedEnabled by preferences.HideWatchedEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isHideWatchedEnabled())
     val mergeVersionsEnabled by preferences.MergeVersionsEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isMergeVersionsEnabled())
     val themeMusicMode by preferences.themeMusicMode()
@@ -74,6 +84,35 @@ fun InterfaceSettingsScreen() {
                 summary = stringResource(R.string.interface_next_up_subtitle),
                 control = SettingsControl.Toggle(nextUpEnabled),
                 onClick = { preferences.setNextUpEnabled(!nextUpEnabled) }
+            )
+        )
+    )
+
+    val homeLayoutGroup = SettingsGroup(
+        key = "home_layout",
+        icon = Icons.Rounded.ViewAgenda,
+        title = stringResource(R.string.settings_home_layout),
+        rows = listOf(
+            SettingsRow(
+                key = "recently_added",
+                icon = Icons.Rounded.ViewAgenda,
+                accentColor = CarouselColor,
+                title = stringResource(R.string.home_layout_recently_added),
+                summary = stringResource(R.string.home_layout_recently_added_subtitle),
+                value = stringResource(RecentlyAddedLabels.getValue(recentlyAddedLayout)),
+                control = SettingsControl.Cycle,
+                onClick = {
+                    preferences.setRecentlyAddedLayout(RecentlyAddedLabels.keys.toList().after(recentlyAddedLayout))
+                }
+            ),
+            SettingsRow(
+                key = "hide_watched",
+                icon = Icons.Rounded.VisibilityOff,
+                accentColor = HomeColor,
+                title = stringResource(R.string.home_layout_hide_watched),
+                summary = stringResource(R.string.home_layout_hide_watched_subtitle),
+                control = SettingsControl.Toggle(hideWatchedEnabled),
+                onClick = { preferences.setHideWatchedEnabled(!hideWatchedEnabled) }
             )
         )
     )
@@ -131,7 +170,7 @@ fun InterfaceSettingsScreen() {
 
     SettingsPage(
         title = stringResource(R.string.settings_interface),
-        groups = listOf(homeGroup, detailsGroup)
+        groups = listOf(homeGroup, homeLayoutGroup, detailsGroup)
     )
 
     if (showVolumeDrawer) {

@@ -255,8 +255,6 @@
     <string name="dashboard_offline_empty_message">Download films of afleveringen terwijl je online bent en ze verschijnen hier.</string>
     <string name="dashboard_offline_downloads">Offline downloaden</string>
     <string name="dashboard_offline_notice">Geen netwerkverbinding. Alleen gedownloade media worden weergegeven.</string>
-    <string name="dashboard_no_movies_found">Geen films gevonden</string>
-    <string name="dashboard_no_tv_shows_found">Geen tv-programma\'s gevonden</string>
     <string name="dashboard_more_info">Meer info</string>
     <string name="feature_logo_content_description">%1$s -logo</string>
     <string name="feature_profile_picture_content_description">Profielfoto van %1$s</string>

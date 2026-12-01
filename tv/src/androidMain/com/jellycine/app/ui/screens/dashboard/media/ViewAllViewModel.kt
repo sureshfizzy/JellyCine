@@ -24,10 +24,9 @@ class ViewAllViewModel(private val context: Context) : ViewModel() {
 
     fun ensureItemsLoaded(
         contentType: ContentType,
-        parentId: String? = null,
-        genreId: String? = null
+        parentId: String? = null
     ) {
-        val newRequest = ViewAllRequest(contentType, parentId, genreId)
+        val newRequest = ViewAllRequest(contentType, parentId)
         if (request == newRequest && _uiState.value.items.isNotEmpty()) return
         request = newRequest
         loadGenres(newRequest)
@@ -247,7 +246,7 @@ class ViewAllViewModel(private val context: Context) : ViewModel() {
         mediaRepository.getViewAllItems(
             contentType = current.contentType,
             parentId = current.parentId,
-            genreId = current.genreId,
+            genreId = null,
             genres = state.selectedGenres,
             sortBy = state.sortBy,
             sortOrder = state.sortOrder,
@@ -266,8 +265,7 @@ private data class FetchedItems(
 
 private data class ViewAllRequest(
     val contentType: ContentType,
-    val parentId: String?,
-    val genreId: String?
+    val parentId: String?
 )
 
 data class ViewAllUiState(

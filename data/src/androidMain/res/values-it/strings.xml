@@ -51,7 +51,6 @@
     <string name="media_error_fetch_similar_items_failed">Impossibile recuperare articoli simili: %1$d - %2$s</string>
     <string name="media_error_fetch_user_items_failed">Recupero degli elementi utente non riuscito: %1$d</string>
     <string name="media_error_fetch_user_views_failed">Recupero delle visualizzazioni utente non riuscito: %1$d</string>
-    <string name="media_error_fetch_items_by_genre_failed">Errore durante il recupero degli elementi tramite GenreID \'%1$s\': %2$s</string>
     <string name="media_error_fetch_resume_items_failed">Recupero degli elementi del curriculum non riuscito: %1$d - %2$s</string>
     <string name="media_error_fetch_next_up_items_failed">Recupero degli articoli successivi non riuscito: %1$d - %2$s</string>
     <string name="media_error_fetch_seasons_failed">Impossibile recuperare le stagioni: %1$d - %2$s</string>

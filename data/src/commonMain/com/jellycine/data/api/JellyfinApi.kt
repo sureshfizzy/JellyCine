@@ -165,17 +165,6 @@ interface MediaServerApi {
         limit: Int? = null
     ): ApiResponse<QueryResult<BaseItemDto>>
 
-    suspend fun getItemsByGenre(
-        userId: String,
-        genreIds: String,
-        includeItemTypes: String? = null,
-        recursive: Boolean? = true,
-        limit: Int? = null,
-        sortBy: String? = null,
-        sortOrder: String? = null,
-        fields: String? = null
-    ): ApiResponse<QueryResult<BaseItemDto>>
-
     suspend fun getSeasons(
         seriesId: String,
         userId: String,
