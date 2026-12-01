@@ -29,6 +29,7 @@ import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.data.repository.*
 import com.jellycine.app.ui.screens.dashboard.settings.DownloadsScreen
 import com.jellycine.player.preferences.PlayerPreferences
+import com.jellycine.player.core.InlineTrailerPlayer
 import kotlinx.coroutines.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.CornerRadius

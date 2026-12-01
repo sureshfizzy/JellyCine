@@ -21,6 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.*
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.*
 import coil3.imageLoader
 import coil3.request.*
@@ -29,7 +32,9 @@ import com.jellycine.shared.R
 import com.jellycine.util.image.imageTagFor
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.player.core.InlineTrailerPlayer
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -45,6 +50,7 @@ fun FeatureTab(
     isLoading: Boolean = true,
     error: String? = null,
     selectedCategory: String = HomeCategory.HOME,
+    autoplayTrailersEnabled: Boolean = false,
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
     onCategorySelected: (String) -> Unit = {},
@@ -246,10 +252,21 @@ fun FeatureTab(
         }
     }
 
-    LaunchedEffect(featuredKeys, isLoading, autoScroll) {
-        if (isLoading || resolvedFeaturedItems.value.size <= 1 || !autoScroll) return@LaunchedEffect
-        while (true) {
+    var trailerCompleted by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val trailerVisible = lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && verticalParallaxOffsetPx == 0f
+
+    LaunchedEffect(featuredKeys, isLoading, autoScroll, autoplayTrailersEnabled, currentHeroIndex) {
+        trailerCompleted = false
+        if (isLoading || !autoScroll) return@LaunchedEffect
+        val hasTrailer = autoplayTrailersEnabled &&
+            !resolvedFeaturedItems.value.getOrNull(currentHeroIndex)?.remoteTrailers?.firstOrNull()?.url.isNullOrBlank()
+        if (hasTrailer) {
+            withTimeoutOrNull(60_000L) { snapshotFlow { trailerCompleted }.first { it } }
+        } else {
             delay(10_000L)
+        }
+        if (resolvedFeaturedItems.value.size > 1) {
             currentHeroIndex = (currentHeroIndex + 1) % resolvedFeaturedItems.value.size
         }
     }
@@ -269,6 +286,10 @@ fun FeatureTab(
                     if (activeItem != null) {
                         FeatureHeroCard(
                             item = activeItem,
+                            trailerUrl = activeItem.remoteTrailers?.firstOrNull()?.url
+                                ?.takeIf { autoplayTrailersEnabled && !trailerCompleted },
+                            trailerVisible = trailerVisible,
+                            onTrailerCompleted = { trailerCompleted = true },
                             verticalParallaxOffsetPx = verticalParallaxOffsetPx,
                             images = activeItem.id?.let { imageCacheByItemId[it] },
                             headerFocusRequester = initialChipFocusRequester,
@@ -419,6 +440,9 @@ private fun CategoryBubbleTabs(
 @Composable
 private fun FeatureHeroCard(
     item: BaseItemDto,
+    trailerUrl: String?,
+    trailerVisible: Boolean,
+    onTrailerCompleted: () -> Unit,
     verticalParallaxOffsetPx: Float,
     images: FeatureCardImages?,
     headerFocusRequester: FocusRequester?,
@@ -539,6 +563,19 @@ private fun FeatureHeroCard(
                             scaleY = 1.06f
                         )
                 )
+            }
+
+            if (!trailerUrl.isNullOrBlank()) {
+                key(trailerUrl) {
+                    InlineTrailerPlayer(
+                        trailerUrl = trailerUrl,
+                        isVisible = trailerVisible,
+                        showBuiltInMute = false,
+                        modifier = Modifier.fillMaxSize(),
+                        onPlaybackCompleted = onTrailerCompleted,
+                        onError = { onTrailerCompleted() }
+                    )
+                }
             }
 
             Box(

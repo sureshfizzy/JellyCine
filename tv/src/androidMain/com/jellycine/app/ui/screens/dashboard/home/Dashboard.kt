@@ -77,6 +77,8 @@ fun Dashboard(
         initialValue = NetworkModule.isInternetAvailable(appContext) ||
             NetworkModule.hasLocalNetworkTransport(appContext)
     )
+    val autoplayTrailersEnabled by preferences.autoplayTrailersEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isAutoplayTrailersEnabled())
     val featureCarouselEnabled by preferences.FeatureCarouselEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isFeatureCarouselEnabled()
@@ -240,7 +242,7 @@ fun Dashboard(
                     limit = 10,
                     startIndex = 0,
                     recursive = true,
-                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview"
+                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview,RemoteTrailers"
                 )
                 HomeCategory.TV_SHOWS -> mediaRepository.getUserItems(
                     parentId = null,
@@ -250,7 +252,7 @@ fun Dashboard(
                     limit = 10,
                     startIndex = 0,
                     recursive = true,
-                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview"
+                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview,RemoteTrailers"
                 )
                 else -> mediaRepository.getUserItems(
                     parentId = null,
@@ -260,7 +262,7 @@ fun Dashboard(
                     limit = 10,
                     startIndex = 0,
                     recursive = true,
-                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview"
+                    fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview,RemoteTrailers"
                 )
             }
 
@@ -586,6 +588,7 @@ fun Dashboard(
                             isLoading = featuredQuery.isLoading && FeaturedItems.isEmpty(),
                             error = featuredQuery.error,
                             selectedCategory = selectedCategory,
+                            autoplayTrailersEnabled = autoplayTrailersEnabled,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
                             onCategorySelected = { category ->

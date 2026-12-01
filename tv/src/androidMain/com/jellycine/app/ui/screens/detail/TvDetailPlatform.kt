@@ -2,7 +2,6 @@ package com.jellycine.app.ui.screens.detail
 
 import android.content.*
 import androidx.compose.runtime.*
-import androidx.core.net.toUri
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jellycine.app.ui.screens.player.PlayerScreen
@@ -54,7 +53,7 @@ internal class TvDetailPlatform(
         val lifecycleOwner = LocalLifecycleOwner.current
         val themeMusicController = remember { ThemeMusicController(context) }
         val controller = remember(itemId) {
-            TvDetailController(context, itemId, scope, mediaRepository, playerPreferences)
+            TvDetailController(itemId, scope, mediaRepository, playerPreferences)
         }
         controller.item = item
         controller.episodeItem = episodeItem
@@ -109,7 +108,6 @@ internal class TvDetailPlatform(
 
 @Stable
 private class TvDetailController(
-    private val context: Context,
     private val itemId: String,
     private val scope: CoroutineScope,
     private val mediaRepository: MediaRepository,
@@ -128,7 +126,10 @@ private class TvDetailController(
     private var preferredSubtitleStreamIndex by mutableStateOf<Int?>(null)
     private var syncVersion by mutableIntStateOf(0)
 
-    override val coversContent: Boolean get() = showPlayer
+    private var remoteTrailerUrl by mutableStateOf<String?>(null)
+    private var remoteTrailerTitle by mutableStateOf<String?>(null)
+
+    override val coversContent: Boolean get() = showPlayer || remoteTrailerUrl != null
     override val trackSelectionSyncVersion: Int get() = syncVersion
 
     override fun play(
@@ -145,11 +146,8 @@ private class TvDetailController(
 
     override fun playRemoteTrailer(url: String, title: String?) {
         if (url.isBlank()) return
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
+        remoteTrailerUrl = url
+        remoteTrailerTitle = title
     }
 
     override fun openCast() {}
@@ -160,6 +158,10 @@ private class TvDetailController(
     }
 
     override fun handleBack(): Boolean {
+        if (remoteTrailerUrl != null) {
+            remoteTrailerUrl = null
+            return true
+        }
         if (!showPlayer) return false
         closePlayer()
         return true
@@ -183,6 +185,16 @@ private class TvDetailController(
 
     @Composable
     override fun Content() {
+        val activeTrailerUrl = remoteTrailerUrl
+        if (activeTrailerUrl != null) {
+            PlayerScreen(
+                mediaId = "remote_trailer_${activeTrailerUrl.hashCode()}",
+                remoteMediaUrl = activeTrailerUrl,
+                remoteMediaTitle = remoteTrailerTitle ?: item?.name ?: episodeItem?.name,
+                onBackPressed = { remoteTrailerUrl = null }
+            )
+            return
+        }
         if (!showPlayer) return
         val activePlaybackId = playbackItemId ?: itemId
         PlayerScreen(

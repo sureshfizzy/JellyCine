@@ -8,6 +8,7 @@ import androidx.lifecycle.*
 import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MergingMediaSource
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.*
@@ -48,6 +49,7 @@ class PlayerViewModel(
         get() = mpvController?.engine as? MpvPlayerController
     private var mpvStateJob: Job? = null
     private var mpvWatchdogJob: Job? = null
+    private var remoteTrailerJob: Job? = null
 
     private val trackSelectionCoordinator = PlayerTrackSelection()
     private var playbackSession = PlaybackSessionContext()
@@ -400,6 +402,61 @@ class PlayerViewModel(
                 _playerState.value = _playerState.value.copy(
                     isLoading = false,
                     error = e.message ?: "Unknown error occurred"
+                )
+            }
+        }
+    }
+
+    fun initializeRemotePlayer(context: Context, remoteUrl: String, title: String?) {
+        releasePlayer()
+        playerContext = context
+        _playerState.value = PlayerState(
+            isLoading = true,
+            playWhenReady = true,
+            mediaTitle = title?.takeIf { it.isNotBlank() } ?: "Trailer"
+        )
+        remoteTrailerJob = viewModelScope.launch {
+            try {
+                val stream = RemoteTrailerUrl.resolve(remoteUrl)
+                fun mediaSource(url: String, mimeType: String?) = PlayerUtils.createStreamingMediaSource(
+                    context = context,
+                    mediaItem = MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(mimeType).build()
+                )
+                val videoSource = mediaSource(stream.url, stream.mimeType)
+                val source = stream.audioUrl
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { MergingMediaSource(videoSource, mediaSource(it, stream.audioMimeType)) }
+                    ?: videoSource
+
+                exoPlayer = PlayerUtils.createPlayer(
+                    context = context,
+                    bufferOverride = PlayerUtils.PlaybackBufferOverride(
+                        minBufferMs = 30_000,
+                        maxBufferMs = 180_000,
+                        bufferForPlaybackMs = 2_500,
+                        bufferForPlaybackAfterRebufferMs = 5_000
+                    )
+                )
+                exoPlayer?.apply {
+                    addListener(playerListener)
+                    trackSelectionParameters = trackSelectionParameters
+                        .buildUpon()
+                        .setForceHighestSupportedBitrate(true)
+                        .build()
+                    setMediaSource(source)
+                    prepare()
+                    playWhenReady = true
+                }
+                applyStartMaximizedSetting(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("PlayerViewModel", "Remote trailer initialization failed", e)
+                _playerState.value = _playerState.value.copy(
+                    isLoading = false,
+                    error = e.message ?: "Unable to play remote trailer",
+                    playWhenReady = false,
+                    isPlaying = false
                 )
             }
         }
@@ -782,6 +839,7 @@ class PlayerViewModel(
     }
 
     fun releasePlayer() {
+        remoteTrailerJob?.cancel()
         mpvWatchdogJob?.cancel()
         mpvStateJob?.cancel()
         mpvStateJob = null

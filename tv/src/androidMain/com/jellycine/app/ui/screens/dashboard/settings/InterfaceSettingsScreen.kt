@@ -34,6 +34,8 @@ fun InterfaceSettingsScreen() {
     val isEmbyServer = currentServerType.equals("EMBY", ignoreCase = true)
     val featureCarouselEnabled by preferences.FeatureCarouselEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isFeatureCarouselEnabled())
+    val autoplayTrailersEnabled by preferences.autoplayTrailersEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isAutoplayTrailersEnabled())
     val posterEnhancersEnabled by preferences.PosterEnhancersEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isPosterEnhancersEnabled())
     val continueWatchingEnabled by preferences.ContinueWatchingEnabled()
@@ -66,6 +68,16 @@ fun InterfaceSettingsScreen() {
                 summary = stringResource(R.string.interface_feature_carousel_subtitle),
                 control = SettingsControl.Toggle(featureCarouselEnabled),
                 onClick = { preferences.setFeatureCarouselEnabled(!featureCarouselEnabled) }
+            ),
+            SettingsRow(
+                key = "autoplay_trailers",
+                icon = Icons.Rounded.PlayCircle,
+                accentColor = CarouselColor,
+                title = stringResource(R.string.interface_feature_carousel_autoplay_trailers),
+                summary = stringResource(R.string.interface_feature_carousel_autoplay_trailers_subtitle),
+                control = SettingsControl.Toggle(autoplayTrailersEnabled),
+                enabled = featureCarouselEnabled,
+                onClick = { preferences.setFeatureCarouselAutoplayTrailersEnabled(!autoplayTrailersEnabled) }
             ),
             SettingsRow(
                 key = "continue_watching",

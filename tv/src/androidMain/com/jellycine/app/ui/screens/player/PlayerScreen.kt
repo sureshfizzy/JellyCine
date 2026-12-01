@@ -64,7 +64,9 @@ fun PlayerScreen(
     previousEpisodeId: String? = null,
     onWatchPreviousEpisode: ((String) -> Unit)? = null,
     nextEpisodeId: String? = null,
-    onWatchNextEpisode: ((String) -> Unit)? = null
+    onWatchNextEpisode: ((String) -> Unit)? = null,
+    remoteMediaUrl: String? = null,
+    remoteMediaTitle: String? = null
 ) {
     val context = LocalContext.current
     val viewModel: PlayerViewModel = viewModel {
@@ -171,13 +173,17 @@ fun PlayerScreen(
                 viewModel.releasePlayer()
             }
             uiState = uiState.copy(currentPosition = 0L, bufferedPosition = 0L, isPlaying = false)
-            viewModel.initializePlayer(
-                context = context,
-                mediaId = mediaId,
-                initialItemDetails = initialItemDetails,
-                preferredAudioStreamIndex = preferredAudioStreamIndex,
-                preferredSubtitleStreamIndex = preferredSubtitleStreamIndex
-            )
+            if (remoteMediaUrl != null) {
+                viewModel.initializeRemotePlayer(context, remoteMediaUrl, remoteMediaTitle)
+            } else {
+                viewModel.initializePlayer(
+                    context = context,
+                    mediaId = mediaId,
+                    initialItemDetails = initialItemDetails,
+                    preferredAudioStreamIndex = preferredAudioStreamIndex,
+                    preferredSubtitleStreamIndex = preferredSubtitleStreamIndex
+                )
+            }
             initializedMediaId = mediaId
         } catch (e: Exception) {
         }
