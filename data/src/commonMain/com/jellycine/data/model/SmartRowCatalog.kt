@@ -1,5 +1,7 @@
 package com.jellycine.data.model
 
+import com.jellycine.data.repository.currentLocalDate
+
 data class SmartRowSpec(
     val movies: Boolean,
     val id: String,
@@ -45,6 +47,8 @@ object SmartRowCatalog {
 
     val junkTitle = Regex("extended look|trailer|live (from|at|in)\\b|in concert|stand-?up|tribute|behind the scenes|making of|setlist|world tour|\\btour\\b|request hour|presents:|recap|reunion special|\\bspecial\\b", RegexOption.IGNORE_CASE)
 
+    private val lastYear = currentLocalDate().year - 1
+
     val rows: List<SmartRowSpec> = listOf(
         SmartRowSpec(movies = true, id = "crowd_pleasers", family = "light", slot = "discovery", groups = listOf(listOf("Comedy", "Adventure", "Family", "Action")), excluded = listOf("Documentary", "Horror", "War"), rating = "FAM", minRating = 7f),
         SmartRowSpec(movies = true, id = "twists_and_turns", family = "dark", slot = "genre", groups = listOf(listOf("Mystery", "Thriller")), excluded = listOf("Animation", "Family", "Documentary"), minRating = 7f),
@@ -84,7 +88,7 @@ object SmartRowCatalog {
         SmartRowSpec(movies = true, id = "oscar_season_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Drama")), excluded = listOf("Animation", "Documentary"), minRating = 7.8f, yearFrom = 2000),
         SmartRowSpec(movies = true, id = "fantasy_worlds", family = "scifi", slot = "genre", groups = listOf(listOf("Fantasy")), excluded = listOf("Documentary"), minRating = 6.8f),
         SmartRowSpec(movies = true, id = "family_animation_classics", family = "light", slot = "era", groups = listOf(listOf("Animation"), listOf("Family")), minRating = 7f, yearTo = 2011),
-        SmartRowSpec(movies = true, id = "new_releases", family = "other", slot = "discovery", excluded = listOf("Documentary", "Music"), minRating = 6.3f, yearFrom = 2025),
+        SmartRowSpec(movies = true, id = "new_releases", family = "other", slot = "discovery", excluded = listOf("Documentary", "Music"), minRating = 6.3f, yearFrom = lastYear),
         SmartRowSpec(movies = true, id = "90s_throwbacks", family = "other", slot = "era", excluded = listOf("Documentary"), minRating = 7f, yearFrom = 1990, yearTo = 1999),
         SmartRowSpec(movies = true, id = "2000s_favorites", family = "other", slot = "era", excluded = listOf("Documentary"), minRating = 7.2f, yearFrom = 2000, yearTo = 2009),
         SmartRowSpec(movies = false, id = "sitcoms", family = "light", slot = "genre", groups = listOf(listOf("Comedy")), excluded = listOf("Animation"), maxMinutes = 32, minEpisodes = 20, scripted = true),
@@ -107,7 +111,7 @@ object SmartRowCatalog {
         SmartRowSpec(movies = false, id = "animated_favorites", family = "light", slot = "genre", groups = listOf(listOf("Animation")), rating = "MATTV14", minRating = 7.5f),
         SmartRowSpec(movies = false, id = "period_pieces", family = "drama", slot = "genre", groups = listOf(listOf("History"), listOf("Drama")), minRating = 7.2f, scripted = true),
         SmartRowSpec(movies = false, id = "teen_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Drama"), listOf("Romance", "Mystery", "Fantasy")), excluded = listOf("Animation"), rating = "TV14", minRating = 6.8f, scripted = true),
-        SmartRowSpec(movies = false, id = "new_series", family = "other", slot = "discovery", minRating = 6.8f, yearFrom = 2025, scripted = true),
+        SmartRowSpec(movies = false, id = "new_series", family = "other", slot = "discovery", minRating = 6.8f, yearFrom = lastYear, scripted = true),
         SmartRowSpec(movies = false, id = "binge_worthy_comedies", family = "light", slot = "genre", groups = listOf(listOf("Comedy")), excluded = listOf("Animation"), minRating = 7.5f, minEpisodes = 40, scripted = true),
         SmartRowSpec(movies = false, id = "detectives_and_procedurals", family = "dark", slot = "genre", groups = listOf(listOf("Crime"), listOf("Mystery")), minRating = 7f, minEpisodes = 40, scripted = true),
         SmartRowSpec(movies = false, id = "dark_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Drama")), excluded = listOf("Animation"), rating = "MAT", minRating = 7.8f, scripted = true),
