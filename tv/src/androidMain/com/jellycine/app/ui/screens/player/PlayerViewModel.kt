@@ -106,6 +106,19 @@ class PlayerViewModel(
                 playerContext = context
                 hasHandledPlaybackCompletion = false
                 val playerPreferences = com.jellycine.player.preferences.PlayerPreferences(context)
+                val playerEngine = playerPreferences.getPlayerEngine()
+                if (playerEngine == PlayerPreferences.PLAYER_ENGINE_MPV) {
+                    cancelNextEpisodePrefetch()
+                    startMpv(
+                        context = context,
+                        mediaId = mediaId,
+                        itemDetails = initialItemDetails?.takeIf { it.id == mediaId },
+                        streamIndexes = PreferredStreamIndexes(preferredAudioStreamIndex, preferredSubtitleStreamIndex),
+                        startPositionMs = initialSeekPositionMs,
+                        startPlayback = startPlayback
+                    )
+                    return@launch
+                }
                 val resolvedPreferredAudioStreamIndex = preferredAudioStreamIndex
                     ?: playerPreferences.getPreferredAudioStreamIndex(mediaId)
                 val activePreferredSubtitleStreamIndex = preferredSubtitleStreamIndex
@@ -718,6 +731,25 @@ class PlayerViewModel(
         val streamIndexes = _preferredStreamIndexes.value
 
         releasePlayer()
+        startMpv(
+            context = context,
+            mediaId = mediaId,
+            itemDetails = itemDetails,
+            streamIndexes = streamIndexes,
+            startPositionMs = resumePositionMs,
+            startPlayback = shouldResumePlaying
+        )
+        return true
+    }
+
+    private fun startMpv(
+        context: Context,
+        mediaId: String,
+        itemDetails: BaseItemDto?,
+        streamIndexes: PreferredStreamIndexes,
+        startPositionMs: Long?,
+        startPlayback: Boolean
+    ) {
         playerContext = context
         val playerPreferences = PlayerPreferences(context)
         val controller = EnginePlayerController(
@@ -740,14 +772,13 @@ class PlayerViewModel(
             initialItemDetails = itemDetails,
             preferredAudioStreamIndex = streamIndexes.audioStreamIndex,
             preferredSubtitleStreamIndex = streamIndexes.subtitleStreamIndex,
-            initialSeekPositionMs = resumePositionMs,
-            startPlayback = shouldResumePlaying
+            initialSeekPositionMs = startPositionMs,
+            startPlayback = startPlayback
         )
         mpvStateJob = viewModelScope.launch {
             launch { controller.playerState.collect { _playerState.value = it } }
             controller.preferredStreamIndexes.collect { _preferredStreamIndexes.value = it }
         }
-        return true
     }
 
     fun releasePlayer() {

@@ -55,6 +55,10 @@ fun Settings(
     val subtitleColor = remember { playerPreferences.getSubtitleTextColor() }
     val subtitleBackground = remember { playerPreferences.getSubtitleBackgroundColor() }
 
+    var playerEngine by remember {
+        mutableStateOf(playerPreferences.getPlayerEngine())
+    }
+
     var showQualityDrawer by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     val activeSavedServer = remember(uiState.savedServers, uiState.activeServerId) {
@@ -112,6 +116,17 @@ fun Settings(
     )
     val quickSettings = listOf(
         if (isVideoTranscodingAllowed) streamingQualitySetting else chapterMarkersSetting,
+        QuickSetting(
+            icon = Icons.Rounded.VideoSettings,
+            accentColor = SettingsPalette.Blue,
+            label = stringResource(R.string.player_settings_player_engine),
+            value = playerEngine,
+            control = SettingsControl.Cycle,
+            onClick = {
+                playerEngine = PlayerPreferences.PLAYER_ENGINE_OPTIONS.after(playerEngine)
+                playerPreferences.setPlayerEngine(playerEngine)
+            }
+        ),
         QuickSetting(
             icon = Icons.Rounded.SkipNext,
             accentColor = MaterialTheme.colorScheme.error,
