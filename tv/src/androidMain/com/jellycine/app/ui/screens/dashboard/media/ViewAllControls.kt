@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import coil3.compose.AsyncImage
 import com.jellycine.app.ui.screens.dashboard.TvNavInset
+import com.jellycine.app.ui.screens.detail.focusLift
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.*
 import com.jellycine.shared.R
@@ -244,34 +245,30 @@ private fun ToolbarChip(
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(20.dp)
     val background = when {
-        isFocused -> Color.White
-        isSelected -> AppColors.Accent
-        else -> Color.Transparent
-    }
-    val borderColor = when {
-        isFocused -> Color.White
-        isSelected -> AppColors.Accent
-        else -> Color.White.copy(alpha = 0.15f)
+        isSelected -> Color.White
+        isFocused -> Color.White.copy(alpha = 0.3f)
+        else -> Color.White.copy(alpha = 0.12f)
     }
 
     Row(
         modifier = modifier
             .height(30.dp)
+            .then(focusLift(isFocused, scale = 1.08f))
             .onFocusChanged { state -> isFocused = state.isFocused }
             .clip(shape)
             .background(background)
-            .border(2.dp, borderColor, shape)
+            .border(2.dp, if (isFocused) Color.White else Color.Transparent, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        content(if (isFocused) Color.Black else Color.White)
+        content(if (isSelected) Color.Black else Color.White)
     }
 }
 
 @Composable
 private fun ChipText(text: String, color: Color) {
-    Text(text = text, color = color, fontSize = 13.sp, maxLines = 1)
+    Text(text = text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 
 @Composable
@@ -459,7 +456,7 @@ internal fun DrawerOption(
             .background(
                 when {
                     isFocused -> Color.White
-                    isSelected -> AppColors.Accent.copy(alpha = 0.25f)
+                    isSelected -> Color.White.copy(alpha = 0.12f)
                     else -> Color.Transparent
                 }
             )
