@@ -23,9 +23,11 @@ internal val AccentColor = Color(0xFF0080FF)
 internal fun DetailActions(
     state: DetailContentState,
     primaryFocusRequester: FocusRequester,
+    downFocusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
-    val primary = Modifier.focusRequester(primaryFocusRequester)
+    val action = Modifier.focusProperties { down = downFocusRequester }
+    val primary = action.focusRequester(primaryFocusRequester)
 
     Row(
         modifier = modifier.focusRow(primaryFocusRequester),
@@ -37,20 +39,20 @@ internal fun DetailActions(
 
             state.item.type == "BoxSet" -> {
                 FavoriteButton(state = state, modifier = primary, expanded = true)
-                WatchedButton(state = state)
+                WatchedButton(state = state, modifier = action)
             }
 
             state.item.type == "Series" -> {
                 WatchedButton(state = state, modifier = primary, expanded = true)
-                if (state.hasTrailer) TrailerButton(state = state)
-                FavoriteButton(state = state)
+                if (state.hasTrailer) TrailerButton(state = state, modifier = action)
+                FavoriteButton(state = state, modifier = action)
             }
 
             else -> {
                 PlayButton(state = state, modifier = primary)
-                if (state.hasTrailer) TrailerButton(state = state)
-                WatchedButton(state = state)
-                FavoriteButton(state = state)
+                if (state.hasTrailer) TrailerButton(state = state, modifier = action)
+                WatchedButton(state = state, modifier = action)
+                FavoriteButton(state = state, modifier = action)
             }
         }
     }

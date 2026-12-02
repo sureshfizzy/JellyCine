@@ -38,7 +38,7 @@ private fun DetailContentState.select(track: DetailTrack, option: String) = when
     DetailTrack.Subtitles -> onSubtitleOptionSelected(option)
 }
 
-private fun DetailContentState.availableTracks() =
+internal fun DetailContentState.availableTracks() =
     DetailTrack.entries.filter { options(it).isNotEmpty() }
 
 @Composable

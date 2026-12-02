@@ -230,6 +230,8 @@ private fun DetailHero(
     onTrackClick: (DetailTrack) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tracksRequester = remember { FocusRequester() }
+
     Column(
         modifier = modifier.padding(
             start = EdgePadding,
@@ -301,13 +303,19 @@ private fun DetailHero(
         DetailActions(
             state = state,
             primaryFocusRequester = primaryFocusRequester,
+            downFocusRequester = if (state.availableTracks().isEmpty()) {
+                FocusRequester.Default
+            } else {
+                tracksRequester
+            },
             modifier = Modifier.padding(top = 4.dp)
         )
 
         TrackPills(
             state = state,
             upFocusRequester = primaryFocusRequester,
-            onTrackClick = onTrackClick
+            onTrackClick = onTrackClick,
+            modifier = Modifier.focusRequester(tracksRequester)
         )
     }
 }
