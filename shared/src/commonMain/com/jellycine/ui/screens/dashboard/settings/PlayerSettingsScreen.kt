@@ -732,7 +732,7 @@ private fun List<SelectionOption>.valueOrDefault(current: String): String =
         ?: firstOrNull { it.isDefault }?.value
         ?: first().value
 
-private fun List<SelectionOption>.labelFor(current: String): String {
+fun List<SelectionOption>.labelFor(current: String): String {
     val value = valueOrDefault(current)
     return first { it.value == value }.label
 }

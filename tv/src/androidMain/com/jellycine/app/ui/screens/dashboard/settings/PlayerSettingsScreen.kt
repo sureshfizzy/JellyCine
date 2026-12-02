@@ -5,6 +5,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -12,7 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.shared.R
-import com.jellycine.ui.screens.dashboard.settings.PlayerSettingsViewModel
+import com.jellycine.ui.screens.dashboard.settings.*
 import com.jellycine.ui.theme.AppColors
 
 private val DecoderPriorities = listOf(
@@ -42,6 +44,171 @@ fun PlayerSettingsScreen() {
     var showQualityDrawer by remember { mutableStateOf(false) }
     var stepper by remember { mutableStateOf<PlayerStepper?>(null) }
     val seekingColor = MaterialTheme.colorScheme.error
+    val mpvActive = uiState.playerEngine == PlayerPreferences.PLAYER_ENGINE_MPV
+
+    fun cycleRow(
+        key: String,
+        icon: ImageVector,
+        accentColor: Color,
+        title: String,
+        value: String,
+        enabled: Boolean = true,
+        onClick: () -> Unit
+    ) = SettingsRow(
+        key = key,
+        icon = icon,
+        accentColor = accentColor,
+        title = title,
+        value = value,
+        control = SettingsControl.Cycle,
+        enabled = enabled,
+        onClick = onClick
+    )
+
+    fun toggleRow(
+        key: String,
+        icon: ImageVector,
+        title: String,
+        summary: String,
+        checked: Boolean,
+        enabled: Boolean = true,
+        onChange: (Boolean) -> Unit
+    ) = SettingsRow(
+        key = key,
+        icon = icon,
+        accentColor = AppColors.Amber,
+        title = title,
+        summary = summary,
+        control = SettingsControl.Toggle(checked),
+        enabled = enabled,
+        onClick = { onChange(!checked) }
+    )
+
+    val engineRow = cycleRow(
+        key = "engine",
+        icon = Icons.Rounded.VideoSettings,
+        accentColor = AppColors.Orange,
+        title = stringResource(R.string.player_settings_player_engine),
+        value = uiState.playerEngine
+    ) {
+        viewModel.setPlayerEngine(PlayerPreferences.PLAYER_ENGINE_OPTIONS.after(uiState.playerEngine))
+    }
+    val playerGroup = SettingsGroup(
+        key = "player",
+        icon = Icons.Rounded.PlayCircle,
+        title = stringResource(R.string.player_settings_section_player),
+        rows = listOfNotNull(
+            engineRow,
+            cycleRow(
+                key = "mpv_decoder",
+                icon = Icons.Rounded.Speed,
+                accentColor = AppColors.Orange,
+                title = stringResource(R.string.player_settings_mpv_hardware_decoding),
+                value = AndroidHardwareDecodingOptions.labelFor(uiState.mpvHardwareDecoding)
+            ) {
+                viewModel.setMpvHardwareDecoding(
+                    AndroidHardwareDecodingOptions.map { it.value }.after(uiState.mpvHardwareDecoding)
+                )
+            }.takeIf { mpvActive },
+            cycleRow(
+                key = "mpv_video_output",
+                icon = Icons.Rounded.VideoSettings,
+                accentColor = AppColors.Orange,
+                title = stringResource(R.string.player_settings_mpv_video_output),
+                value = uiState.mpvVideoOutput
+            ) {
+                viewModel.setMpvVideoOutput(
+                    PlayerPreferences.MPV_VIDEO_OUTPUT_OPTIONS.after(uiState.mpvVideoOutput)
+                )
+            }.takeIf { mpvActive },
+            cycleRow(
+                key = "mpv_audio_output",
+                icon = Icons.Rounded.AudioFile,
+                accentColor = AppColors.Orange,
+                title = stringResource(R.string.player_settings_mpv_audio_output),
+                value = AndroidAudioOutputOptions.labelFor(uiState.mpvAudioOutput)
+            ) {
+                viewModel.setMpvAudioOutput(
+                    AndroidAudioOutputOptions.map { it.value }.after(uiState.mpvAudioOutput)
+                )
+            }.takeIf { mpvActive }
+        )
+    )
+
+    val renderingGroup = SettingsGroup(
+        key = "rendering",
+        icon = Icons.Rounded.Tune,
+        title = "Rendering",
+        rows = listOf(
+            cycleRow(
+                key = "upscale",
+                icon = Icons.Rounded.Tune,
+                accentColor = AppColors.Amber,
+                title = "Upscale Filter",
+                value = uiState.mpvUpscaleFilter
+            ) {
+                viewModel.setMpvUpscaleFilter(
+                    PlayerPreferences.MPV_UPSCALE_FILTER_OPTIONS.after(uiState.mpvUpscaleFilter)
+                )
+            },
+            cycleRow(
+                key = "downscale",
+                icon = Icons.Rounded.Tune,
+                accentColor = AppColors.Amber,
+                title = "Downscale Filter",
+                value = uiState.mpvDownscaleFilter
+            ) {
+                viewModel.setMpvDownscaleFilter(
+                    PlayerPreferences.MPV_DOWNSCALE_FILTER_OPTIONS.after(uiState.mpvDownscaleFilter)
+                )
+            },
+            toggleRow(
+                key = "hdr_to_sdr",
+                icon = Icons.Rounded.HdrOn,
+                title = "HDR to SDR Tonemapping",
+                summary = "Tone map HDR content to SDR for accurate colors",
+                checked = uiState.mpvHdrToSdrTonemapping,
+                onChange = viewModel::setMpvHdrToSdrTonemapping
+            ),
+            cycleRow(
+                key = "tone_mapping",
+                icon = Icons.Rounded.Contrast,
+                accentColor = AppColors.Amber,
+                title = "Tone Mapping",
+                value = uiState.mpvToneMapping,
+                enabled = uiState.mpvHdrToSdrTonemapping
+            ) {
+                viewModel.setMpvToneMapping(
+                    PlayerPreferences.MPV_TONE_MAPPING_OPTIONS.after(uiState.mpvToneMapping)
+                )
+            },
+            toggleRow(
+                key = "dynamic_peak",
+                icon = Icons.Rounded.WbSunny,
+                title = "Dynamic Brightness",
+                summary = "Adapt tone mapping per scene",
+                checked = uiState.mpvDynamicPeak,
+                enabled = uiState.mpvHdrToSdrTonemapping,
+                onChange = viewModel::setMpvDynamicPeak
+            ),
+            toggleRow(
+                key = "smooth_motion",
+                icon = Icons.Rounded.SlowMotionVideo,
+                title = "Smooth Motion",
+                summary = "Interpolate frames on high refresh displays",
+                checked = uiState.mpvSmoothMotion,
+                onChange = viewModel::setMpvSmoothMotion
+            ),
+            toggleRow(
+                key = "deband",
+                icon = Icons.Rounded.Gradient,
+                title = "Deband",
+                summary = "Reduce color banding in dark gradients",
+                checked = uiState.mpvDeband,
+                onChange = viewModel::setMpvDeband
+            )
+        )
+    )
 
     val decodingGroup = SettingsGroup(
         key = "decoding",
@@ -113,7 +280,7 @@ fun PlayerSettingsScreen() {
         key = "video",
         icon = Icons.Rounded.VideoSettings,
         title = stringResource(R.string.player_settings_section_video),
-        rows = listOf(
+        rows = listOfNotNull(
             SettingsRow(
                 key = "decoder",
                 icon = Icons.Rounded.VideoSettings,
@@ -122,7 +289,7 @@ fun PlayerSettingsScreen() {
                 value = decoderPriorityLabel(uiState.decoderPriority),
                 control = SettingsControl.Cycle,
                 onClick = { viewModel.setDecoderPriority(DecoderPriorities.after(uiState.decoderPriority)) }
-            ),
+            ).takeUnless { mpvActive },
             SettingsRow(
                 key = "maximized",
                 icon = Icons.Rounded.Fullscreen,
@@ -199,7 +366,7 @@ fun PlayerSettingsScreen() {
         key = "cache",
         icon = Icons.Rounded.Storage,
         title = stringResource(R.string.player_settings_section_player_cache),
-        rows = listOf(
+        rows = listOfNotNull(
             SettingsRow(
                 key = "next_episode",
                 icon = Icons.Rounded.SkipNext,
@@ -208,7 +375,7 @@ fun PlayerSettingsScreen() {
                 summary = stringResource(R.string.cache_settings_cache_next_episode_summary),
                 control = SettingsControl.Toggle(uiState.cacheNextEpisodeEnabled),
                 onClick = { viewModel.setCacheNextEpisodeEnabled(!uiState.cacheNextEpisodeEnabled) }
-            ),
+            ).takeUnless { mpvActive },
             SettingsRow(
                 key = "cache_size",
                 icon = Icons.Rounded.Storage,
@@ -241,7 +408,9 @@ fun PlayerSettingsScreen() {
     SettingsPage(
         title = stringResource(R.string.player_settings_title),
         groups = listOfNotNull(
-            decodingGroup,
+            playerGroup,
+            renderingGroup.takeIf { mpvActive },
+            decodingGroup.takeUnless { mpvActive },
             transcodingGroup.takeIf { transcodingRows.isNotEmpty() },
             videoGroup,
             seekingGroup,
