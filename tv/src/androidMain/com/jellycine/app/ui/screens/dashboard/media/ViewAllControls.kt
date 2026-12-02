@@ -1,6 +1,8 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,12 +17,15 @@ import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.app.ui.screens.detail.focusLift
 import com.jellycine.data.model.BaseItemDto
@@ -55,7 +60,7 @@ internal fun SpotlightHero(
     var backdropItemId by remember { mutableStateOf<String?>(null) }
     val targetBackdropItemId = item?.seriesId?.takeIf { it.isNotBlank() } ?: item?.id
     LaunchedEffect(targetBackdropItemId) {
-        delay(250)
+        delay(50)
         backdropItemId = targetBackdropItemId
     }
     val backdropUrl = rememberImageUrl(
@@ -66,19 +71,32 @@ internal fun SpotlightHero(
         enableImageEnhancers = false,
         mediaRepository = mediaRepository
     )
+    val context = LocalContext.current
+    var shownBackdropUrl by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(backdropUrl) {
+        val url = backdropUrl ?: return@LaunchedEffect
+        context.imageLoader.execute(ImageRequest.Builder(context).data(url).build())
+        shownBackdropUrl = url
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(224.dp)
     ) {
-        AsyncImage(
-            model = backdropUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize()
-        )
+        Crossfade(
+            targetState = shownBackdropUrl,
+            animationSpec = tween(150),
+            label = "spotlight_backdrop"
+        ) { url ->
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
