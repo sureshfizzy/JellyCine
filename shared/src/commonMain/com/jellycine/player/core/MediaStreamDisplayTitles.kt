@@ -3,7 +3,14 @@ package com.jellycine.player.core
 import com.jellycine.data.model.MediaStream
 
 fun MediaStream.displayTitleOrNull(): String? {
-    return displayTitle?.takeIf { it.isNotBlank() }
+    val label = displayTitle?.takeIf { it.isNotBlank() } ?: return null
+    val isSdh = type == "Subtitle" &&
+        (isHearingImpaired == true || title?.contains("SDH", ignoreCase = true) == true)
+    return when {
+        !isSdh || label.contains("SDH", ignoreCase = true) -> label
+        " (" in label -> label.replaceFirst(" (", " SDH (")
+        else -> "$label SDH"
+    }
 }
 
 fun MediaStream.resolvedTitleOrNull(): String? {

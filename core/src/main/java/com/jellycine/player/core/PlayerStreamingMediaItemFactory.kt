@@ -1,10 +1,8 @@
-package com.jellycine.app.ui.screens.player
+package com.jellycine.player.core
 
 import android.net.Uri
 import android.util.Log
-import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
+import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
 import com.jellycine.data.model.MediaStream
 import java.net.URI
@@ -12,7 +10,7 @@ import java.net.URI
 private const val TAG = "PlayerMediaItemFactory"
 
 @UnstableApi
-internal fun streamingMediaItem(
+fun streamingMediaItem(
     streamingUrl: String,
     itemId: String? = null,
     mediaSourceId: String? = null,
@@ -40,7 +38,7 @@ internal fun streamingMediaItem(
                 requestHeaders = requestHeaders
             )
             if (subtitleConfiguration != null) {
-                Log.d(TAG, "Adding external subtitle configuration: ${subtitleConfiguration.uri}")
+                Log.d(TAG, "Adding external subtitle, stream ${selectedSubtitleStream.index}")
                 builder.setSubtitleConfigurations(listOf(subtitleConfiguration))
             }
         }
@@ -122,7 +120,6 @@ private fun subtitleConfiguration(
             val sourceId = mediaSourceId?.replace("-", "") ?: itemId.replace("-", "")
             "Videos/$guidItemId/$sourceId/Subtitles/$index/0/Stream.$codec"
         }
-        Log.d(TAG, "Constructed delivery URL (isEmby=$isEmby): $deliveryUrl")
     }
 
     if (deliveryUrl == null) return null
@@ -137,20 +134,20 @@ private fun subtitleConfiguration(
     }
 
     val authorizedUri = authorizeUrl(resolvedUri, streamingUrl, requestHeaders)
-    Log.d(TAG, "Resolved authorized subtitle URI: $authorizedUri")
-
     val mimeType = subtitleMimeType(subtitleStream, deliveryUrl)
     val selectionFlags = subtitleSelectionFlags(subtitleStream)
 
-    return MediaItem.SubtitleConfiguration.Builder(Uri.parse(authorizedUri))
+    val subtitleUri = Uri.parse(authorizedUri).let { uri ->
+        val path = subtitleStream.path ?: return@let uri
+        uri.buildUpon().appendQueryParameter("file", path.hashCode().toString()).build()
+    }
+
+    return MediaItem.SubtitleConfiguration.Builder(subtitleUri)
         .setMimeType(mimeType)
         .setLanguage(subtitleStream.language)
         .setSelectionFlags(selectionFlags)
         .setLabel(
-            subtitleStream.displayTitle
-                ?: subtitleStream.title
-                ?: subtitleStream.language
-                ?: "Subtitle"
+            subtitleStream.resolvedTitleOrNull() ?: "Subtitle"
         )
         .build()
 }
@@ -169,24 +166,17 @@ private fun String.toGuid(): String {
     }
 }
 
+private fun isAuthParameter(name: String): Boolean =
+    listOf("api_key", "ApiKey", "Token").any { it.equals(name, ignoreCase = true) }
+
 private fun authorizeUrl(targetUrl: String, sourceUrl: String, requestHeaders: Map<String, String>): String {
     val targetUri = Uri.parse(targetUrl)
     
-    val hasAuth = targetUri.queryParameterNames.any { 
-        it.equals("api_key", ignoreCase = true) || 
-        it.equals("ApiKey", ignoreCase = true) || 
-        it.equals("Token", ignoreCase = true) 
-    }
-    if (hasAuth) return targetUrl
+    if (targetUri.queryParameterNames.any(::isAuthParameter)) return targetUrl
 
     val sourceUri = Uri.parse(sourceUrl)
-    
-    val authParamName = sourceUri.queryParameterNames.firstOrNull { 
-        it.equals("api_key", ignoreCase = true) || 
-        it.equals("ApiKey", ignoreCase = true) || 
-        it.equals("Token", ignoreCase = true) 
-    }
-    
+    val authParamName = sourceUri.queryParameterNames.firstOrNull(::isAuthParameter)
+
     var authValue = authParamName?.let { sourceUri.getQueryParameter(it) }
 
     if (authValue == null) {
@@ -211,7 +201,7 @@ private fun authorizeUrl(targetUrl: String, sourceUrl: String, requestHeaders: M
 }
 
 @UnstableApi
-internal fun subtitleMimeType(
+fun subtitleMimeType(
     subtitleStream: MediaStream,
     deliveryUrl: String
 ): String? {

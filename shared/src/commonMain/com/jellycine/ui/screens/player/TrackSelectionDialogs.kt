@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
@@ -23,9 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.data.model.*
+import com.jellycine.data.repository.MediaRepository
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
+import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.stringResource
 
 private val PanelColor = Color.Black
@@ -526,5 +528,81 @@ private fun audioCodecName(codec: String): String {
         name == "opus" -> "Opus"
         name == "vorbis" -> "Vorbis"
         else -> codec.uppercase()
+    }
+}
+
+sealed interface SubtitleSearchUiState {
+    data object Loading : SubtitleSearchUiState
+    data class Results(val items: List<RemoteSubtitleInfo>) : SubtitleSearchUiState
+    data object Error : SubtitleSearchUiState
+}
+
+class SubtitleSearch(
+    private val mediaRepository: MediaRepository,
+    private val itemId: String,
+    private val scope: CoroutineScope,
+    private val onDownloaded: (Int?) -> Unit
+) {
+    var uiState by mutableStateOf<SubtitleSearchUiState>(SubtitleSearchUiState.Loading)
+        private set
+    var downloadingId by mutableStateOf<String?>(null)
+        private set
+    var downloadedId by mutableStateOf<String?>(null)
+        private set
+    var downloadFailed by mutableStateOf(false)
+        private set
+
+    suspend fun search(language: String) {
+        uiState = SubtitleSearchUiState.Loading
+        downloadedId = null
+        downloadFailed = false
+        val result = mediaRepository.searchRemoteSubtitles(itemId, language)
+        currentCoroutineContext().ensureActive()
+        uiState = result.fold(
+            onSuccess = { SubtitleSearchUiState.Results(it) },
+            onFailure = { SubtitleSearchUiState.Error }
+        )
+    }
+
+    fun download(info: RemoteSubtitleInfo) {
+        val subtitleId = info.id ?: return
+        if (downloadingId != null || downloadedId == subtitleId) return
+        downloadingId = subtitleId
+        downloadFailed = false
+        scope.launch {
+            val existing = mediaRepository.getSubtitleTracks(itemId).getOrNull()?.map { it.path }
+            val result = mediaRepository.downloadRemoteSubtitle(itemId, subtitleId)
+            val addedIndex = if (result.isSuccess && existing != null) addedStreamIndex(existing) else null
+            downloadingId = null
+            if (result.isSuccess) {
+                downloadedId = subtitleId
+                onDownloaded(addedIndex)
+            } else {
+                downloadFailed = true
+            }
+        }
+    }
+
+    private suspend fun addedStreamIndex(existing: List<String?>): Int? {
+        repeat(10) {
+            val added = mediaRepository.getSubtitleTracks(itemId).getOrNull()
+                ?.firstOrNull { it.path != null && it.path !in existing }
+            if (added != null) return added.index
+            delay(1000)
+        }
+        return null
+    }
+}
+
+@Composable
+fun rememberSubtitleSearch(
+    mediaRepository: MediaRepository,
+    itemId: String,
+    onDownloaded: (Int?) -> Unit
+): SubtitleSearch {
+    val scope = rememberCoroutineScope()
+    val currentOnDownloaded by rememberUpdatedState(onDownloaded)
+    return remember(itemId) {
+        SubtitleSearch(mediaRepository, itemId, scope) { currentOnDownloaded(it) }
     }
 }

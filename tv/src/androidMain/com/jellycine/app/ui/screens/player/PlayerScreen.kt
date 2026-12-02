@@ -103,6 +103,7 @@ fun PlayerScreen(
     var showAudioTranscodingDialog by remember { mutableStateOf(false) }
     var pendingStreamingQualitySelection by remember { mutableStateOf<String?>(null) }
     var showMediaInfo by remember { mutableStateOf(false) }
+    var subtitleStyleVersion by remember { mutableIntStateOf(0) }
     val mediaInfoSnapshot = remember(showMediaInfo, viewModel) {
         if (showMediaInfo) viewModel.getMediaMetadataInfo() else null
     }
@@ -334,6 +335,27 @@ fun PlayerScreen(
         )
     }
 
+    val restartPlayback: (Int?) -> Unit = { subtitleStreamIndex ->
+        val resumePositionMs = viewModel.getCurrentPosition()
+        val shouldResumePlaying = viewModel.isPlayingNow()
+        val preferredAudio = preferredStreamIndexes.audioStreamIndex
+        val preferredSubtitle = subtitleStreamIndex ?: preferredStreamIndexes.subtitleStreamIndex
+
+        uiState = uiState.copy(controlsVisible = true)
+        viewModel.releasePlayer()
+        initializedMediaId = null
+        viewModel.initializePlayer(
+            context = context,
+            mediaId = mediaId,
+            initialItemDetails = initialItemDetails,
+            preferredAudioStreamIndex = preferredAudio,
+            preferredSubtitleStreamIndex = preferredSubtitle,
+            initialSeekPositionMs = resumePositionMs,
+            startPlayback = shouldResumePlaying
+        )
+        initializedMediaId = mediaId
+    }
+
     val applyPlaybackSettingsSelection: (String, AudioTranscodeMode) -> Unit = applyPlaybackSettingsSelection@{ quality, audioMode ->
         val selectedQuality = quality.trim()
         val qualityChanged = selectedQuality.isNotEmpty() && selectedQuality != currentStreamingQuality
@@ -354,24 +376,7 @@ fun PlayerScreen(
             return@applyPlaybackSettingsSelection
         }
 
-        val resumePositionMs = viewModel.getCurrentPosition()
-        val shouldResumePlaying = viewModel.isPlayingNow()
-        val preferredAudio = preferredStreamIndexes.audioStreamIndex
-        val preferredSubtitle = preferredStreamIndexes.subtitleStreamIndex
-
-        uiState = uiState.copy(controlsVisible = true)
-        viewModel.releasePlayer()
-        initializedMediaId = null
-        viewModel.initializePlayer(
-            context = context,
-            mediaId = mediaId,
-            initialItemDetails = initialItemDetails,
-            preferredAudioStreamIndex = preferredAudio,
-            preferredSubtitleStreamIndex = preferredSubtitle,
-            initialSeekPositionMs = resumePositionMs,
-            startPlayback = shouldResumePlaying
-        )
-        initializedMediaId = mediaId
+        restartPlayback(null)
     }
 
     val applyStreamingQualitySelection: (String) -> Unit = { selectedQuality ->
@@ -593,6 +598,7 @@ fun PlayerScreen(
             mpvPlayer = viewModel.mpvPlayer,
             lifecycle = lifecycle,
             resizeMode = viewModel.getCurrentResizeMode(),
+            subtitleStyleVersion = subtitleStyleVersion,
             onToggleControls = {
                 if (uiState.controlsVisible) hideControlsOverlay() else showControlsOverlay()
             },
@@ -828,11 +834,23 @@ fun PlayerScreen(
 
         SubtitleTrackSelectionDialog(
             isVisible = showSubtitleTrackDialog,
+            itemId = mediaId.takeIf { remoteMediaUrl == null },
             subtitleTracks = playerState.availableSubtitleTracks,
             currentSubtitleTrack = playerState.currentSubtitleTrack,
             onTrackSelected = { trackId ->
                 viewModel.selectSubtitleTrack(trackId)
                 showSubtitleTrackDialog = false
+            },
+            onSubtitleDownloaded = { streamIndex ->
+                if (streamIndex != null) {
+                    playerPreferences.setPreferredSubtitleStreamIndex(mediaId, streamIndex)
+                    showSubtitleTrackDialog = false
+                }
+                restartPlayback(streamIndex)
+            },
+            onStyleChanged = {
+                subtitleStyleVersion++
+                viewModel.mpvPlayer?.applySubtitlePreferences()
             }
         )
 

@@ -745,6 +745,10 @@
     <string name="detail_person_no_related_titles">No related titles available.</string>
     <string name="detail_person_read_more">Read more</string>
     <string name="detail_person_read_less">Read less</string>
+    <string name="player_subtitles_tab_tracks">Tracks</string>
+    <string name="player_subtitles_tab_adjust">Adjust</string>
+    <string name="player_subtitles_reset">Reset</string>
+    <string name="player_subtitles_search_again">Search again</string>
     <string name="subtitle_search_title">Search subtitles</string>
     <string name="subtitle_search_language">Language</string>
     <string name="subtitle_search_action">Search</string>

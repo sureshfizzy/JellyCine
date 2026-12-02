@@ -2,10 +2,7 @@ package com.jellycine.player.mpv
 
 import com.jellycine.data.model.MediaStream
 import com.jellycine.data.model.PlaybackRequest
-import com.jellycine.player.core.AudioTrackInfo
-import com.jellycine.player.core.PlayerEngine
-import com.jellycine.player.core.PlayerTrackState
-import com.jellycine.player.core.SubtitleTrackInfo
+import com.jellycine.player.core.*
 
 object MPVPlayer {
     fun trackState(
@@ -42,7 +39,7 @@ object MPVPlayer {
             val streamIndex = stream.index ?: return@mapNotNull null
             SubtitleTrackInfo(
                 id = "subtitle:$streamIndex",
-                label = stream.displayTitle ?: stream.title ?: stream.language ?: "Subtitle $streamIndex",
+                label = stream.resolvedTitleOrNull() ?: "Subtitle $streamIndex",
                 language = stream.language,
                 isForced = stream.isForced == true,
                 isDefault = stream.isDefault == true,

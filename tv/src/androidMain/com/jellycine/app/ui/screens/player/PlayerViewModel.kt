@@ -306,7 +306,10 @@ class PlayerViewModel(
 
                     val streamingMediaItem = streamingMediaItem(
                         streamingUrl = streamingUrl,
-                        selectedSubtitleStream = activeSubtitleStream
+                        itemId = mediaId,
+                        mediaSourceId = sessionMediaSourceId,
+                        selectedSubtitleStream = activeSubtitleStream,
+                        requestHeaders = playbackRequest.requestHeaders
                     )
                     streamingMediaSource = PlayerUtils.createStreamingMediaSource(
                         context = context,

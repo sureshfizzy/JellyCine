@@ -2,46 +2,14 @@ package com.jellycine.app.ui.screens.detail
 
 import com.jellycine.ui.screens.detail.OptionSelectorRow
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Subtitles
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,16 +17,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.jellycine.data.model.MediaStream
-import com.jellycine.data.model.RemoteSubtitleInfo
-import com.jellycine.data.model.SubtitleLanguages
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
+import com.jellycine.data.model.*
 import com.jellycine.data.network.HttpStatusException
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.resolvedTitleOrNull
+import com.jellycine.ui.screens.player.*
 import com.jellycine.shared.R
 import kotlinx.coroutines.launch
 import com.jellycine.ui.theme.AppColors
@@ -66,13 +31,6 @@ import com.jellycine.ui.theme.AppColors
 // Palette
 private val Hairline = Color.White.copy(alpha = 0.06f)
 private val MutedText = Color.White.copy(alpha = 0.55f)
-
-private sealed interface SubtitleSearchUiState {
-    data object Idle : SubtitleSearchUiState
-    data object Loading : SubtitleSearchUiState
-    data class Results(val items: List<RemoteSubtitleInfo>) : SubtitleSearchUiState
-    data object Error : SubtitleSearchUiState
-}
 
 private data class StatusBanner(val message: String, val isError: Boolean)
 
@@ -235,43 +193,15 @@ private fun SubtitleProviderSearchDialog(
     val coroutineScope = rememberCoroutineScope()
 
     var selectedLanguage by remember { mutableStateOf(SubtitleLanguages.default(defaultLanguage)) }
-    var uiState by remember { mutableStateOf<SubtitleSearchUiState>(SubtitleSearchUiState.Idle) }
-    var downloadingId by remember { mutableStateOf<String?>(null) }
-    var downloadedId by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf<StatusBanner?>(null) }
-
-    val downloadedText = stringResource(R.string.subtitle_search_downloaded)
-    val downloadErrorText = stringResource(R.string.subtitle_search_download_error)
-
-    fun runSearch() {
-        uiState = SubtitleSearchUiState.Loading
-        status = null
-        downloadedId = null
-        coroutineScope.launch {
-            val result = mediaRepository.searchRemoteSubtitles(itemId, selectedLanguage.code)
-            uiState = result.fold(
-                onSuccess = { SubtitleSearchUiState.Results(it) },
-                onFailure = { SubtitleSearchUiState.Error }
-            )
-        }
+    val search = rememberSubtitleSearch(mediaRepository, itemId) { onDownloaded() }
+    val status = when {
+        search.downloadFailed -> StatusBanner(stringResource(R.string.subtitle_search_download_error), isError = true)
+        search.downloadedId != null -> StatusBanner(stringResource(R.string.subtitle_search_downloaded), isError = false)
+        else -> null
     }
 
-    fun download(info: RemoteSubtitleInfo) {
-        val subtitleId = info.id ?: return
-        if (downloadingId != null) return
-        downloadingId = subtitleId
-        status = null
-        coroutineScope.launch {
-            val result = mediaRepository.downloadRemoteSubtitle(itemId, subtitleId)
-            downloadingId = null
-            if (result.isSuccess) {
-                downloadedId = subtitleId
-                status = StatusBanner(downloadedText, isError = false)
-                onDownloaded()
-            } else {
-                status = StatusBanner(downloadErrorText, isError = true)
-            }
-        }
+    fun runSearch() {
+        coroutineScope.launch { search.search(selectedLanguage.code) }
     }
 
     LaunchedEffect(Unit) { runSearch() }
@@ -304,7 +234,7 @@ private fun SubtitleProviderSearchDialog(
 
                 Spacer(Modifier.height(14.dp))
 
-                val searchEnabled = uiState != SubtitleSearchUiState.Loading
+                val searchEnabled = search.uiState != SubtitleSearchUiState.Loading
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -332,8 +262,7 @@ private fun SubtitleProviderSearchDialog(
 
                 Spacer(Modifier.height(14.dp))
 
-                when (val state = uiState) {
-                    SubtitleSearchUiState.Idle -> Unit
+                when (val state = search.uiState) {
                     SubtitleSearchUiState.Loading -> CenteredSpinner(padding = 26.dp, size = 28.dp)
                     SubtitleSearchUiState.Error -> StateMessage(
                         icon = Icons.Rounded.ErrorOutline,
@@ -352,10 +281,10 @@ private fun SubtitleProviderSearchDialog(
                                 state.items.forEach { info ->
                                     SubtitleResultRow(
                                         info = info,
-                                        isDownloading = downloadingId == info.id,
-                                        isDownloaded = downloadedId == info.id,
-                                        enabled = downloadingId == null,
-                                        onClick = { download(info) }
+                                        isDownloading = search.downloadingId == info.id,
+                                        isDownloaded = search.downloadedId == info.id,
+                                        enabled = search.downloadingId == null,
+                                        onClick = { search.download(info) }
                                     )
                                 }
                             }

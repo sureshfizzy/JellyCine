@@ -6,12 +6,12 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,7 +20,6 @@ import com.jellycine.app.ui.screens.detail.focusLift
 import com.jellycine.shared.R
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.AudioTrackInfo
-import com.jellycine.player.core.SubtitleTrackInfo
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.ui.screens.player.*
 
@@ -42,27 +41,6 @@ fun AudioTrackSelectionDialog(
             audioTrackOption(track, fallbackTitle = "$title ${index + 1}")
         },
         selectedId = currentAudioTrack?.id,
-        onSelect = onTrackSelected
-    )
-}
-
-@Composable
-fun SubtitleTrackSelectionDialog(
-    isVisible: Boolean,
-    subtitleTracks: List<SubtitleTrackInfo>,
-    currentSubtitleTrack: SubtitleTrackInfo?,
-    onTrackSelected: (String) -> Unit
-) {
-    if (!isVisible) return
-
-    val title = stringResource(R.string.player_dialog_subtitles_title)
-    val numberOffset = if (subtitleTracks.firstOrNull()?.id == "off") 0 else 1
-    OptionPanel(
-        title = title,
-        options = subtitleTracks.mapIndexed { index, track ->
-            subtitleTrackOption(track, fallbackTitle = "$title ${index + numberOffset}")
-        },
-        selectedId = currentSubtitleTrack?.id,
         onSelect = onTrackSelected
     )
 }
@@ -209,48 +187,18 @@ private fun OptionPanel(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
         } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    itemsIndexed(options, key = { _, option -> option.id }) { index, option ->
-                        TrackItem(
-                            option = option,
-                            isSelected = index == selectedIndex,
-                            onSelect = { onSelect(option.id) },
-                            modifier = if (index == initialIndex) {
-                                Modifier.focusRequester(initialFocusRequester)
-                            } else {
-                                Modifier
-                            }
-                        )
-                    }
-                }
-                if (listState.canScrollForward) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .background(
-                                Brush.verticalGradient(0f to Color.Transparent, 0.75f to PanelColor)
-                            ),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            PanelList(listState) {
+                itemsIndexed(options, key = { _, option -> option.id }) { index, option ->
+                    TrackItem(
+                        option = option,
+                        isSelected = index == selectedIndex,
+                        onSelect = { onSelect(option.id) },
+                        modifier = if (index == initialIndex) {
+                            Modifier.focusRequester(initialFocusRequester)
+                        } else {
+                            Modifier
+                        }
+                    )
                 }
             }
         }
@@ -258,11 +206,13 @@ private fun OptionPanel(
 }
 
 @Composable
-private fun TrackItem(
+internal fun TrackItem(
     option: TrackOption,
     isSelected: Boolean,
     onSelect: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAdjust: ((Int) -> Unit)? = null,
+    trailing: (@Composable (Color) -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val contentColor = if (isFocused) Color.Black else Color.White
@@ -274,14 +224,19 @@ private fun TrackItem(
             .then(focusLift(isFocused, scale = 1.02f))
             .onFocusChanged { isFocused = it.isFocused }
             .onSelectKey(onSelect)
+            .onPreviewKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionLeft -> -1
+                    Key.DirectionRight -> 1
+                    else -> 0
+                }
+                if (onAdjust == null || step == 0) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown) onAdjust(step)
+                true
+            }
             .focusable()
             .background(
                 color = if (isFocused) Color.White else Color.Transparent,
-                shape = shape
-            )
-            .border(
-                width = 1.dp,
-                color = if (isSelected && !isFocused) Color.White.copy(alpha = 0.7f) else Color.Transparent,
                 shape = shape
             )
             .heightIn(min = 50.dp)
@@ -322,7 +277,9 @@ private fun TrackItem(
             }
         }
 
-        if (isSelected) {
+        if (trailing != null) {
+            trailing(contentColor)
+        } else if (isSelected) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
@@ -346,4 +303,40 @@ private fun TrackTag(text: String, color: Color) {
             .background(color.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp)
     )
+}
+
+@Composable
+internal fun ColumnScope.PanelList(listState: LazyListState, content: LazyListScope.() -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            content = content
+        )
+        if (listState.canScrollForward) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(
+                        Brush.verticalGradient(0f to Color.Transparent, 0.75f to PanelColor)
+                    ),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
 }

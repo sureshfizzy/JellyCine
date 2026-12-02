@@ -28,6 +28,7 @@ fun VideoSurface(
     mpvPlayer: MpvPlayerController?,
     lifecycle: Lifecycle.Event,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+    subtitleStyleVersion: Int = 0,
     onToggleControls: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -73,6 +74,7 @@ fun VideoSurface(
                 playerView.resizeMode = resizeMode
 
                 playerView.subtitleView?.apply {
+                    tag = subtitleStyleVersion
                     setApplyEmbeddedStyles(true)
                     setApplyEmbeddedFontSizes(false)
 

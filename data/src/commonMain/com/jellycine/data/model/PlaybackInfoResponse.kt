@@ -180,6 +180,8 @@ data class MediaStream(
     val isDefault: Boolean? = null,
     @SerialName("IsForced")
     val isForced: Boolean? = null,
+    @SerialName("IsHearingImpaired")
+    val isHearingImpaired: Boolean? = null,
     @SerialName("Height")
     val height: Int? = null,
     @SerialName("Width")
