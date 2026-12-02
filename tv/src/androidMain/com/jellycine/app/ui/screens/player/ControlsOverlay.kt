@@ -36,6 +36,7 @@ import com.jellycine.shared.R
 import com.jellycine.player.core.ChapterMarker
 import com.jellycine.ui.screens.player.*
 import kotlin.math.roundToInt
+import com.jellycine.ui.theme.AppColors
 
 private const val SEEK_BAR_HEIGHT_DP = 20
 private const val SEEK_STEP_FRACTION = 0.01f
@@ -355,8 +356,8 @@ private fun PlayerTitle(
             if (isSpatialAudioEnabled) {
                 PlayerBadge(
                     text = "Spatial Audio",
-                    color = Color(0xFF4FD06B),
-                    background = Color(0xFF4FD06B).copy(alpha = 0.19f),
+                    color = AppColors.Green,
+                    background = AppColors.Green.copy(alpha = 0.19f),
                     icon = ImageVector.vectorResource(R.drawable.ic_spatial_audio)
                 )
             }

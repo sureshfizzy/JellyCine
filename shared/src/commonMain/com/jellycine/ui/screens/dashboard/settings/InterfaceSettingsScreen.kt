@@ -24,6 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.jellycine.preferences.Preferences
 import com.jellycine.ui.components.common.ThemeMusicSettingsItem
 import com.jellycine.data.repository.AuthRepository
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -126,7 +127,7 @@ fun InterfaceSettingsScreen(
                         title = stringResource(Res.string.settings_home_layout),
                         subtitle = stringResource(Res.string.settings_home_layout_subtitle),
                         onClick = onNavigateToHomeLayout,
-                        accentColor = Color(0xFF8B5CF6),
+                        accentColor = AppColors.Purple,
                         showIconBackground = false
                     )
                     HorizontalDivider(
@@ -143,7 +144,7 @@ fun InterfaceSettingsScreen(
                         onHeightSelected = preferences::setFeatureCarouselHeight,
                         autoplayTrailersChecked = autoplayTrailersEnabled,
                         onAutoplayTrailersCheckedChange = preferences::setFeatureCarouselAutoplayTrailersEnabled,
-                        accentColor = Color(0xFF8B5CF6)
+                        accentColor = AppColors.Purple
                     )
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -152,7 +153,7 @@ fun InterfaceSettingsScreen(
                     ThemeMusicSettingsItem(
                         selectedMode = themeMusicMode,
                         onModeSelected = preferences::setThemeMusicMode,
-                        accentColor = Color(0xFF8B5CF6),
+                        accentColor = AppColors.Purple,
                         volume = themeMusicVolume,
                         onVolumeChanged = preferences::setThemeMusicVolume
                     )
@@ -166,7 +167,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_continue_watching_subtitle),
                         checked = continueWatchingEnabled,
                         onCheckedChange = preferences::setContinueWatchingEnabled,
-                        accentColor = Color(0xFFF59E0B)
+                        accentColor = AppColors.Amber
                     )
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -178,7 +179,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_next_up_subtitle),
                         checked = nextUpEnabled,
                         onCheckedChange = preferences::setNextUpEnabled,
-                        accentColor = Color(0xFF3B82F6)
+                        accentColor = AppColors.Blue
                     )
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -190,7 +191,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_merge_versions_subtitle),
                         checked = mergeVersionsEnabled,
                         onCheckedChange = preferences::setMergeVersionsEnabled,
-                        accentColor = Color(0xFF14B8A6)
+                        accentColor = AppColors.Teal
                     )
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -202,7 +203,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_show_reviews_subtitle),
                         checked = showReviewsEnabled,
                         onCheckedChange = preferences::setShowReviewsEnabled,
-                        accentColor = Color(0xFF6FA8FF)
+                        accentColor = AppColors.BlueLight
                     )
                     if (isEmbyServer) {
                         HorizontalDivider(
@@ -215,7 +216,7 @@ fun InterfaceSettingsScreen(
                             subtitle = stringResource(Res.string.interface_emby_poster_overlays_subtitle),
                             checked = posterEnhancersEnabled,
                             onCheckedChange = preferences::setPosterEnhancersEnabled,
-                            accentColor = Color(0xFF10B981)
+                            accentColor = AppColors.Teal
                         )
                     }
                 }
@@ -231,7 +232,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_seerr_studios_subtitle),
                         checked = seerrStudiosEnabled,
                         onCheckedChange = preferences::setSeerrStudiosEnabled,
-                        accentColor = Color(0xFFF97316)
+                        accentColor = AppColors.Orange
                     )
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -243,7 +244,7 @@ fun InterfaceSettingsScreen(
                         subtitle = stringResource(Res.string.interface_seerr_networks_subtitle),
                         checked = seerrNetworksEnabled,
                         onCheckedChange = preferences::setSeerrNetworksEnabled,
-                        accentColor = Color(0xFF06B6D4)
+                        accentColor = AppColors.Cyan
                     )
                 }
             }
@@ -320,7 +321,7 @@ fun HomeLayoutSettingsScreen(
                             ),
                             selected = recentlyAddedLayout,
                             onSelected = preferences::setRecentlyAddedLayout,
-                            accentColor = Color(0xFF8B5CF6)
+                            accentColor = AppColors.Purple
                         )
                     }
                 }
@@ -334,7 +335,7 @@ fun HomeLayoutSettingsScreen(
                         subtitle = stringResource(Res.string.home_layout_hide_watched_subtitle),
                         checked = hideWatchedEnabled,
                         onCheckedChange = preferences::setHideWatchedEnabled,
-                        accentColor = Color(0xFF38BDF8)
+                        accentColor = AppColors.SkyLight
                     )
                 }
             }

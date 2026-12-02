@@ -76,15 +76,7 @@ import coil3.compose.AsyncImage
 import com.jellycine.data.model.ActivityLogEntry
 import com.jellycine.data.model.AdminSessionInfo
 import com.jellycine.data.model.SystemInfoFull
-
-private val CardColor = Color(0xFF0B0E12)
-private val BorderColor = Color.White.copy(alpha = 0.08f)
-private val SecondaryText = Color.White.copy(alpha = 0.70f)
-private val AccentBlue = Color(0xFF5AA9FA)
-private val AccentGreen = Color(0xFF4FD06B)
-private val AccentOrange = Color(0xFFF59E0B)
-private val AccentCyan = Color(0xFF22D3EE)
-private val AccentPurple = Color(0xFF8B5CF6)
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,14 +175,14 @@ private fun ServerTab(viewModel: AdminPanelViewModel) {
                     icon = Icons.Rounded.Computer,
                     label = "Operating System",
                     value = info?.operatingSystemDisplayName ?: info?.operatingSystem ?: "Unknown",
-                    accentColor = AccentPurple
+                    accentColor = AppColors.Purple
                 )
-                HorizontalDivider(color = BorderColor)
+                HorizontalDivider(color = AppColors.Border)
                 InfoRow(
                     icon = Icons.Rounded.Info,
                     label = "Server ID",
                     value = info?.id ?: "Unknown",
-                    accentColor = SecondaryText
+                    accentColor = AppColors.SecondaryText
                 )
             }
         }
@@ -246,8 +238,8 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CardColor),
-        border = BorderStroke(1.dp, BorderColor),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavyDim),
+        border = BorderStroke(1.dp, AppColors.Border),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -279,7 +271,7 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
                             overflow = TextOverflow.Ellipsis
                         )
                         nowPlaying.productionYear?.let {
-                            Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = SecondaryText)
+                            Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
                         }
                         val positionTicks = session.playState?.positionTicks
                         val runtimeTicks = nowPlaying.runTimeTicks
@@ -287,7 +279,7 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
                             Text(
                                 "${formatTicks(positionTicks)} / ${formatTicks(runtimeTicks)}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = SecondaryText
+                                color = AppColors.SecondaryText
                             )
                         }
                     }
@@ -300,12 +292,12 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
                     val progress = (positionTicks.toFloat() / runtimeTicks).coerceIn(0f, 1f)
                     Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
                         Surface(Modifier.fillMaxSize(), color = Color.White.copy(alpha = 0.15f), shape = RoundedCornerShape(2.dp)) {}
-                        Surface(Modifier.fillMaxWidth(progress).height(4.dp), color = AccentBlue, shape = RoundedCornerShape(2.dp)) {}
+                        Surface(Modifier.fillMaxWidth(progress).height(4.dp), color = AppColors.BlueLight, shape = RoundedCornerShape(2.dp)) {}
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = BorderColor)
+                HorizontalDivider(color = AppColors.Border)
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -315,11 +307,11 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
             ) {
                 Surface(
                     modifier = Modifier.size(34.dp),
-                    color = (if (isPlaying) AccentGreen else SecondaryText).copy(alpha = 0.12f),
+                    color = (if (isPlaying) AppColors.Green else AppColors.SecondaryText).copy(alpha = 0.12f),
                     shape = RoundedCornerShape(9.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Devices, null, tint = if (isPlaying) AccentGreen else SecondaryText, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Devices, null, tint = if (isPlaying) AppColors.Green else AppColors.SecondaryText, modifier = Modifier.size(16.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -339,7 +331,7 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
                             session.remoteEndPoint?.let { if (isNotEmpty()) append("  •  "); append(it) }
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = SecondaryText,
+                        color = AppColors.SecondaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -348,7 +340,7 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
 
             if (nowPlaying != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = BorderColor)
+                HorizontalDivider(color = AppColors.Border)
 
                 val playMethod = session.playState?.playMethod
                 val method = when {
@@ -369,15 +361,15 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
                     if (bitrate != null) append(" (${bitrate / 1_000_000} mbps)")
                 }
                 StreamDetailRow("Stream", streamLabel, method)
-                HorizontalDivider(color = BorderColor)
+                HorizontalDivider(color = AppColors.Border)
 
                 if (videoStream != null) {
                     StreamDetailRow("Video", videoStream.displayTitle ?: videoStream.codec?.uppercase() ?: "—", method)
-                    HorizontalDivider(color = BorderColor)
+                    HorizontalDivider(color = AppColors.Border)
                 }
                 if (audioStream != null) {
                     StreamDetailRow("Audio", audioStream.displayTitle ?: audioStream.codec?.uppercase() ?: "—", method)
-                    HorizontalDivider(color = BorderColor)
+                    HorizontalDivider(color = AppColors.Border)
                 }
             }
 
@@ -396,11 +388,11 @@ private fun SessionCard(session: AdminSessionInfo, viewModel: AdminPanelViewMode
 @Composable
 private fun StreamDetailRow(label: String, value: String, method: String?) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
-        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = AccentCyan, modifier = Modifier.width(56.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = AppColors.CyanLight, modifier = Modifier.width(56.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(value, style = MaterialTheme.typography.bodyMedium, color = Color.White)
             if (method != null) {
-                Text("→  $method", style = MaterialTheme.typography.bodySmall, color = SecondaryText)
+                Text("→  $method", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
             }
         }
     }
@@ -410,8 +402,8 @@ private fun StreamDetailRow(label: String, value: String, method: String?) {
 private fun ActivityLogCard(entry: ActivityLogEntry) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CardColor),
-        border = BorderStroke(1.dp, BorderColor),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavyDim),
+        border = BorderStroke(1.dp, AppColors.Border),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -422,11 +414,11 @@ private fun ActivityLogCard(entry: ActivityLogEntry) {
         ) {
             Surface(
                 modifier = Modifier.size(34.dp),
-                color = AccentBlue.copy(alpha = 0.12f),
+                color = AppColors.BlueLight.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.History, null, tint = AccentBlue, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.History, null, tint = AppColors.BlueLight, modifier = Modifier.size(16.dp))
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -440,11 +432,11 @@ private fun ActivityLogCard(entry: ActivityLogEntry) {
                 )
                 val overview = entry.shortOverview
                 if (!overview.isNullOrBlank()) {
-                    Text(overview, style = MaterialTheme.typography.bodySmall, color = SecondaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(overview, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 val date = entry.date
                 if (date != null) {
-                    Text(formatActivityDate(date), style = MaterialTheme.typography.labelSmall, color = SecondaryText.copy(alpha = 0.7f))
+                    Text(formatActivityDate(date), style = MaterialTheme.typography.labelSmall, color = AppColors.SecondaryText.copy(alpha = 0.7f))
                 }
             }
         }
@@ -477,38 +469,38 @@ private fun ServerHeader(info: SystemInfoFull?) {
     ) {
         Surface(
             modifier = Modifier.size(60.dp),
-            color = AccentBlue.copy(alpha = 0.12f),
+            color = AppColors.BlueLight.copy(alpha = 0.12f),
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, AccentBlue.copy(alpha = 0.24f))
+            border = BorderStroke(1.dp, AppColors.BlueLight.copy(alpha = 0.24f))
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Dns, null, tint = AccentBlue, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.Dns, null, tint = AppColors.BlueLight, modifier = Modifier.size(30.dp))
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(info?.serverName ?: "Server", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
         Spacer(modifier = Modifier.height(6.dp))
         Surface(
-            color = AccentGreen.copy(alpha = 0.14f),
+            color = AppColors.Green.copy(alpha = 0.14f),
             shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, AccentGreen.copy(alpha = 0.28f))
+            border = BorderStroke(1.dp, AppColors.Green.copy(alpha = 0.28f))
         ) {
             Text("v${info?.version ?: "—"}", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
         }
         if (info?.hasUpdateAvailable == true) {
             Spacer(modifier = Modifier.height(8.dp))
             Surface(
-                color = AccentOrange.copy(alpha = 0.14f),
+                color = AppColors.Amber.copy(alpha = 0.14f),
                 shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, AccentOrange.copy(alpha = 0.28f))
+                border = BorderStroke(1.dp, AppColors.Amber.copy(alpha = 0.28f))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Icon(Icons.Rounded.Update, null, tint = AccentOrange, modifier = Modifier.size(13.dp))
-                    Text("Update available", style = MaterialTheme.typography.labelSmall, color = AccentOrange)
+                    Icon(Icons.Rounded.Update, null, tint = AppColors.Amber, modifier = Modifier.size(13.dp))
+                    Text("Update available", style = MaterialTheme.typography.labelSmall, color = AppColors.Amber)
                 }
             }
         }
@@ -524,8 +516,8 @@ private fun SectionLabel(title: String) {
 private fun InfoSectionCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CardColor),
-        border = BorderStroke(1.dp, BorderColor),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavyDim),
+        border = BorderStroke(1.dp, AppColors.Border),
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) { Column(content = content) }
@@ -544,7 +536,7 @@ private fun InfoRow(icon: ImageVector, label: String, value: String, accentColor
         }
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = SecondaryText)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = AppColors.SecondaryText)
             Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = Color.White)
         }
     }
@@ -559,7 +551,7 @@ private fun LoadingState() {
         label = "offset"
     )
     val brush = Brush.linearGradient(
-        listOf(Color(0xFF111111), Color(0xFF1A1A1A), Color(0xFF222222), Color(0xFF1A1A1A), Color(0xFF111111)),
+        listOf(AppColors.SurfaceDim, AppColors.Surface, AppColors.SurfaceRaised, AppColors.Surface, AppColors.SurfaceDim),
         start = androidx.compose.ui.geometry.Offset(offset * 1000f, 0f),
         end = androidx.compose.ui.geometry.Offset(offset * 1000f + 600f, 0f)
     )
@@ -584,7 +576,7 @@ private fun LoadingState() {
 private fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.WifiOff, null, tint = AccentOrange, modifier = Modifier.size(48.dp))
+            Icon(Icons.Rounded.WifiOff, null, tint = AppColors.Amber, modifier = Modifier.size(48.dp))
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 message,
@@ -597,7 +589,7 @@ private fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
                 Surface(
                     onClick = onRetry,
                     shape = RoundedCornerShape(12.dp),
-                    color = AccentBlue
+                    color = AppColors.BlueLight
                 ) {
                     Text(
                         "Try Again",
@@ -615,6 +607,6 @@ private fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
 @Composable
 private fun EmptyState(message: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText)
     }
 }

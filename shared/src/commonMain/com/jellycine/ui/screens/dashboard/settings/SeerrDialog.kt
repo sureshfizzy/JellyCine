@@ -22,8 +22,7 @@ import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.components.common.AmoledDialogFrame
 import com.jellycine.ui.screens.auth.amoledAuthFieldColors
-import com.jellycine.ui.theme.JellyBlue
-import com.jellycine.ui.theme.JellyRed
+import com.jellycine.ui.theme.*
 
 @Composable
 fun SeerrConnectionDialog(
@@ -169,7 +168,7 @@ fun SeerrConnectionDialog(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JellyBlue,
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF1E1E1E),
+                        disabledContainerColor = AppColors.Surface,
                         disabledContentColor = Color.White.copy(alpha = 0.4f)
                     )
                 ) {
@@ -208,7 +207,7 @@ private fun DisconnectSeerrDialogContent(
         enabled = !isBusy,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.textButtonColors(
-            contentColor = Color(0xFF06B6D4)
+            contentColor = AppColors.Cyan
         )
     ) {
         Icon(
@@ -235,7 +234,7 @@ private fun DisconnectSeerrDialogContent(
         colors = ButtonDefaults.buttonColors(
             containerColor = JellyRed,
             contentColor = Color.White,
-            disabledContainerColor = Color(0xFF1E1E1E),
+            disabledContainerColor = AppColors.Surface,
             disabledContentColor = Color.White.copy(alpha = 0.4f)
         )
     ) {
@@ -266,11 +265,11 @@ fun seerrSubtitle(connectionState: SeerrUiState): String {
 
 fun seerrAccentColor(status: SeerrConnectionStatus): Color {
     return when (status) {
-        SeerrConnectionStatus.CONNECTED -> Color(0xFF10B981)
+        SeerrConnectionStatus.CONNECTED -> AppColors.Teal
         SeerrConnectionStatus.CONNECTING,
-        SeerrConnectionStatus.CHECKING -> Color(0xFF0EA5E9)
-        SeerrConnectionStatus.ERROR -> Color(0xFFF97316)
-        SeerrConnectionStatus.DISCONNECTED -> Color(0xFF8B5CF6)
+        SeerrConnectionStatus.CHECKING -> AppColors.Sky
+        SeerrConnectionStatus.ERROR -> AppColors.Orange
+        SeerrConnectionStatus.DISCONNECTED -> AppColors.Purple
     }
 }
 
@@ -279,21 +278,21 @@ fun SeerrStatusChip(status: SeerrConnectionStatus) {
     val (label, containerColor, contentColor) = when (status) {
         SeerrConnectionStatus.CONNECTED -> Triple(
             stringResource(Res.string.settings_seerr_status_connected),
-            Color(0xFF10B981).copy(alpha = 0.14f),
-            Color(0xFF10B981)
+            AppColors.Teal.copy(alpha = 0.14f),
+            AppColors.Teal
         )
 
         SeerrConnectionStatus.CONNECTING,
         SeerrConnectionStatus.CHECKING -> Triple(
             stringResource(Res.string.settings_seerr_status_checking),
-            Color(0xFF0EA5E9).copy(alpha = 0.14f),
-            Color(0xFF0EA5E9)
+            AppColors.Sky.copy(alpha = 0.14f),
+            AppColors.Sky
         )
 
         SeerrConnectionStatus.ERROR -> Triple(
             stringResource(Res.string.settings_seerr_status_issue),
-            Color(0xFFF97316).copy(alpha = 0.14f),
-            Color(0xFFF97316)
+            AppColors.Orange.copy(alpha = 0.14f),
+            AppColors.Orange
         )
 
         SeerrConnectionStatus.DISCONNECTED -> Triple(
@@ -317,7 +316,7 @@ private fun SeerrStatusHeader(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color(0x14000000),
+        color = Color.Black.copy(alpha = 0.08f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Column(

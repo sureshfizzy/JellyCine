@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.ProfileImageLoader
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +99,7 @@ fun AccountOverview(
             AccountActionRow(
                 icon = Icons.Rounded.Person,
                 label = stringResource(Res.string.settings_change_user),
-                tint = Color(0xFF22D3EE),
+                tint = AppColors.CyanLight,
                 enabled = canChangeUser,
                 onClick = onChangeUser
             )
@@ -111,7 +112,7 @@ fun AccountOverview(
             AccountActionRow(
                 icon = Icons.AutoMirrored.Rounded.ExitToApp,
                 label = stringResource(Res.string.logout),
-                tint = Color(0xFFFF6B6B),
+                tint = AppColors.Danger,
                 onClick = onLogout
             )
         }

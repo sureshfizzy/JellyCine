@@ -24,13 +24,10 @@ import com.jellycine.util.formatRuntime
 import com.jellycine.util.image.*
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.*
+import com.jellycine.ui.theme.AppColors
 
-private val Surface = Color.White.copy(alpha = 0.05f)
-private val Hairline = Color.White.copy(alpha = 0.08f)
 private val Muted = Color.White.copy(alpha = 0.6f)
-private val Positive = Color(0xFF7FE0A8)
-private val Negative = Color(0xFFFF8A80)
-private val GenreColors = listOf(Color(0xFFBEE8FF), AccentBlue, Color(0xFF22D3EE), Color(0xFF0E7490))
+private val GenreColors = listOf(AppColors.SkyLight, AppColors.CyanPale, AppColors.CyanLight, AppColors.CyanDark)
 private val CardShape = RoundedCornerShape(12.dp)
 private val Pill = RoundedCornerShape(50)
 
@@ -128,8 +125,8 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Surface)
-            .border(BorderStroke(1.dp, Hairline), CardShape)
+            .background(AppColors.CardSurface)
+            .border(BorderStroke(1.dp, AppColors.Border), CardShape)
             .then(modifier)
             .padding(14.dp),
         content = content
@@ -149,7 +146,7 @@ private fun PosterTile(
         enableImageEnhancers = false, mediaRepository = mediaRepository
     )
     Column(modifier.clickable { onClick(item) }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(CardShape).background(Surface)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(CardShape).background(AppColors.CardSurface)) {
             JellyfinPosterImage(imageUrl = url, contentDescription = item.name, modifier = Modifier.fillMaxSize())
         }
         Text(
@@ -194,7 +191,7 @@ private fun OnThisDay(
                 .fillMaxWidth()
                 .height(210.dp)
                 .clip(CardShape)
-                .border(BorderStroke(1.dp, Hairline), CardShape)
+                .border(BorderStroke(1.dp, AppColors.Border), CardShape)
                 .clickable { onItemClick(item) }
         ) {
             JellyfinPosterImage(imageUrl = backdrop, contentDescription = item.name, modifier = Modifier.fillMaxSize())
@@ -207,7 +204,7 @@ private fun OnThisDay(
                 Text(
                     if (yearsAgo == 1) stringResource(Res.string.memory_year_ago_today)
                     else stringResource(Res.string.memory_years_ago_today, yearsAgo),
-                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AccentBlue
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppColors.CyanPale
                 )
                 Text(
                     item.title, fontSize = 22.sp, fontWeight = FontWeight.Bold,
@@ -272,8 +269,8 @@ private fun ScreenTimeSummary(summary: ScreenTimeUiState?, onOpen: (ScreenTimePe
 private fun DeltaPill(deltaMinutes: Long, period: ScreenTimePeriod) {
     val comparedTo = stringResource(period.labels.comparedTo)
     val color = when {
-        deltaMinutes > 0 -> Positive
-        deltaMinutes < 0 -> Negative
+        deltaMinutes > 0 -> AppColors.Mint
+        deltaMinutes < 0 -> AppColors.Danger
         else -> Muted
     }
     val change = when {
@@ -306,7 +303,7 @@ private fun Sparkline(period: ScreenTimePeriod, stats: ScreenTimeStats) {
                     .width(6.dp)
                     .fillMaxHeight((value.toFloat() / peak).coerceAtLeast(0.1f))
                     .clip(RoundedCornerShape(2.dp))
-                    .background(if (value == peak) AccentBlue else AccentBlue.copy(alpha = 0.4f))
+                    .background(if (value == peak) AppColors.CyanPale else AppColors.CyanPale.copy(alpha = 0.4f))
             )
         }
     }
@@ -329,7 +326,7 @@ private fun Taste(
             )
             taste.busiestDayPart?.let { Text(stringResource(it.sentence), fontSize = 12.sp, color = Muted) }
             Row(
-                Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(Pill).background(Hairline),
+                Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(Pill).background(AppColors.Border),
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 taste.genres.forEachIndexed { index, (_, share) ->
@@ -364,7 +361,7 @@ private fun Taste(
                     stringResource(Res.string.memory_taste_decade, it), fontSize = 11.5.sp, color = Muted,
                     modifier = Modifier
                         .padding(top = 12.dp)
-                        .border(BorderStroke(1.dp, Hairline), Pill)
+                        .border(BorderStroke(1.dp, AppColors.Border), Pill)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }

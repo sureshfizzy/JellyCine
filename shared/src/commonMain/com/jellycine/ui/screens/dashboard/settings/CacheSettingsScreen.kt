@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.preferences.NetworkPreferences
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -88,7 +89,7 @@ fun CacheSettingsScreen(
                         subtitle = stringResource(Res.string.cache_settings_cache_images_summary),
                         checked = uiState.imageCachingEnabled,
                         onCheckedChange = viewModel::setImageCachingEnabled,
-                        accentColor = Color(0xFF22D3EE)
+                        accentColor = AppColors.CyanLight
                     )
                     CacheDivider()
                     CacheActionItem(
@@ -101,7 +102,7 @@ fun CacheSettingsScreen(
                         },
                         enabled = uiState.imageCachingEnabled,
                         onClick = { showCacheSizeDialog = true },
-                        accentColor = Color(0xFF60A5FA)
+                        accentColor = AppColors.BlueLight
                     )
                 }
             }
@@ -124,7 +125,7 @@ fun CacheSettingsScreen(
 private fun CacheSection(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF050505)),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
         shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
@@ -276,12 +277,12 @@ private fun CacheSizeValueDialog(
                         unfocusedTextColor = Color.White,
                         focusedLabelColor = Color.White.copy(alpha = 0.9f),
                         unfocusedLabelColor = Color.White.copy(alpha = 0.7f),
-                        focusedBorderColor = Color(0xFF22D3EE),
+                        focusedBorderColor = AppColors.CyanLight,
                         unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
-                        cursorColor = Color(0xFF22D3EE),
-                        errorBorderColor = Color(0xFFFF6B6B),
-                        errorLabelColor = Color(0xFFFF6B6B),
-                        errorCursorColor = Color(0xFFFF6B6B)
+                        cursorColor = AppColors.CyanLight,
+                        errorBorderColor = AppColors.Danger,
+                        errorLabelColor = AppColors.Danger,
+                        errorCursorColor = AppColors.Danger
                     )
                 )
                 Text(
@@ -302,7 +303,7 @@ private fun CacheSizeValueDialog(
         },
         confirmButton = {
             TextButton(enabled = isValid, onClick = { onSave(valueToPersist) }) {
-                Text(stringResource(Res.string.settings_apply), color = Color(0xFF22D3EE))
+                Text(stringResource(Res.string.settings_apply), color = AppColors.CyanLight)
             }
         },
         dismissButton = {

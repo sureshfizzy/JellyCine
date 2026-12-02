@@ -14,6 +14,7 @@ import com.jellycine.ui.components.common.fetchSeerTmdbPersonId
 import com.jellycine.util.image.logoImage
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.*
+import com.jellycine.ui.theme.AppColors
 
 internal data class SeerrRelatedItemsState(
     val localSimilarItems: List<BaseItemDto>,
@@ -510,7 +511,7 @@ internal fun SeerrRequestDialogs(
     state.requestErrorMessage?.let { message ->
         AlertDialog(
             onDismissRequest = state.onClearRequestError,
-            containerColor = Color(0xFF1A1C22),
+            containerColor = AppColors.SurfaceNavy,
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.92f),
             shape = RoundedCornerShape(16.dp),
@@ -528,7 +529,7 @@ internal fun SeerrRequestDialogs(
                 TextButton(
                     onClick = state.onClearRequestError,
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = Color(0xFF22D3EE)
+                        contentColor = AppColors.CyanLight
                     )
                 ) {
                     Text(stringResource(Res.string.ok), fontWeight = FontWeight.SemiBold)

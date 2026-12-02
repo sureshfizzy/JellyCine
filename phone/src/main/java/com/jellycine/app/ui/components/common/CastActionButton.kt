@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jellycine.shared.R
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun CastActionButton(
@@ -33,7 +34,7 @@ fun CastActionButton(
         Icon(
             imageVector = Icons.Rounded.Cast,
             contentDescription = stringResource(id = R.string.cast_to_device),
-            tint = if (isConnected) Color(0xFF62FFB6) else Color.White.copy(alpha = 0.92f),
+            tint = if (isConnected) AppColors.Mint else Color.White.copy(alpha = 0.92f),
             modifier = Modifier.size(iconSize)
         )
     }

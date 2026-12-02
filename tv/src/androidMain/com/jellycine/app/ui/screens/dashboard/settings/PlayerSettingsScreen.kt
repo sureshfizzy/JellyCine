@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -14,11 +13,7 @@ import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.settings.PlayerSettingsViewModel
-
-private val DecodingColor = SettingsPalette.Blue
-private val TranscodingColor = SettingsPalette.Purple
-private val VideoColor = Color(0xFFF97316)
-private val CacheColor = SettingsPalette.Cyan
+import com.jellycine.ui.theme.AppColors
 
 private val DecoderPriorities = listOf(
     PlayerPreferences.DECODER_PRIORITY_HARDWARE,
@@ -56,7 +51,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "hardware",
                 icon = Icons.Rounded.Speed,
-                accentColor = DecodingColor,
+                accentColor = AppColors.Blue,
                 title = stringResource(R.string.player_settings_hardware_acceleration),
                 summary = stringResource(R.string.player_settings_hardware_acceleration_summary),
                 control = SettingsControl.Toggle(uiState.hardwareDecodingEnabled),
@@ -65,7 +60,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "async",
                 icon = Icons.Rounded.Tune,
-                accentColor = DecodingColor,
+                accentColor = AppColors.Blue,
                 title = stringResource(R.string.player_settings_async_mediacodec),
                 summary = stringResource(R.string.player_settings_async_mediacodec_summary),
                 control = SettingsControl.Toggle(uiState.asyncMediaCodecEnabled),
@@ -80,7 +75,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "quality",
                 icon = Icons.Rounded.HighQuality,
-                accentColor = TranscodingColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.player_settings_streaming_quality),
                 value = uiState.streamingQuality,
                 control = SettingsControl.Picker,
@@ -93,7 +88,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "audio",
                 icon = Icons.Rounded.AudioFile,
-                accentColor = TranscodingColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.player_settings_audio_quality),
                 value = uiState.audioTranscodeMode,
                 control = SettingsControl.Cycle,
@@ -122,7 +117,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "decoder",
                 icon = Icons.Rounded.VideoSettings,
-                accentColor = VideoColor,
+                accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_decoder_priority),
                 value = decoderPriorityLabel(uiState.decoderPriority),
                 control = SettingsControl.Cycle,
@@ -131,7 +126,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "maximized",
                 icon = Icons.Rounded.Fullscreen,
-                accentColor = VideoColor,
+                accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_start_maximized),
                 summary = stringResource(R.string.player_settings_start_maximized_summary),
                 control = SettingsControl.Toggle(uiState.startMaximized),
@@ -208,7 +203,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "next_episode",
                 icon = Icons.Rounded.SkipNext,
-                accentColor = CacheColor,
+                accentColor = AppColors.Cyan,
                 title = stringResource(R.string.cache_settings_cache_next_episode),
                 summary = stringResource(R.string.cache_settings_cache_next_episode_summary),
                 control = SettingsControl.Toggle(uiState.cacheNextEpisodeEnabled),
@@ -217,7 +212,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "cache_size",
                 icon = Icons.Rounded.Storage,
-                accentColor = CacheColor,
+                accentColor = AppColors.Cyan,
                 title = stringResource(R.string.player_settings_player_cache_size),
                 summary = stringResource(R.string.player_settings_player_cache_size_summary),
                 value = stringResource(
@@ -230,7 +225,7 @@ fun PlayerSettingsScreen() {
             SettingsRow(
                 key = "cache_time",
                 icon = Icons.Rounded.Schedule,
-                accentColor = CacheColor,
+                accentColor = AppColors.Cyan,
                 title = stringResource(R.string.player_settings_player_cache_time),
                 summary = stringResource(R.string.player_settings_player_cache_time_summary),
                 value = stringResource(

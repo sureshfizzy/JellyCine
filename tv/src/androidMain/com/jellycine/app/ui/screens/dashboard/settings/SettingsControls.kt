@@ -25,20 +25,9 @@ import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
 import com.jellycine.ui.components.common.ProfileImageLoader
+import com.jellycine.ui.theme.AppColors
 
-internal val CardSurface = Color.White.copy(alpha = 0.05f)
-internal val CardBorder = Color.White.copy(alpha = 0.08f)
 internal val MutedText = Color.White.copy(alpha = 0.64f)
-private val AdminText = Color(0xFF4FD06B)
-
-internal object SettingsPalette {
-    val Blue = Color(0xFF3B82F6)
-    val Indigo = Color(0xFF6366F1)
-    val Purple = Color(0xFF8B5CF6)
-    val Cyan = Color(0xFF06B6D4)
-    val LightCyan = Color(0xFF22D3EE)
-    val SkyBlue = Color(0xFF5AA9FA)
-}
 
 internal val ThemeMusicModes = listOf(
     Preferences.THEME_MUSIC_NO,
@@ -202,8 +191,8 @@ private fun AccountBar(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(CardSurface)
-            .border(1.dp, CardBorder, shape)
+            .background(AppColors.CardSurface)
+            .border(1.dp, AppColors.Border, shape)
             .padding(start = 6.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -241,7 +230,7 @@ private fun AccountBar(
                                 text = "${stringResource(R.string.settings_administrator)} ·",
                                 size = 11.5.sp,
                                 weight = FontWeight.SemiBold,
-                                color = AdminText
+                                color = AppColors.Green
                             )
                         }
                         SettingsText(
@@ -365,8 +354,8 @@ internal fun SettingsCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusedScale: Float = 1.035f,
-    background: Color = CardSurface,
-    borderColor: Color = CardBorder,
+    background: Color = AppColors.CardSurface,
+    borderColor: Color = AppColors.Border,
     content: @Composable BoxScope.() -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -469,7 +458,7 @@ internal fun ToggleIndicator(checked: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 34.dp, height = 20.dp)
-            .background(if (checked) ViewAllAccent else Color.White.copy(alpha = 0.17f), CircleShape)
+            .background(if (checked) AppColors.Accent else Color.White.copy(alpha = 0.17f), CircleShape)
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
     ) {

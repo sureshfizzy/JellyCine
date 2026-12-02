@@ -32,6 +32,7 @@ import com.jellycine.player.core.PlayerConstants.PROGRESS_BAR_HEIGHT_DP
 import com.jellycine.resources.*
 import kotlin.math.*
 import org.jetbrains.compose.resources.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun ControlsOverlay(
@@ -101,7 +102,7 @@ fun ControlsOverlay(
     val useHdrBadge = hdrBadgeLabel == "HDR"
     val useDolbyVisionBadge = hdrBadgeLabel == "DV"
     val hdrChipShape = RoundedCornerShape(999.dp)
-    val hdrChipColor = if (useDolbyVisionBadge) Color.White else Color(0xFFE8E8E8)
+    val hdrChipColor = if (useDolbyVisionBadge) Color.White else AppColors.TextBright
     val hdrChipHorizontalPadding = if (useDolbyVisionBadge) 5.dp else 8.dp
     val hdrChipVerticalPadding = if (useDolbyVisionBadge) 2.dp else 4.dp
 
@@ -178,7 +179,7 @@ fun ControlsOverlay(
                             Icon(
                                 imageVector = Icons.Outlined.Info,
                                 contentDescription = "Media Information",
-                                tint = Color(0xFF4CAF50),
+                                tint = AppColors.Success,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -431,7 +432,7 @@ fun ControlsOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .background(
-                                            color = Color(0xFF4CAF50).copy(alpha = 0.2f),
+                                            color = AppColors.Success.copy(alpha = 0.2f),
                                             shape = RoundedCornerShape(8.dp)
                                         )
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -439,14 +440,14 @@ fun ControlsOverlay(
                                     Icon(
                                         imageVector = vectorResource(Res.drawable.ic_spatial_audio),
                                         contentDescription = null,
-                                        tint = Color(0xFF4CAF50),
+                                        tint = AppColors.Success,
                                         modifier = Modifier.size(14.dp)
                                     )
 
                                     Text(
                                         text = "Spatial Audio",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF4CAF50),
+                                        color = AppColors.Success,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium
                                     )

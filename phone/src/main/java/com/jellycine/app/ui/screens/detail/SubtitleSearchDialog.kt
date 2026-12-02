@@ -61,14 +61,10 @@ import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.resolvedTitleOrNull
 import com.jellycine.shared.R
 import kotlinx.coroutines.launch
+import com.jellycine.ui.theme.AppColors
 
 // Palette
-private val DialogBg = Color(0xFF0E1117)
-private val RowBg = Color(0xFF171A21)
 private val Hairline = Color.White.copy(alpha = 0.06f)
-private val Accent = Color(0xFF3A82F7)
-private val Success = Color(0xFF4ADE80)
-private val Danger = Color(0xFFFF6B6B)
 private val MutedText = Color.White.copy(alpha = 0.55f)
 
 private sealed interface SubtitleSearchUiState {
@@ -163,7 +159,7 @@ internal fun SubtitleSearchDialog(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Accent)
+                            .background(AppColors.Blue)
                             .clickable { showProviderSearch = true }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -313,7 +309,7 @@ private fun SubtitleProviderSearchDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (searchEnabled) Accent else Accent.copy(alpha = 0.4f))
+                        .background(if (searchEnabled) AppColors.Blue else AppColors.Blue.copy(alpha = 0.4f))
                         .clickable(enabled = searchEnabled) { runSearch() }
                         .padding(vertical = 13.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -342,7 +338,7 @@ private fun SubtitleProviderSearchDialog(
                     SubtitleSearchUiState.Error -> StateMessage(
                         icon = Icons.Rounded.ErrorOutline,
                         text = stringResource(R.string.subtitle_search_error),
-                        tint = Danger
+                        tint = AppColors.Danger
                     )
                     is SubtitleSearchUiState.Results -> {
                         if (state.items.isEmpty()) {
@@ -379,7 +375,7 @@ private fun DialogSurface(content: @Composable ColumnScope.() -> Unit) {
             .padding(horizontal = 20.dp)
             .border(1.dp, Hairline, RoundedCornerShape(26.dp)),
         shape = RoundedCornerShape(26.dp),
-        color = DialogBg
+        color = AppColors.SurfaceNavyDim
     ) {
         Column(content = content)
     }
@@ -397,10 +393,10 @@ private fun DialogHeader(icon: ImageVector, title: String, onClose: () -> Unit) 
             modifier = Modifier
                 .size(38.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Accent.copy(alpha = 0.16f)),
+                .background(AppColors.Blue.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = Accent, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = AppColors.Blue, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -492,7 +488,7 @@ private fun StateMessage(icon: ImageVector, text: String, tint: Color) {
 
 @Composable
 private fun StatusRow(banner: StatusBanner) {
-    val tint = if (banner.isError) Danger else Success
+    val tint = if (banner.isError) AppColors.Danger else AppColors.Green
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -523,7 +519,7 @@ private fun CurrentSubtitleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(RowBg)
+            .background(AppColors.SurfaceNavy)
             .border(1.dp, Hairline, RoundedCornerShape(14.dp))
             .padding(13.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -540,7 +536,7 @@ private fun CurrentSubtitleRow(
             Spacer(Modifier.height(7.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (stream.isExternal == true) {
-                    Chip(stringResource(R.string.subtitle_search_external), tint = Accent, container = Accent.copy(alpha = 0.15f))
+                    Chip(stringResource(R.string.subtitle_search_external), tint = AppColors.Blue, container = AppColors.Blue.copy(alpha = 0.15f))
                 } else {
                     Chip(stringResource(R.string.subtitle_search_embedded))
                 }
@@ -556,17 +552,17 @@ private fun CurrentSubtitleRow(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Danger.copy(alpha = 0.10f))
+                    .background(AppColors.Danger.copy(alpha = 0.10f))
                     .clickable(enabled = !isDeleting) { onDelete() },
                 contentAlignment = Alignment.Center
             ) {
                 if (isDeleting) {
-                    CircularProgressIndicator(color = Danger, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    CircularProgressIndicator(color = AppColors.Danger, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
                         contentDescription = stringResource(R.string.subtitle_search_delete),
-                        tint = Danger,
+                        tint = AppColors.Danger,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -583,12 +579,12 @@ private fun SubtitleResultRow(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor = if (isDownloaded) Success.copy(alpha = 0.4f) else Hairline
+    val borderColor = if (isDownloaded) AppColors.Green.copy(alpha = 0.4f) else Hairline
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(RowBg)
+            .background(AppColors.SurfaceNavy)
             .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled && !isDownloaded) { onClick() }
             .padding(13.dp),
@@ -610,7 +606,7 @@ private fun SubtitleResultRow(
                     Chip(stringResource(R.string.subtitle_search_downloads, it))
                 }
                 if (info.isHashMatch == true) {
-                    Chip(stringResource(R.string.subtitle_search_hash_match), tint = Success, container = Success.copy(alpha = 0.14f))
+                    Chip(stringResource(R.string.subtitle_search_hash_match), tint = AppColors.Green, container = AppColors.Green.copy(alpha = 0.14f))
                 }
             }
         }
@@ -620,8 +616,8 @@ private fun SubtitleResultRow(
         Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
             when {
                 isDownloading -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                isDownloaded -> Icon(Icons.Rounded.CheckCircle, null, tint = Success, modifier = Modifier.size(24.dp))
-                else -> Icon(Icons.Rounded.CloudDownload, null, tint = Accent, modifier = Modifier.size(22.dp))
+                isDownloaded -> Icon(Icons.Rounded.CheckCircle, null, tint = AppColors.Green, modifier = Modifier.size(24.dp))
+                else -> Icon(Icons.Rounded.CloudDownload, null, tint = AppColors.Blue, modifier = Modifier.size(22.dp))
             }
         }
     }

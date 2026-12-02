@@ -44,6 +44,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.shared.R
 import com.jellycine.util.image.primaryImageTagOrNull
 import kotlinx.coroutines.flow.first
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun CastSection(
@@ -128,7 +129,7 @@ private fun CastCrewMemberCard(
                 .fillMaxWidth()
                 .height(166.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF2A2A2A)),
+                .background(AppColors.SurfaceRaised),
             contentAlignment = Alignment.Center
         ) {
             if (personImageUrl != null) {

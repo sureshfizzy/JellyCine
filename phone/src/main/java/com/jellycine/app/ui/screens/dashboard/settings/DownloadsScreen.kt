@@ -89,8 +89,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.repository.MediaRepositoryProvider
 import kotlinx.coroutines.launch
 import java.util.Locale
-
-private val DownloadAccentColor = Color(0xFF22D3EE)
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -454,7 +453,7 @@ private fun DownloadSettingsContent(
                 TextButton(
                     onClick = onChooseFolder,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(contentColor = DownloadAccentColor)
+                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.CyanLight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Folder,
@@ -468,7 +467,7 @@ private fun DownloadSettingsContent(
                     onClick = onUseDefaultFolder,
                     modifier = Modifier.weight(1f),
                     enabled = deviceDownloadsTreeUri != null,
-                    colors = ButtonDefaults.textButtonColors(contentColor = DownloadAccentColor)
+                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.CyanLight)
                 ) {
                     Text(stringResource(R.string.downloads_settings_use_default))
                 }
@@ -537,7 +536,7 @@ private fun DownloadConcurrencySetting(
                     .clip(RoundedCornerShape(10.dp))
                     .border(
                         width = 1.dp,
-                        color = DownloadAccentColor.copy(alpha = 0.7f),
+                        color = AppColors.CyanLight.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(10.dp)
                     )
                     .clickable { expanded = true }
@@ -558,7 +557,7 @@ private fun DownloadConcurrencySetting(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = DownloadAccentColor,
+                    tint = AppColors.CyanLight,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -577,7 +576,7 @@ private fun DownloadConcurrencySetting(
                                     count
                                 ),
                                 color = if (selected == count) {
-                                    DownloadAccentColor
+                                    AppColors.CyanLight
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -632,7 +631,7 @@ private fun DownloadQualitySetting(
                     .clip(RoundedCornerShape(10.dp))
                     .border(
                         width = 1.dp,
-                        color = DownloadAccentColor.copy(alpha = 0.7f),
+                        color = AppColors.CyanLight.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(10.dp)
                     )
                     .clickable { expanded = true }
@@ -649,7 +648,7 @@ private fun DownloadQualitySetting(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = DownloadAccentColor,
+                    tint = AppColors.CyanLight,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -664,7 +663,7 @@ private fun DownloadQualitySetting(
                             Text(
                                 text = option,
                                 color = if (selectedLabel == option) {
-                                    DownloadAccentColor
+                                    AppColors.CyanLight
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -698,7 +697,7 @@ private fun DownloadPathSummary(
         Icon(
             imageVector = Icons.Rounded.Folder,
             contentDescription = null,
-            tint = DownloadAccentColor,
+            tint = AppColors.CyanLight,
             modifier = Modifier.size(22.dp)
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -732,7 +731,7 @@ private fun DownloadStorageOption(
             .border(
                 width = 1.dp,
                 color = if (selected) {
-                    DownloadAccentColor.copy(alpha = 0.7f)
+                    AppColors.CyanLight.copy(alpha = 0.7f)
                 } else {
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                 },
@@ -746,7 +745,7 @@ private fun DownloadStorageOption(
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = DownloadAccentColor)
+            colors = RadioButtonDefaults.colors(selectedColor = AppColors.CyanLight)
         )
         Column(
             modifier = Modifier.weight(1f),

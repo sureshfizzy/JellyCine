@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.*
 import com.jellycine.util.image.*
 import com.jellycine.data.repository.MediaRepository
 import kotlinx.coroutines.flow.first
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +133,7 @@ fun SeasonCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color(0xFF2A2A2A)),
+                                .background(AppColors.SurfaceRaised),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

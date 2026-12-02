@@ -27,6 +27,7 @@ import com.jellycine.ui.components.common.ShimmerPosterRail
 import com.jellycine.ui.screens.dashboard.media.WATCHED_VIEW_ALL_PARENT_ID
 import com.jellycine.util.image.disableEmbyPosterEnhancers
 import kotlinx.coroutines.*
+import com.jellycine.ui.theme.AppColors
 
 private data class RecommendationSectionUi(
     val title: String,
@@ -445,7 +446,7 @@ private fun ErrorCard(
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF121212))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -464,7 +465,7 @@ private fun ErrorCard(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE86E2F))
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange)
             ) {
                 Text(text = stringResource(R.string.try_again))
             }
@@ -479,7 +480,7 @@ private fun EmptyCard() {
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF121212))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),

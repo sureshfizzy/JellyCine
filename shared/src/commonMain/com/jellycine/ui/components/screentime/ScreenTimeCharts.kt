@@ -29,9 +29,8 @@ import com.jellycine.ui.screens.screentime.localizedShortMonthName
 import com.jellycine.ui.screens.screentime.weekOfMonth
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
-private val BarColor = Color(0xFF22D3EE)
-private val BarColorDark = Color(0xFF0891B2)
 private val SubtextColor = Color.White.copy(alpha = 0.68f)
 
 private data class ChartBucket(val label: String, val minutes: Long)
@@ -119,7 +118,7 @@ fun DailyBreakdownChart(
                 if (barHeight > 0) {
                     val barY = topLabelHeight + chartHeight - barHeight
                     val isSelected = selectedIndex == null || selectedIndex == index
-                    val barColor = if (bucket.minutes == maxMinutes) BarColor else BarColorDark
+                    val barColor = if (bucket.minutes == maxMinutes) AppColors.CyanLight else AppColors.CyanDark
                     drawRoundRect(
                         color = if (isSelected) barColor else barColor.copy(alpha = 0.25f),
                         topLeft = Offset(x, barY),
@@ -249,14 +248,14 @@ fun PeakHoursChart(
                     ) {
                         if (fraction > 0f) {
                             drawRoundRect(
-                                color = BarColor,
+                                color = AppColors.CyanLight,
                                 topLeft = Offset.Zero,
                                 size = Size(size.width * fraction, size.height),
                                 cornerRadius = CornerRadius(4.dp.toPx())
                             )
                         } else {
                             drawRoundRect(
-                                color = BarColor.copy(alpha = 0.15f),
+                                color = AppColors.CyanLight.copy(alpha = 0.15f),
                                 topLeft = Offset.Zero,
                                 size = Size(4.dp.toPx(), size.height),
                                 cornerRadius = CornerRadius(4.dp.toPx())

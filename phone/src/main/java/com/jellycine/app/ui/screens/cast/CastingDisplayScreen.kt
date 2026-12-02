@@ -51,6 +51,7 @@ import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.jellycine.app.cast.CastPlaybackState
 import com.jellycine.player.core.PlayerConstants.PROGRESS_BAR_HEIGHT_DP
+import com.jellycine.ui.theme.AppColors
 
 data class CastTrackOption(
     val label: String,
@@ -130,7 +131,7 @@ fun CastingDisplayScreen(
                         max = 680.dp
                     ),
                 shape = RoundedCornerShape(28.dp),
-                color = Color(0xD912171E),
+                color = AppColors.SurfaceNavyDim.copy(alpha = 0.85f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
             ) {
                 Column(
@@ -147,7 +148,7 @@ fun CastingDisplayScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0xFF1D2A38)
+                            color = AppColors.SurfaceNavyRaised
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -157,12 +158,12 @@ fun CastingDisplayScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Cast,
                                     contentDescription = null,
-                                    tint = Color(0xFF7DFFCB),
+                                    tint = AppColors.Mint,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = "Casting",
-                                    color = Color(0xFFE7FFF6),
+                                    color = AppColors.MintPale,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -171,7 +172,7 @@ fun CastingDisplayScreen(
 
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0xFF1A2129)
+                            color = AppColors.SurfaceNavy
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -205,7 +206,7 @@ fun CastingDisplayScreen(
                                 .width(96.dp)
                                 .height(132.dp),
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF1A2430)
+                            color = AppColors.SurfaceNavy
                         ) {
                             if (!artworkUrl.isNullOrBlank()) {
                                 AsyncImage(
@@ -235,7 +236,7 @@ fun CastingDisplayScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Cast,
                                 contentDescription = null,
-                                tint = Color(0xFF78F5C8),
+                                tint = AppColors.Mint,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
@@ -285,7 +286,7 @@ fun CastingDisplayScreen(
                                 Text(
                                     text = "Updating stream selection...",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF9FEBD4)
+                                    color = AppColors.Mint
                                 )
                             }
                         }
@@ -327,7 +328,7 @@ fun CastingDisplayScreen(
                             onClick = onTogglePlayPause,
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2BC396),
+                                containerColor = AppColors.Teal,
                                 contentColor = Color.Black
                             ),
                             modifier = Modifier
@@ -369,9 +370,9 @@ fun CastingDisplayScreen(
                         onClick = onDisconnect,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, Color(0xFF3D4A57)),
+                        border = BorderStroke(1.dp, AppColors.Outline),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color(0xFFE2EAF5)
+                            contentColor = AppColors.TextBright
                         )
                     ) {
                         Text(text = "Disconnect Device", fontWeight = FontWeight.Medium)
@@ -478,11 +479,11 @@ private fun TrackOptionRow(
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(0xFF234A3D),
-                        selectedLabelColor = Color(0xFFE7FFF6),
-                        containerColor = Color(0xFF1A2129),
+                        selectedContainerColor = AppColors.SurfaceGreen,
+                        selectedLabelColor = AppColors.MintPale,
+                        containerColor = AppColors.SurfaceNavy,
                         labelColor = Color.White.copy(alpha = 0.88f),
-                        disabledContainerColor = Color(0xFF131922),
+                        disabledContainerColor = AppColors.SurfaceNavyDim,
                         disabledLabelColor = Color.White.copy(alpha = 0.45f)
                     )
                 )

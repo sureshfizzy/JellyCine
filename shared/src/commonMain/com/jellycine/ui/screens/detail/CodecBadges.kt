@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.MediaStream
 import com.jellycine.detail.CodecCapabilityManager
+import com.jellycine.ui.theme.AppColors
 
 data class CodecBadgeState(
     val has4K: Boolean = false,
@@ -155,7 +156,7 @@ fun CapabilityBadge(
     customIconTint: Color? = null
 ) {
     Surface(
-        color = Color(0xFF1A1A1A),
+        color = AppColors.Surface,
         shape = RoundedCornerShape(6.dp)
     ) {
         Row(

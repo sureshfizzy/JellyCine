@@ -9,8 +9,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.settings.SettingsViewModel
+import com.jellycine.ui.theme.AppColors
 
-private val NetworkColor = SettingsPalette.Cyan
 private val RequestTimeouts = listOf(10_000, 20_000, 30_000, 60_000, 120_000)
 private val ConnectionTimeouts = listOf(3_000, 6_000, 10_000, 15_000, 30_000)
 private val SocketTimeouts = listOf(5_000, 10_000, 20_000, 30_000, 60_000)
@@ -70,7 +70,7 @@ private fun timeoutRow(
 ) = SettingsRow(
     key = key,
     icon = icon,
-    accentColor = NetworkColor,
+    accentColor = AppColors.Cyan,
     title = title,
     value = if (timeoutMs % 1000 == 0) {
         stringResource(R.string.player_settings_seek_interval_value, timeoutMs / 1000)

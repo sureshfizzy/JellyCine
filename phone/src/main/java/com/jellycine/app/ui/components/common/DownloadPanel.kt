@@ -40,6 +40,7 @@ import com.jellycine.shared.R
 import com.jellycine.data.model.DownloadStatus
 import com.jellycine.data.model.ItemDownloadState
 import com.jellycine.data.model.TrackedDownload
+import com.jellycine.ui.theme.AppColors
 
 enum class DownloadGroupState {
     IDLE,
@@ -281,7 +282,7 @@ fun DownloadContent(
                     modifier = modifier,
                     iconSize = iconSize,
                     fontSize = fontSize,
-                    tint = Color(0xFFFFC107)
+                    tint = AppColors.Amber
                 )
             }
             supportsCompleted && status == DownloadGroupState.COMPLETED -> {
@@ -291,8 +292,8 @@ fun DownloadContent(
                     modifier = modifier,
                     iconSize = iconSize,
                     fontSize = fontSize,
-                    tint = Color(0xFF4CAF50),
-                    textColor = Color(0xFF4CAF50)
+                    tint = AppColors.Success,
+                    textColor = AppColors.Success
                 )
             }
             else -> {
@@ -324,14 +325,14 @@ private fun DownloadProgressContent(
             CircularProgressIndicator(
                 modifier = Modifier.size(progressSize),
                 strokeWidth = 2.dp,
-                color = Color(0xFF03A9F4)
+                color = AppColors.Sky
             )
         } else {
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.size(progressSize),
                 strokeWidth = 2.dp,
-                color = Color(0xFF03A9F4)
+                color = AppColors.Sky
             )
         }
         Spacer(modifier = Modifier.size(6.dp))

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.BaseItemDto
 import kotlin.math.round
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun FeatureHeroMetadataRow(
@@ -69,7 +70,7 @@ internal fun FeatureHeroMetadataRow(
                 Icon(
                     imageVector = Icons.Rounded.Star,
                     contentDescription = null,
-                    tint = Color(0xFFE84B3C),
+                    tint = AppColors.Red,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(

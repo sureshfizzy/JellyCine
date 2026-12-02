@@ -28,6 +28,7 @@ import com.jellycine.ui.components.common.isTabletLayout
 import com.jellycine.ui.components.screentime.*
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 private const val TYPE_MOVIE = "Movie"
 private const val TYPE_EPISODE = "Episode"
@@ -258,14 +259,14 @@ private fun ScreenTimeChip(label: String, selected: Boolean, onClick: () -> Unit
         onClick = onClick,
         label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFF22D3EE).copy(alpha = 0.2f),
-            selectedLabelColor = Color(0xFF67E8F9),
-            containerColor = Color(0xFF1A1A1A),
+            selectedContainerColor = AppColors.CyanLight.copy(alpha = 0.2f),
+            selectedLabelColor = AppColors.CyanPale,
+            containerColor = AppColors.Surface,
             labelColor = Color.White.copy(alpha = 0.7f)
         ),
         border = FilterChipDefaults.filterChipBorder(
             borderColor = Color.White.copy(alpha = 0.1f),
-            selectedBorderColor = Color(0xFF22D3EE).copy(alpha = 0.5f),
+            selectedBorderColor = AppColors.CyanLight.copy(alpha = 0.5f),
             enabled = true,
             selected = selected
         )
@@ -368,7 +369,7 @@ private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF1A1A1A))
+            .background(AppColors.Surface)
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -397,7 +398,6 @@ private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
         }
     }
 }
-
 
 private val hourRanges = listOf(6..11, 12..17, 18..23, 0..5)
 

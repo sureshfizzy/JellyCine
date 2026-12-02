@@ -27,6 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.network.sameServerUrl
 import com.jellycine.data.repository.SavedServer
 import com.jellycine.ui.components.common.ProfileImageLoader
+import com.jellycine.ui.theme.AppColors
 
 /**
  * Shared settings tab. Rows whose destination is `null` are hidden, so each platform shows only what it supports.
@@ -151,7 +152,7 @@ fun Settings(
                                     Res.string.settings_seerr
                                 }
                             ),
-                            accentColor = Color(0xFF8B5CF6),
+                            accentColor = AppColors.Purple,
                             onClick = openConnections
                         )
                     }
@@ -176,7 +177,7 @@ fun Settings(
                                     icon = Icons.Rounded.DisplaySettings,
                                     title = stringResource(Res.string.settings_interface),
                                     subtitle = stringResource(Res.string.settings_visual_options),
-                                    accentColor = Color(0xFF8B5CF6),
+                                    accentColor = AppColors.Purple,
                                     onClick = openInterface
                                 )
                             }
@@ -187,7 +188,7 @@ fun Settings(
                                     icon = Icons.Rounded.VideoLibrary,
                                     title = stringResource(Res.string.settings_clips),
                                     subtitle = stringResource(Res.string.settings_clips_subtitle),
-                                    accentColor = Color(0xFFEC4899),
+                                    accentColor = AppColors.Pink,
                                     onClick = openClips
                                 )
                             }
@@ -200,12 +201,12 @@ fun Settings(
                                     subtitle = stringResource(
                                         if (uiState.wifiOnlyDownloads) Res.string.settings_enabled else Res.string.settings_disabled
                                     ),
-                                    accentColor = Color(0xFF0EA5E9),
+                                    accentColor = AppColors.Sky,
                                     trailing = {
                                         Switch(
                                             checked = uiState.wifiOnlyDownloads,
                                             onCheckedChange = { viewModel.setWifiOnlyDownloads(it) },
-                                            colors = accentSwitchColors(Color(0xFF0EA5E9))
+                                            colors = accentSwitchColors(AppColors.Sky)
                                         )
                                     }
                                 )
@@ -215,12 +216,12 @@ fun Settings(
                                     icon = Icons.Rounded.CloudOff,
                                     title = stringResource(Res.string.settings_force_offline),
                                     subtitle = stringResource(Res.string.settings_force_offline_subtitle),
-                                    accentColor = Color(0xFFF97316),
+                                    accentColor = AppColors.Orange,
                                     trailing = {
                                         Switch(
                                             checked = uiState.forceOffline,
                                             onCheckedChange = { viewModel.setForceOffline(it) },
-                                            colors = accentSwitchColors(Color(0xFFF97316))
+                                            colors = accentSwitchColors(AppColors.Orange)
                                         )
                                     }
                                 )
@@ -231,7 +232,7 @@ fun Settings(
                                 icon = Icons.Rounded.SettingsEthernet,
                                 title = stringResource(Res.string.settings_network),
                                 subtitle = stringResource(Res.string.settings_network_subtitle),
-                                accentColor = Color(0xFF06B6D4),
+                                accentColor = AppColors.Cyan,
                                 onClick = { showNetworkDialog = true }
                             )
                         }
@@ -241,7 +242,7 @@ fun Settings(
                                     icon = Icons.Rounded.Storage,
                                     title = stringResource(Res.string.settings_cache),
                                     subtitle = stringResource(Res.string.settings_cache_subtitle),
-                                    accentColor = Color(0xFF22D3EE),
+                                    accentColor = AppColors.CyanLight,
                                     onClick = openCache
                                 )
                             }
@@ -252,7 +253,7 @@ fun Settings(
                                     icon = Icons.AutoMirrored.Rounded.Notes,
                                     title = stringResource(Res.string.settings_logs),
                                     subtitle = stringResource(Res.string.settings_logs_subtitle),
-                                    accentColor = Color(0xFF64748B),
+                                    accentColor = AppColors.Outline,
                                     onClick = exportLogs
                                 )
                             }
@@ -286,7 +287,7 @@ fun Settings(
                             icon = Icons.Rounded.Info,
                             title = stringResource(Res.string.about_title),
                             subtitle = stringResource(Res.string.about_version_chip, appVersion),
-                            accentColor = Color(0xFF3B82F6),
+                            accentColor = AppColors.Blue,
                             onClick = onNavigateToAbout
                         )
                     }
@@ -302,7 +303,7 @@ fun Settings(
                         subtitle = stringResource(Res.string.settings_sign_out_subtitle),
                         onClick = { viewModel.logout(onLogout) },
                         isDestructive = true,
-                        accentColor = Color(0xFFEF4444)
+                        accentColor = AppColors.Red
                     )
                 }
             }
@@ -429,9 +430,9 @@ private fun UserProfileSection(
                 Spacer(modifier = Modifier.height(4.dp))
                 Surface(
                     modifier = Modifier.clickable(enabled = onNavigateToServerInfo != null) { onNavigateToServerInfo?.invoke() },
-                    color = Color(0xFF4FD06B).copy(alpha = 0.12f),
+                    color = AppColors.Green.copy(alpha = 0.12f),
                     shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(1.dp, Color(0xFF4FD06B).copy(alpha = 0.24f))
+                    border = BorderStroke(1.dp, AppColors.Green.copy(alpha = 0.24f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -441,13 +442,13 @@ private fun UserProfileSection(
                         Icon(
                             imageVector = Icons.Rounded.AdminPanelSettings,
                             contentDescription = null,
-                            tint = Color(0xFF4FD06B),
+                            tint = AppColors.Green,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = stringResource(Res.string.settings_administrator),
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF4FD06B),
+                            color = AppColors.Green,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -535,7 +536,7 @@ private fun UserProfileSection(
                             Icon(
                                 imageVector = Icons.Rounded.Download,
                                 contentDescription = null,
-                                tint = Color(0xFF06B6D4),
+                                tint = AppColors.Cyan,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -591,7 +592,7 @@ private fun SeerrRequestLimitsRow(
             Icon(
                 imageVector = Icons.Rounded.Link,
                 contentDescription = null,
-                tint = Color(0xFF10B981),
+                tint = AppColors.Teal,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -609,7 +610,7 @@ private fun SeerrRequestLimitsRow(
             SeerrLimitStat(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.LocalMovies,
-                accentColor = Color(0xFFF59E0B),
+                accentColor = AppColors.Amber,
                 label = stringResource(Res.string.settings_seerr_movie_limit),
                 value = formatSeerrLimit(
                     limit = requestLimits.movieQuotaLimit,
@@ -620,7 +621,7 @@ private fun SeerrRequestLimitsRow(
             SeerrLimitStat(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.LiveTv,
-                accentColor = Color(0xFF06B6D4),
+                accentColor = AppColors.Cyan,
                 label = stringResource(Res.string.settings_seerr_tv_limit),
                 value = formatSeerrLimit(
                     limit = requestLimits.tvQuotaLimit,
@@ -711,7 +712,7 @@ private fun QuickActionsRow(
             icon = Icons.Rounded.PlayArrow,
             title = stringResource(Res.string.player_settings_title),
             subtitle = stringResource(Res.string.settings_player_settings_subtitle),
-            accentColor = Color(0xFF3B82F6),
+            accentColor = AppColors.Blue,
             onClick = onNavigateToPlayerSettings
         )
     }
@@ -815,7 +816,7 @@ private fun NetworkSettingsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.settings_close), color = Color(0xFF22D3EE))
+                Text(stringResource(Res.string.settings_close), color = AppColors.CyanLight)
             }
         }
     )
@@ -889,12 +890,12 @@ private fun TimeoutValueDialog(
                         unfocusedTextColor = Color.White,
                         focusedLabelColor = Color.White.copy(alpha = 0.9f),
                         unfocusedLabelColor = Color.White.copy(alpha = 0.7f),
-                        focusedBorderColor = Color(0xFF22D3EE),
+                        focusedBorderColor = AppColors.CyanLight,
                         unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
-                        cursorColor = Color(0xFF22D3EE),
-                        errorBorderColor = Color(0xFFFF6B6B),
-                        errorLabelColor = Color(0xFFFF6B6B),
-                        errorCursorColor = Color(0xFFFF6B6B)
+                        cursorColor = AppColors.CyanLight,
+                        errorBorderColor = AppColors.Danger,
+                        errorLabelColor = AppColors.Danger,
+                        errorCursorColor = AppColors.Danger
                     )
                 )
                 Text(
@@ -910,7 +911,7 @@ private fun TimeoutValueDialog(
                     Text(
                         text = stringResource(Res.string.settings_enter_valid_milliseconds),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFF6B6B)
+                        color = AppColors.Danger
                     )
                 }
             }
@@ -920,7 +921,7 @@ private fun TimeoutValueDialog(
                 enabled = isValid,
                 onClick = { parsedValue?.let(onSave) }
             ) {
-                Text(stringResource(Res.string.settings_apply), color = Color(0xFF22D3EE))
+                Text(stringResource(Res.string.settings_apply), color = AppColors.CyanLight)
             }
         },
         dismissButton = {

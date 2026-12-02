@@ -24,6 +24,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SeasonDetailScreen(
@@ -444,7 +445,7 @@ private fun EpisodeListItem(
                         .width(130.dp)
                         .height(74.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E1E1E))
+                        .background(AppColors.Surface)
                 ) {
                     JellyfinPosterImage(
                         imageUrl = episodeImageUrl,

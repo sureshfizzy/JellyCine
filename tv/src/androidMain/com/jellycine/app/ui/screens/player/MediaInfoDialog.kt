@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.jellycine.ui.screens.player.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun MediaInfoDialog(
@@ -100,14 +101,14 @@ private fun MixedLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
-            color = Color(0xFF9E9E9E),
+            color = AppColors.TextMuted,
             fontSize = 11.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium
         )
         Text(
             text = value,
-            color = Color(0xFFF3F3F3),
+            color = AppColors.TextBright,
             fontSize = 11.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Normal

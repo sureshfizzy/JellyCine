@@ -66,6 +66,7 @@ import com.jellycine.data.repository.MediaRepositoryProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun Favorites(
@@ -160,7 +161,7 @@ fun Favorites(
                             Button(
                                 onClick = { refreshKey++ },
                                 modifier = Modifier.padding(top = 20.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0080FF))
+                                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
                             ) {
                                 Text(text = stringResource(R.string.try_again), color = Color.White)
                             }
@@ -428,7 +429,7 @@ private fun FavoriteItemCard(
                             .fillMaxSize()
                             .background(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(Color(0xFF1D2735), Color(0xFF131313))
+                                    colors = listOf(AppColors.SurfaceNavyRaised, AppColors.SurfaceDim)
                                 )
                             )
                     )

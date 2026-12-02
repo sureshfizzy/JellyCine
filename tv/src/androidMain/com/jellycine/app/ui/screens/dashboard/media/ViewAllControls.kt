@@ -28,8 +28,7 @@ import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.media.*
 import com.jellycine.util.image.rememberImageUrl
 import kotlinx.coroutines.delay
-
-internal val ViewAllAccent = Color(0xFF0080FF)
+import com.jellycine.ui.theme.AppColors
 
 internal enum class ViewAllPanel { SORT, GENRES }
 
@@ -246,12 +245,12 @@ private fun ToolbarChip(
     val shape = RoundedCornerShape(20.dp)
     val background = when {
         isFocused -> Color.White
-        isSelected -> ViewAllAccent
+        isSelected -> AppColors.Accent
         else -> Color.Transparent
     }
     val borderColor = when {
         isFocused -> Color.White
-        isSelected -> ViewAllAccent
+        isSelected -> AppColors.Accent
         else -> Color.White.copy(alpha = 0.15f)
     }
 
@@ -376,7 +375,7 @@ internal fun ViewAllDrawer(
                     .align(Alignment.CenterEnd)
                     .width(300.dp)
                     .fillMaxHeight()
-                    .background(Color(0xFF121214))
+                    .background(AppColors.Surface)
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -460,7 +459,7 @@ internal fun DrawerOption(
             .background(
                 when {
                     isFocused -> Color.White
-                    isSelected -> ViewAllAccent.copy(alpha = 0.25f)
+                    isSelected -> AppColors.Accent.copy(alpha = 0.25f)
                     else -> Color.Transparent
                 }
             )

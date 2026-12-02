@@ -12,12 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
-private val CardBackground = Color(0xFF1A1A1A)
-private val CardBorder = Color.White.copy(alpha = 0.08f)
-private val PositiveColor = Color(0xFF4ADE80)
-private val NegativeColor = Color(0xFFFF6B6B)
-internal val AccentBlue = Color(0xFF67E8F9)
 private val SubtextColor = Color.White.copy(alpha = 0.5f)
 
 @Composable
@@ -30,15 +26,15 @@ fun StatCard(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(CardBackground)
-            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .background(AppColors.Surface)
+            .border(1.dp, AppColors.Border, RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = AccentBlue
+            color = AppColors.CyanPale
         )
         Text(
             text = value,
@@ -52,7 +48,6 @@ fun StatCard(
     }
 }
 
-
 @Composable
 fun DeltaIndicator(delta: String) {
     val noChangeLabel = stringResource(Res.string.screen_time_no_change)
@@ -60,8 +55,8 @@ fun DeltaIndicator(delta: String) {
     val isPositive = delta.startsWith("+")
     val color = when {
         isNoChange -> SubtextColor
-        isPositive -> PositiveColor
-        else -> NegativeColor
+        isPositive -> AppColors.Green
+        else -> AppColors.Danger
     }
     Text(
         text = if (isNoChange) noChangeLabel else delta,
@@ -80,8 +75,8 @@ fun SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(CardBackground)
-            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+            .background(AppColors.Surface)
+            .border(1.dp, AppColors.Border, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
         content()

@@ -112,7 +112,7 @@ fun AuthScreen(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF0D1117),
+                            AppColors.SurfaceNavyDim,
                             Color.Black
                         ),
                         radius = 1200f
@@ -405,7 +405,7 @@ private fun ConnectionForm(
             colors = ButtonDefaults.buttonColors(
                 containerColor = JellyBlue,
                 contentColor = Color.White,
-                disabledContainerColor = Color(0xFF1E1E1E),
+                disabledContainerColor = AppColors.Surface,
                 disabledContentColor = Color.White.copy(alpha = 0.4f)
             )
         ) {
@@ -621,7 +621,7 @@ private fun LoginForm(
             colors = ButtonDefaults.buttonColors(
                 containerColor = JellyBlue,
                 contentColor = Color.White,
-                disabledContainerColor = Color(0xFF1E1E1E),
+                disabledContainerColor = AppColors.Surface,
                 disabledContentColor = Color.White.copy(alpha = 0.4f)
             )
         ) {

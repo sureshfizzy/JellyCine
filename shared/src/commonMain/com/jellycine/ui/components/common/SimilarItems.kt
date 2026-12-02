@@ -19,6 +19,7 @@ import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
 import com.jellycine.util.image.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SimilarItemsSection(
@@ -115,7 +116,7 @@ private fun SimilarTitleCard(
                 .height(166.dp),
             shape = RoundedCornerShape(10.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF2A2A2A)
+                containerColor = AppColors.SurfaceRaised
             )
         ) {
             Box(

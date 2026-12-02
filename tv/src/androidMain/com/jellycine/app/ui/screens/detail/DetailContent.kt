@@ -28,6 +28,7 @@ import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.detail.*
 import com.jellycine.util.formatDecimal
 import com.jellycine.util.image.JellyfinPosterImage
+import com.jellycine.ui.theme.AppColors
 
 private val EdgePadding = 48.dp
 private val RowTopInset = 68.dp
@@ -335,7 +336,7 @@ private fun MetadataRow(state: DetailContentState) {
                 Icon(
                     imageVector = Icons.Rounded.Star,
                     contentDescription = "Rating",
-                    tint = Color(0xFFFF4D4F),
+                    tint = AppColors.Danger,
                     modifier = Modifier.size(16.dp)
                 )
                 MetadataText(formatDecimal(rating, 1))
@@ -561,7 +562,7 @@ private fun OverviewDialog(state: DetailContentState, onDismiss: () -> Unit) {
             modifier = Modifier
                 .width(560.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF121214))
+                .background(AppColors.Surface)
                 .focusable()
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)

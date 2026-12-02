@@ -66,6 +66,7 @@ import com.jellycine.resources.ic_resume_playback
 import com.jellycine.resources.play
 import com.jellycine.resources.settings_unavailable
 import com.jellycine.resources.subtitle_search_title
+import com.jellycine.ui.theme.AppColors
 
 enum class DetailDownloadActionState {
     Idle,
@@ -89,7 +90,7 @@ fun DetailPlayActionButton(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isPartiallyWatched) Color(0xFF1F1F24) else Color.White,
+            containerColor = if (isPartiallyWatched) AppColors.Surface else Color.White,
             contentColor = Color.Black
         ),
         contentPadding = PaddingValues(0.dp)
@@ -187,7 +188,7 @@ fun DetailDownloadActionButton(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF1F1F24),
+            containerColor = AppColors.Surface,
             contentColor = Color.White
         ),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
@@ -210,7 +211,7 @@ fun DetailDownloadActionButton(
                             progress = { progress.coerceIn(0f, 0.99f) },
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = Color(0xFF03A9F4)
+                            color = AppColors.Sky
                         )
                         if (!iconOnly) {
                             Spacer(modifier = Modifier.width(6.dp))
@@ -236,8 +237,8 @@ fun DetailDownloadActionButton(
                         icon = Icons.Rounded.CheckCircle,
                         label = stringResource(Res.string.downloads_status_downloaded),
                         fontSize = 12.sp,
-                        tint = Color(0xFF4CAF50),
-                        textColor = Color(0xFF4CAF50),
+                        tint = AppColors.Success,
+                        textColor = AppColors.Success,
                         iconOnly = iconOnly
                     )
                 }
@@ -246,7 +247,7 @@ fun DetailDownloadActionButton(
                     DetailDownloadLabelContent(
                         icon = Icons.Rounded.PauseCircle,
                         label = stringResource(Res.string.downloads_status_paused),
-                        tint = Color(0xFFFFC107),
+                        tint = AppColors.Amber,
                         iconOnly = iconOnly
                     )
                 }
@@ -322,9 +323,9 @@ fun SeerrRequestActionButton(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isRequested) Color(0xFF1F1F24) else Color.White,
+            containerColor = if (isRequested) AppColors.Surface else Color.White,
             contentColor = if (isRequested) Color.White else Color.Black,
-            disabledContainerColor = Color(0xFF1F1F24),
+            disabledContainerColor = AppColors.Surface,
             disabledContentColor = Color.White.copy(alpha = 0.86f)
         ),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
@@ -334,7 +335,7 @@ fun SeerrRequestActionButton(
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
-                    color = Color(0xFF03A9F4)
+                    color = AppColors.Sky
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -351,7 +352,7 @@ fun SeerrRequestActionButton(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = stringResource(Res.string.detail_seerr_requested),
                     modifier = Modifier.size(20.dp),
-                    tint = Color(0xFF9CDCFE)
+                    tint = AppColors.SkyLight
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -428,7 +429,7 @@ fun FavoriteActionButton(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF1F1F24),
+            containerColor = AppColors.Surface,
             contentColor = Color.White
         ),
         contentPadding = PaddingValues(0.dp)
@@ -441,7 +442,7 @@ fun FavoriteActionButton(
                 stringResource(Res.string.favorite)
             },
             modifier = Modifier.size(20.dp),
-            tint = if (isFavorite) Color(0xFFFF4D6D) else Color.White
+            tint = if (isFavorite) AppColors.Danger else Color.White
         )
     }
 }
@@ -458,7 +459,7 @@ fun SubtitleSearchActionButton(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF1F1F24),
+            containerColor = AppColors.Surface,
             contentColor = Color.White
         ),
         contentPadding = PaddingValues(0.dp)
@@ -484,7 +485,7 @@ fun DetailTrailerButton(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF1F1F24),
+            containerColor = AppColors.Surface,
             contentColor = Color.White
         ),
         contentPadding = PaddingValues(0.dp)

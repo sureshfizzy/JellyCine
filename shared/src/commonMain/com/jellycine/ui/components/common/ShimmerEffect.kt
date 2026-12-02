@@ -21,12 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun ShimmerEffect(
@@ -50,7 +50,7 @@ fun ShimmerEffect(
         )
     ) {
         drawRoundRect(
-            color = Color(0xFF1A1A1A).copy(alpha = alpha),
+            color = AppColors.Surface.copy(alpha = alpha),
             cornerRadius = CornerRadius(cornerRadius, cornerRadius)
         )
     }

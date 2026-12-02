@@ -19,8 +19,7 @@ import com.google.zxing.*
 import com.google.zxing.qrcode.QRCodeWriter
 import com.jellycine.app.ui.screens.dashboard.media.*
 import com.jellycine.shared.R
-
-private val DialogSurface = Color(0xFF121214)
+import com.jellycine.ui.theme.AppColors
 
 internal data class SettingsLink(
     val title: String,
@@ -45,7 +44,7 @@ private fun SettingsDrawer(
                     .align(Alignment.CenterEnd)
                     .width(320.dp)
                     .fillMaxHeight()
-                    .background(DialogSurface)
+                    .background(AppColors.Surface)
                     .then(contentModifier)
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -69,7 +68,7 @@ private fun SettingsPopup(
         Column(
             modifier = Modifier
                 .width(width)
-                .background(DialogSurface, RoundedCornerShape(24.dp))
+                .background(AppColors.Surface, RoundedCornerShape(24.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -207,7 +206,7 @@ internal fun SettingsProgressBar(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(ViewAllAccent)
+                .background(AppColors.Accent)
         )
     }
 }

@@ -15,6 +15,7 @@ import com.jellycine.app.download.DownloadRepositoryProvider
 import com.jellycine.app.ui.components.common.*
 import com.jellycine.shared.R
 import kotlinx.coroutines.launch
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun SeasonDownloadAction(
@@ -83,7 +84,7 @@ internal fun SeasonDownloadAction(
         shape = RoundedCornerShape(23.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF1F1F24),
+            containerColor = AppColors.Surface,
             contentColor = Color.White
         )
     ) {
@@ -150,7 +151,7 @@ internal fun SeasonDownloadAction(
     downloadErrorDialogMessage?.let { message ->
         AlertDialog(
             onDismissRequest = { downloadErrorDialogMessage = null },
-            containerColor = Color(0xFF1A1C22),
+            containerColor = AppColors.SurfaceNavy,
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.92f),
             shape = RoundedCornerShape(16.dp),
@@ -166,7 +167,7 @@ internal fun SeasonDownloadAction(
                 TextButton(
                     onClick = { downloadErrorDialogMessage = null },
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = Color(0xFF22D3EE)
+                        contentColor = AppColors.CyanLight
                     )
                 ) {
                     Text("OK", fontWeight = FontWeight.SemiBold)

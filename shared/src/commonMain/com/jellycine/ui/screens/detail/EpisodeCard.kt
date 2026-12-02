@@ -25,6 +25,7 @@ import com.jellycine.ui.components.common.ShimmerEffect
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +37,6 @@ fun EpisodeCard(
 ) {
     var episodeImageUrl by remember(episode.id) { mutableStateOf<String?>(null) }
     var hasImageLoadError by remember(episode.id) { mutableStateOf(false) }
-
 
     LaunchedEffect(episode.id) {
         episodeImageUrl = getBackdrop(
@@ -52,7 +52,7 @@ fun EpisodeCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1A1A1A)
+            containerColor = AppColors.Surface
         ),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -83,7 +83,7 @@ fun EpisodeCard(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF2A2A2A)),
+                            .background(AppColors.SurfaceRaised),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -119,8 +119,6 @@ fun EpisodeCard(
                     }
                 }
 
-
-
                 // Watched indicator
                 episode.userData?.played?.let { isPlayed ->
                     if (isPlayed) {
@@ -132,7 +130,7 @@ fun EpisodeCard(
                             Surface(
                                 modifier = Modifier.size(20.dp),
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFF4CAF50)
+                                color = AppColors.Success
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -166,7 +164,7 @@ fun EpisodeCard(
                             text = "$episodeNumber.",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00BCD4)
+                            color = AppColors.Cyan
                         )
                     }
 
@@ -229,7 +227,7 @@ fun EpisodeCardSkeleton(
         modifier = modifier.fillMaxWidth(),
         enabled = false,
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1A1A1A)
+            containerColor = AppColors.Surface
         ),
         shape = RoundedCornerShape(12.dp)
     ) {

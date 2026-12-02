@@ -24,6 +24,7 @@ import com.jellycine.detail.CodecUtils
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import kotlinx.coroutines.delay
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +76,7 @@ fun EpisodePreviewCard(
                 )
             },
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1A1A1A)
+            containerColor = AppColors.Surface
         ),
         shape = shape,
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -100,7 +101,7 @@ fun EpisodePreviewCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color(0xFF2A2A2A)),
+                                .background(AppColors.SurfaceRaised),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -163,7 +164,7 @@ fun EpisodePreviewCard(
                                 Surface(
                                     modifier = Modifier.size(24.dp),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color(0xFF4CAF50)
+                                    color = AppColors.Success
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -283,7 +284,7 @@ fun EpisodePreviewCard(
                         Button(
                             onClick = onPreviewClick,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF00BCD4)
+                                containerColor = AppColors.Cyan
                             ),
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.fillMaxWidth()

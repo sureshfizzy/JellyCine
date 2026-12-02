@@ -16,6 +16,7 @@ import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 /** Seerr loading hooks shared by every platform's [DetailPlatform]. */
 class SeerrDetailSupport(val repository: SeerrRepository) {
@@ -251,14 +252,14 @@ internal fun CompactSeerrRequestButton(
         stringResource(Res.string.detail_seerr_request_1080p)
     }
     val enabled = !isBusy && !isRequested
-    val accentColor = if (state.targetIs4K) Color(0xFF9B7CFF) else Color(0xFF22D3EE)
+    val accentColor = if (state.targetIs4K) AppColors.Purple else AppColors.CyanLight
 
     Surface(
         modifier = modifier
             .size(28.dp)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(7.dp),
-        color = if (isRequested) Color(0xFF1F1F24) else accentColor.copy(alpha = 0.18f),
+        color = if (isRequested) AppColors.Surface else accentColor.copy(alpha = 0.18f),
         border = BorderStroke(
             1.dp,
             if (isRequested) Color.White.copy(alpha = 0.18f) else accentColor.copy(alpha = 0.55f)
@@ -275,7 +276,7 @@ internal fun CompactSeerrRequestButton(
                 isRequested -> Icon(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = stringResource(Res.string.detail_seerr_requested),
-                    tint = Color(0xFF9CDCFE),
+                    tint = AppColors.SkyLight,
                     modifier = Modifier.size(16.dp)
                 )
 

@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +21,7 @@ import kotlinx.coroutines.launch
 import com.jellycine.ui.screens.auth.*
 import com.jellycine.locale.openAppLanguageSettings
 import com.jellycine.util.getSupportedCodecsSummary
+import com.jellycine.ui.theme.AppColors
 
 /** Android entry point for the shared settings tab. */
 @Composable
@@ -76,7 +76,7 @@ fun Settings(
                     Build.MANUFACTURER,
                     Build.MODEL
                 ),
-                accentColor = Color(0xFF14B8A6)
+                accentColor = AppColors.Teal
             )
             DeviceInfoDivider()
             SettingsItem(
@@ -87,14 +87,14 @@ fun Settings(
                     Build.VERSION.RELEASE,
                     Build.VERSION.SDK_INT
                 ),
-                accentColor = Color(0xFF10B981)
+                accentColor = AppColors.Teal
             )
             DeviceInfoDivider()
             SettingsItem(
                 icon = Icons.Rounded.VideoLibrary,
                 title = androidx.compose.ui.res.stringResource(R.string.settings_video_codecs),
                 subtitle = supportedCodecs,
-                accentColor = Color(0xFFF59E0B)
+                accentColor = AppColors.Amber
             )
         }
     )

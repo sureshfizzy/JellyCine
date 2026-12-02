@@ -70,6 +70,7 @@ import kotlinx.coroutines.Dispatchers
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
+import com.jellycine.ui.theme.AppColors
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -867,7 +868,7 @@ private fun FeatureHeroError(
             .fillMaxWidth()
             .height(heroHeight),
         shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141414))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

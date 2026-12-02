@@ -22,6 +22,7 @@ import com.jellycine.ui.components.common.*
 import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.launch
+import com.jellycine.ui.theme.AppColors
 
 var discoveredServerUrl: String? = null
 
@@ -297,7 +298,7 @@ fun ServerSwitchDialog(
                                 Text(
                                     text = group.serverName.ifBlank { stringResource(R.string.settings_media_server) },
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = if (group.activeUser != null) Color(0xFF4FD06B) else Color.White
+                                    color = if (group.activeUser != null) AppColors.Green else Color.White
                                 )
                                 Text(
                                     text = group.serverUrl,
@@ -321,7 +322,7 @@ fun ServerSwitchDialog(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
                                         strokeWidth = 2.dp,
-                                        color = Color(0xFF4FD06B)
+                                        color = AppColors.Green
                                     )
                                 }
 
@@ -337,7 +338,7 @@ fun ServerSwitchDialog(
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = stringResource(R.string.settings_active_server),
-                                        tint = Color(0xFF4FD06B),
+                                        tint = AppColors.Green,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -352,7 +353,7 @@ fun ServerSwitchDialog(
                                                 Icon(
                                                     imageVector = Icons.Rounded.Delete,
                                                     contentDescription = stringResource(R.string.settings_remove_user),
-                                                    tint = Color(0xFFFF6B6B),
+                                                    tint = AppColors.Danger,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
@@ -398,7 +399,7 @@ fun ServerSwitchDialog(
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
-                            color = Color(0xFFF97316)
+                            color = AppColors.Orange
                         )
                     } else {
                         IconButton(
@@ -408,7 +409,7 @@ fun ServerSwitchDialog(
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = stringResource(R.string.auth_discover_servers),
-                                tint = Color(0xFFF97316),
+                                tint = AppColors.Orange,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -444,7 +445,7 @@ fun ServerSwitchDialog(
                             Icon(
                                 imageVector = Icons.Rounded.Dns,
                                 contentDescription = null,
-                                tint = Color(0xFFF97316),
+                                tint = AppColors.Orange,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
@@ -479,7 +480,7 @@ fun ServerSwitchDialog(
             ) {
                 if (showCloseAction) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.settings_close), color = Color(0xFFD0D0D0))
+                        Text(stringResource(R.string.settings_close), color = AppColors.TextBright)
                     }
                 }
 
@@ -487,7 +488,7 @@ fun ServerSwitchDialog(
                     enabled = !isSwitching,
                     onClick = onAddServer
                 ) {
-                    Text(stringResource(R.string.settings_add_server), color = Color(0xFFF97316))
+                    Text(stringResource(R.string.settings_add_server), color = AppColors.Orange)
                 }
             }
         }
@@ -660,7 +661,7 @@ fun UserSwitchDialog(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color.White,
-                    containerColor = Color(0x14000000)
+                    containerColor = Color.Black.copy(alpha = 0.08f)
                 ),
                 contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
             ) {
@@ -760,10 +761,10 @@ private fun WhoWatchingUserCard(
                         .align(Alignment.TopEnd)
                         .size(28.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color(0xCC1B2133),
-                        contentColor = Color(0xFFFF7B7B),
-                        disabledContainerColor = Color(0x881B2133),
-                        disabledContentColor = Color(0x66FF7B7B)
+                        containerColor = AppColors.SurfaceNavy.copy(alpha = 0.80f),
+                        contentColor = AppColors.Danger,
+                        disabledContainerColor = AppColors.SurfaceNavy.copy(alpha = 0.53f),
+                        disabledContentColor = AppColors.Danger.copy(alpha = 0.40f)
                     )
                 ) {
                     Icon(
@@ -780,7 +781,7 @@ private fun WhoWatchingUserCard(
         Text(
             text = user.username.ifBlank { stringResource(R.string.settings_unknown_username) },
             style = MaterialTheme.typography.titleSmall,
-            color = if (isActiveUser) Color(0xFF4FD06B) else Color.White,
+            color = if (isActiveUser) AppColors.Green else Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -796,7 +797,7 @@ private fun WhoWatchingUserCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = Color(0xFF4FD06B)
+                        color = AppColors.Green
                     )
                 }
 
@@ -804,7 +805,7 @@ private fun WhoWatchingUserCard(
                     Text(
                         text = stringResource(R.string.settings_watching),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFD0D0D0)
+                        color = AppColors.TextBright
                     )
                 }
             }
@@ -845,10 +846,10 @@ fun RemoveServerConfirmDialog(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = Color(0xFFFF6B6B)
+                        color = AppColors.Danger
                     )
                 } else {
-                    Text(stringResource(R.string.settings_remove), color = Color(0xFFFF6B6B))
+                    Text(stringResource(R.string.settings_remove), color = AppColors.Danger)
                 }
             }
         },
@@ -857,7 +858,7 @@ fun RemoveServerConfirmDialog(
                 enabled = !isRemoving,
                 onClick = onDismiss
             ) {
-                Text(stringResource(R.string.cancel), color = Color(0xFF22D3EE))
+                Text(stringResource(R.string.cancel), color = AppColors.CyanLight)
             }
         }
     )

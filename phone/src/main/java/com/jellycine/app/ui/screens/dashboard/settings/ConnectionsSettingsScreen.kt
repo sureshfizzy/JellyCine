@@ -26,6 +26,7 @@ import com.jellycine.data.model.*
 import com.jellycine.ui.components.common.AmoledDialogFrame
 import com.jellycine.player.discord.DiscordRpcManager
 import com.jellycine.shared.R
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +139,6 @@ private fun DiscordConnectionCard(
     isAuthorized: Boolean,
     onClick: () -> Unit
 ) {
-    val discordBlurple = Color(0xFF5865F2)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -161,7 +161,7 @@ private fun DiscordConnectionCard(
                 modifier = Modifier
                     .size(42.dp)
                     .background(
-                        color = discordBlurple.copy(alpha = 0.12f),
+                        color = AppColors.DiscordBlurple.copy(alpha = 0.12f),
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -169,7 +169,7 @@ private fun DiscordConnectionCard(
                 Icon(
                     painter = painterResource(R.drawable.ic_discord),
                     contentDescription = null,
-                    tint = discordBlurple,
+                    tint = AppColors.DiscordBlurple,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -193,7 +193,7 @@ private fun DiscordConnectionCard(
                 DiscordStatusChip()
             } else {
                 Surface(
-                    color = discordBlurple,
+                    color = AppColors.DiscordBlurple,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
@@ -217,7 +217,6 @@ private fun DiscordConnectionDialog(
     onDisconnect: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val discordBlurple = Color(0xFF5865F2)
 
     AmoledDialogFrame(
         dismissOnRequest = true,
@@ -254,7 +253,7 @@ private fun DiscordConnectionDialog(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0x14000000),
+                color = Color.Black.copy(alpha = 0.08f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
             ) {
                 Column(
@@ -269,7 +268,7 @@ private fun DiscordConnectionDialog(
                             modifier = Modifier
                                 .size(40.dp)
                                 .background(
-                                    color = discordBlurple.copy(alpha = 0.14f),
+                                    color = AppColors.DiscordBlurple.copy(alpha = 0.14f),
                                     shape = RoundedCornerShape(12.dp)
                                 ),
                             contentAlignment = Alignment.Center
@@ -277,7 +276,7 @@ private fun DiscordConnectionDialog(
                             Icon(
                                 painter = painterResource(R.drawable.ic_discord),
                                 contentDescription = null,
-                                tint = discordBlurple,
+                                tint = AppColors.DiscordBlurple,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -325,7 +324,7 @@ private fun DiscordConnectionDialog(
                     Icon(
                         imageVector = Icons.Rounded.Visibility,
                         contentDescription = null,
-                        tint = discordBlurple,
+                        tint = AppColors.DiscordBlurple,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -360,7 +359,7 @@ private fun DiscordConnectionDialog(
                     .height(50.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFEF4444),
+                    containerColor = AppColors.Red,
                     contentColor = Color.White
                 )
             ) {
@@ -383,8 +382,8 @@ private fun DiscordConnectionDialog(
 private fun DiscordStatusChip() {
     ConnectionStatusBadge(
         label = stringResource(R.string.settings_discord_status_connected),
-        containerColor = Color(0xFF10B981).copy(alpha = 0.14f),
-        contentColor = Color(0xFF10B981)
+        containerColor = AppColors.Teal.copy(alpha = 0.14f),
+        contentColor = AppColors.Teal
     )
 }
 

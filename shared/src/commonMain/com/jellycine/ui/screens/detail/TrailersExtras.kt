@@ -21,6 +21,7 @@ import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun TrailersExtrasSection(
@@ -88,7 +89,7 @@ private fun ExtraCard(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF2A2A2A)),
+                .background(AppColors.SurfaceRaised),
             contentAlignment = Alignment.Center
         ) {
             if (!extra.thumbnailUrl.isNullOrBlank()) {

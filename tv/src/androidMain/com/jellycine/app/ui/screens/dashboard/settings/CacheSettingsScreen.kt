@@ -3,13 +3,13 @@ package com.jellycine.app.ui.screens.dashboard.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.settings.SettingsViewModel
+import com.jellycine.ui.theme.AppColors
 
 private val ImageCacheSizes = listOf(
     NetworkPreferences.AUTO_IMAGE_MEMORY_CACHE_MB,
@@ -36,7 +36,7 @@ fun CacheSettingsScreen() {
                     SettingsRow(
                         key = "cache_images",
                         icon = Icons.Rounded.Image,
-                        accentColor = SettingsPalette.LightCyan,
+                        accentColor = AppColors.CyanLight,
                         title = stringResource(R.string.cache_settings_cache_images),
                         summary = stringResource(R.string.cache_settings_cache_images_summary),
                         control = SettingsControl.Toggle(uiState.imageCachingEnabled),
@@ -45,7 +45,7 @@ fun CacheSettingsScreen() {
                     SettingsRow(
                         key = "cache_size",
                         icon = Icons.Rounded.SdCard,
-                        accentColor = Color(0xFF60A5FA),
+                        accentColor = AppColors.BlueLight,
                         title = stringResource(R.string.cache_settings_cache_size),
                         value = imageCacheSizeLabel(uiState.imageMemoryCacheMb),
                         control = SettingsControl.Cycle,

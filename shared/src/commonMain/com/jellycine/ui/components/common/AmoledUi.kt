@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun AmoledDialogFrame(
@@ -65,8 +66,8 @@ fun AmoledDialogFrame(
                         .background(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0x2211B6FF),
-                                    Color(0x1400E5FF),
+                                    AppColors.Sky.copy(alpha = 0.13f),
+                                    AppColors.CyanLight.copy(alpha = 0.08f),
                                     Color.Transparent
                                 )
                             ),
@@ -82,7 +83,7 @@ fun AmoledDialogFrame(
                             interactionSource = sheetInteractionSource
                         ) {},
                     shape = RoundedCornerShape(30.dp),
-                    color = Color(0xFF020202),
+                    color = Color.Black,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f))
                 ) {
                     Box(
@@ -91,8 +92,8 @@ fun AmoledDialogFrame(
                             .background(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        Color(0xFF090909),
-                                        Color(0xFF020202)
+                                        AppColors.SurfaceDim,
+                                        Color.Black
                                     )
                                 )
                             )

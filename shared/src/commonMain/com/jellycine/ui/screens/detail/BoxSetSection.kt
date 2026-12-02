@@ -24,6 +24,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
 import com.jellycine.util.image.*
 import kotlinx.coroutines.flow.first
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun BoxSetItemsSection(
@@ -87,7 +88,7 @@ private fun BoxSetMovieCard(
                 .width(90.dp)
                 .aspectRatio(2f / 3f)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF1E1E1E))
+                .background(AppColors.Surface)
         ) {
             posterUrl?.let { url ->
                 JellyfinPosterImage(
@@ -136,7 +137,7 @@ private fun BoxSetMovieCard(
                         Icon(
                             imageVector = Icons.Rounded.Star,
                             contentDescription = null,
-                            tint = Color(0xFFE84B3C),
+                            tint = AppColors.Red,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
@@ -192,7 +193,7 @@ private fun BoxSetMovieCard(
                         .fillMaxWidth(0.7f)
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
-                    color = Color(0xFFE84B3C),
+                    color = AppColors.Red,
                     trackColor = Color.White.copy(alpha = 0.15f)
                 )
             }
@@ -205,13 +206,13 @@ private fun BoxSetMovieCard(
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color(0xFF4CAF50),
+                        tint = AppColors.Success,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = "Watched",
                         fontSize = 11.sp,
-                        color = Color(0xFF4CAF50),
+                        color = AppColors.Success,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -290,7 +291,7 @@ fun BoxSetCastRow(
                         modifier = focus.art
                             .size(66.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF2A2A2A)),
+                            .background(AppColors.SurfaceRaised),
                         contentAlignment = Alignment.Center
                     ) {
                         if (imageUrl != null) {

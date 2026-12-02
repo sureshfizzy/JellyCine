@@ -21,6 +21,7 @@ import com.jellycine.ui.components.common.containerHeightDp
 import com.jellycine.util.image.logoImage
 import com.jellycine.util.platformBitmapConfig
 import kotlinx.coroutines.launch
+import com.jellycine.ui.theme.AppColors
 
 private fun buildImmersiveImageRequest(
     context: PlatformContext,
@@ -204,7 +205,7 @@ fun suggestionsShimmerBrush(): Brush {
         label = "offset"
     )
     return Brush.linearGradient(
-        listOf(Color(0xFF111111), Color(0xFF1A1A1A), Color(0xFF222222), Color(0xFF1A1A1A), Color(0xFF111111)),
+        listOf(AppColors.SurfaceDim, AppColors.Surface, AppColors.SurfaceRaised, AppColors.Surface, AppColors.SurfaceDim),
         start = androidx.compose.ui.geometry.Offset(offset * 1000f, 0f),
         end = androidx.compose.ui.geometry.Offset(offset * 1000f + 600f, 0f)
     )
@@ -215,7 +216,7 @@ private fun SuggestionsShimmer() {
     val brush = suggestionsShimmerBrush()
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0A))) {
+    Box(Modifier.fillMaxSize().background(AppColors.SurfaceDim)) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()

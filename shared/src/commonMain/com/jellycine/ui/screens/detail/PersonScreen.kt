@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.ui.theme.AppColors
 
 object PersonImageCache {
     private var cachedUrl: String? = null
@@ -220,7 +221,7 @@ private fun PersonScreen(
                     val readMoreFocus = focusStyle.card(RoundedCornerShape(8.dp))
                     Text(
                         text = if (expanded) "Read less" else "Read more",
-                        color = Color(0xFF89ECFF),
+                        color = AppColors.CyanPale,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = readMoreFocus.container
@@ -333,7 +334,7 @@ private fun PersonHeader(
             modifier = Modifier
                 .size(140.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF1A1A1A)),
+                .background(AppColors.Surface),
             contentAlignment = Alignment.Center
         ) {
             if (!personImageUrl.isNullOrBlank()) {
@@ -455,7 +456,7 @@ private fun FilmographyCard(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF1A1A1A))
+                .background(AppColors.Surface)
         ) {
             if (!imageUrl.isNullOrBlank()) {
                 JellyfinPosterImage(

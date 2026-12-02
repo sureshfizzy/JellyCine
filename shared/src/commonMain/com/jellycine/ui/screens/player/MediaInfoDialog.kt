@@ -19,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jellycine.util.formatDecimal
+import com.jellycine.ui.theme.AppColors
 
 data class MediaMetadataInfo(
     val hdrFormat: HdrFormatInfo? = null,
@@ -105,7 +105,7 @@ fun MediaInfoDialog(
                 .width(panelWidth)
                 .heightIn(max = if (compact) 170.dp else 190.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0x9916191F)),
+            colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavy.copy(alpha = 0.60f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -151,7 +151,7 @@ fun MediaInfoDialog(
                 ) {
                     Text(
                         text = "\u2715",
-                        color = Color(0xFFF2F2F2),
+                        color = AppColors.TextBright,
                         fontSize = 14.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -166,7 +166,7 @@ fun MediaInfoDialog(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        color = Color(0xFFF3F3F3),
+        color = AppColors.TextBright,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.SemiBold
@@ -178,7 +178,7 @@ private fun PrimaryLine(text: String) {
     if (text.isBlank()) return
     Text(
         text = text,
-        color = Color(0xFFF3F3F3),
+        color = AppColors.TextBright,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.SemiBold
@@ -189,7 +189,7 @@ private fun PrimaryLine(text: String) {
 private fun SecondaryLine(text: String) {
     Text(
         text = text,
-        color = Color(0xFFD4D4D4),
+        color = AppColors.TextBright,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.Normal
@@ -201,14 +201,14 @@ private fun MixedLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
-            color = Color(0xFFF3F3F3),
+            color = AppColors.TextBright,
             fontSize = 10.sp,
             lineHeight = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
             text = value,
-            color = Color(0xFFD4D4D4),
+            color = AppColors.TextBright,
             fontSize = 10.sp,
             lineHeight = 12.sp,
             fontWeight = FontWeight.Normal

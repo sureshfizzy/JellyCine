@@ -25,6 +25,7 @@ import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.detail.*
 import com.jellycine.util.image.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -173,7 +174,7 @@ private fun SeasonItem(
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = "Watched",
-                    tint = AccentColor,
+                    tint = AppColors.Accent,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -195,7 +196,7 @@ private fun SeasonItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(3.dp),
-                color = AccentColor,
+                color = AppColors.Accent,
                 trackColor = contentColor.copy(alpha = 0.2f),
                 gapSize = 0.dp,
                 drawStopIndicator = {}
@@ -267,7 +268,7 @@ private fun EpisodeRow(
                 .width(180.dp)
                 .height(100.dp)
                 .clip(RoundedCornerShape(9.dp))
-                .background(Color(0xFF1E1E1E))
+                .background(AppColors.Surface)
         ) {
             JellyfinPosterImage(
                 imageUrl = imageUrl,
@@ -285,7 +286,7 @@ private fun EpisodeRow(
                     .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(topEnd = 7.dp))
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             )
-            PlaybackStateOverlay(item = episode, progressColor = AccentColor)
+            PlaybackStateOverlay(item = episode, progressColor = AppColors.Accent)
         }
 
         Column(
@@ -317,7 +318,7 @@ private fun EpisodeRow(
                         color = Color.White,
                         maxLines = 1,
                         modifier = Modifier
-                            .background(AccentColor, CircleShape)
+                            .background(AppColors.Accent, CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import com.jellycine.data.model.MediaStream
 import com.jellycine.resources.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun TrackSection(
@@ -143,7 +144,6 @@ internal fun TrackSection(
     }
 }
 
-
 @Composable
 internal fun DetailInfoRow(
     label: String,
@@ -261,7 +261,7 @@ fun OptionSelectorRow(
                 .fillMaxWidth()
                 .heightIn(min = 38.dp)
                 .clickable { showDialog = true },
-            color = Color(0xFF1F1F24),
+            color = AppColors.Surface,
             shape = RoundedCornerShape(16.dp)
         ) {
             Row(
@@ -401,8 +401,6 @@ fun buildDefaultSubtitleOption(streams: List<MediaStream>): String {
     return defaultSubtitleDisplayTitle(streams)
 }
 
-
-
 fun OptionLabels(options: List<String>): List<String> {
     val counts = mutableMapOf<String, Int>()
     return options.map { option ->
@@ -411,7 +409,6 @@ fun OptionLabels(options: List<String>): List<String> {
         if (seen == 1) option else "$option ($seen)"
     }
 }
-
 
 fun AudioStreamIndex(
     streams: List<MediaStream>,

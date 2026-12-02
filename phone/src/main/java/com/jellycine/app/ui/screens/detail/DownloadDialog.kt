@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import java.util.Locale
+import com.jellycine.ui.theme.AppColors
 
 internal data class StorageSelectionOption(
     val id: String,
@@ -59,7 +60,7 @@ internal fun FailureDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1A1C22),
+        containerColor = AppColors.SurfaceNavy,
         titleContentColor = Color.White,
         textContentColor = Color.White.copy(alpha = 0.92f),
         shape = RoundedCornerShape(16.dp),
@@ -77,7 +78,7 @@ internal fun FailureDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = Color(0xFF22D3EE)
+                    contentColor = AppColors.CyanLight
                 )
             ) {
                 Text("OK", fontWeight = FontWeight.SemiBold)
@@ -119,7 +120,7 @@ internal fun DownloadDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF10131A)
+            color = AppColors.SurfaceNavyDim
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -136,8 +137,8 @@ internal fun DownloadDialog(
                             .background(
                                 Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xFF22D3EE),
-                                        Color(0xFF0284C7)
+                                        AppColors.CyanLight,
+                                        AppColors.Sky
                                     )
                                 )
                             ),
@@ -169,17 +170,17 @@ internal fun DownloadDialog(
                 StorageMetricBar(
                     label = "Available",
                     value = formatStorageBytesUi(availableBytes),
-                    accent = Color(0xFF38BDF8)
+                    accent = AppColors.SkyLight
                 )
                 StorageMetricBar(
                     label = "Selected",
                     value = formatStorageBytesUi(selectedBytes),
-                    accent = Color(0xFF67E8F9)
+                    accent = AppColors.CyanPale
                 )
                 StorageMetricBar(
                     label = if (exceedsAvailable) "Over By" else "Will Remain",
                     value = formatStorageBytesUi(if (exceedsAvailable) overflowBytes else remainingBytes),
-                    accent = if (exceedsAvailable) Color(0xFFF97316) else Color(0xFF34D399)
+                    accent = if (exceedsAvailable) AppColors.Orange else AppColors.Teal
                 )
 
                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -197,8 +198,8 @@ internal fun DownloadDialog(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    if (isSelected) Color(0xFF1E293B)
-                                    else Color(0xFF141923)
+                                    if (isSelected) AppColors.SurfaceNavyRaised
+                                    else AppColors.SurfaceNavy
                                 )
                                 .clickable {
                                     setSelected(option.id, !isSelected)
@@ -212,7 +213,7 @@ internal fun DownloadDialog(
                                     setSelected(option.id, checked)
                                 },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = Color(0xFF22D3EE),
+                                    checkedColor = AppColors.CyanLight,
                                     uncheckedColor = Color.White.copy(alpha = 0.5f),
                                     checkmarkColor = Color.Black
                                 )
@@ -269,9 +270,9 @@ internal fun DownloadDialog(
                         onClick = { onConfirm(selectedIds) },
                         enabled = selectedIds.isNotEmpty() && !exceedsAvailable,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF22D3EE),
+                            containerColor = AppColors.CyanLight,
                             contentColor = Color.Black,
-                            disabledContainerColor = Color(0xFF23313C),
+                            disabledContainerColor = AppColors.SurfaceNavyRaised,
                             disabledContentColor = Color.White.copy(alpha = 0.55f)
                         )
                     ) {
@@ -295,7 +296,7 @@ private fun StorageMetricBar(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF141923)
+        color = AppColors.SurfaceNavy
     ) {
         Row(
             modifier = Modifier

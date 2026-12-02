@@ -10,7 +10,6 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,6 +25,7 @@ import com.jellycine.shared.R
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.detail.*
 import kotlinx.coroutines.*
+import com.jellycine.ui.theme.AppColors
 
 /** Android implementation of the detail screen hooks: Seerr, downloads, cast, player. */
 internal class DetailScreenPlatform(
@@ -236,7 +236,7 @@ private class PhoneDetailExtras(
         val castPlaybackState by CastController.playbackState.collectAsState()
         if (!castPlaybackState.isConnected || isSeerDetail) return
         Surface(
-            color = Color(0xFF173025),
+            color = AppColors.SurfaceGreen,
             shape = RoundedCornerShape(8.dp)
         ) {
             Row(
@@ -247,7 +247,7 @@ private class PhoneDetailExtras(
                 Icon(
                     imageVector = Icons.Rounded.Cast,
                     contentDescription = null,
-                    tint = Color(0xFFA7FFD7),
+                    tint = AppColors.MintPale,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -257,7 +257,7 @@ private class PhoneDetailExtras(
                         "Connected to ${castPlaybackState.deviceName?.takeIf { it.isNotBlank() } ?: "device"}"
                     },
                     fontSize = 12.sp,
-                    color = Color(0xFFE6FFF3),
+                    color = AppColors.MintPale,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

@@ -35,6 +35,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.player.core.InlineTrailerPlayer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import com.jellycine.ui.theme.AppColors
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -761,7 +762,7 @@ private fun FeatureHeroCard(
                                 Icon(
                                     imageVector = Icons.Rounded.Star,
                                     contentDescription = null,
-                                    tint = Color(0xFFFFB800),
+                                    tint = AppColors.Amber,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -989,7 +990,7 @@ private fun FeatureHeroError(error: String, heroHeight: Dp) {
             .fillMaxWidth()
             .height(heroHeight),
         shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141414))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

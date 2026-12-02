@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun MyMedia(
@@ -246,7 +247,7 @@ fun MyMedia(
                                     },
                                     modifier = Modifier.padding(top = 24.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF0080FF)
+                                        containerColor = AppColors.Accent
                                     ),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
@@ -414,7 +415,7 @@ private fun VisualLibraryCard(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                color = Color(0xFF161616),
+                                color = AppColors.Surface,
                                 shape = RoundedCornerShape(16.dp)
                             ),
                         contentAlignment = Alignment.Center

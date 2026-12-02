@@ -27,6 +27,7 @@ import com.jellycine.util.formatDecimal
 import com.jellycine.util.image.JellyfinPosterImage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 class DetailContentState(
     val item: BaseItemDto,
@@ -890,7 +891,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                                     Icon(
                                         imageVector = Icons.Rounded.Star,
                                         contentDescription = "Rating",
-                                        tint = Color(0xFFFF4D4F),
+                                        tint = AppColors.Danger,
                                         modifier = Modifier.size(17.dp)
                                     )
                                     Text(
@@ -1010,7 +1011,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                                         CapabilityBadge(
                                             text = "Spatial Audio",
                                             customIcon = Res.drawable.ic_spatial_audio,
-                                            customIconTint = Color(0xFF8DFFB3)
+                                            customIconTint = AppColors.Mint
                                         )
                                     }
                                 }

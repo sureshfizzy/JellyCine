@@ -21,8 +21,7 @@ import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
-
-private val REVIEW_CARD_COLOR = Color(0xFF1E1E22)
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun ReviewsSection(
@@ -92,7 +91,7 @@ private fun ReviewCard(
             .width(300.dp)
             .height(212.dp),
         shape = shape,
-        colors = CardDefaults.elevatedCardColors(containerColor = REVIEW_CARD_COLOR),
+        colors = CardDefaults.elevatedCardColors(containerColor = AppColors.Surface),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
     ) {
         Column(
@@ -120,7 +119,7 @@ private fun ReviewCard(
                         .height(28.dp)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, REVIEW_CARD_COLOR)
+                                colors = listOf(Color.Transparent, AppColors.Surface)
                             )
                         )
                 )
@@ -133,12 +132,12 @@ private fun ReviewCard(
                     text = stringResource(Res.string.detail_reviews_read_full),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF6FA8FF)
+                    color = AppColors.BlueLight
                 )
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = null,
-                    tint = Color(0xFF6FA8FF),
+                    tint = AppColors.BlueLight,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -158,7 +157,7 @@ private fun ReviewAuthorRow(
             modifier = Modifier
                 .size(avatarSize)
                 .clip(CircleShape)
-                .background(Color(0xFF2E2E32)),
+                .background(AppColors.SurfaceRaised),
             contentAlignment = Alignment.Center
         ) {
             val avatarUrl = review.avatarUrl
@@ -235,9 +234,9 @@ private fun RatingChip(rating: Double) {
 }
 
 private fun ratingColor(rating: Double): Color = when {
-    rating >= 7.0 -> Color(0xFF66BB6A)
-    rating >= 5.0 -> Color(0xFFFFC107)
-    else -> Color(0xFFEF5350)
+    rating >= 7.0 -> AppColors.Success
+    rating >= 5.0 -> AppColors.Amber
+    else -> AppColors.Red
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -251,7 +250,7 @@ private fun ReviewDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Color(0xFF0E131A),
+        containerColor = AppColors.SurfaceNavyDim,
         contentColor = Color.White,
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     ) {

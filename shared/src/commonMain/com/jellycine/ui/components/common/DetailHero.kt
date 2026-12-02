@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jellycine.ui.components.common.WatchedActionButton
 import com.jellycine.util.image.JellyfinPosterImage
+import com.jellycine.ui.theme.AppColors
 
 enum class DetailBackdropHeroStyle {
     Default,
@@ -106,7 +107,7 @@ fun DetailBackdropHero(
     modifier: Modifier = Modifier,
     style: DetailBackdropHeroStyle = DetailBackdropHeroStyle.Default,
     bottomFadeHeight: Dp? = null,
-    fallbackColor: Color = Color(0xFF20202A),
+    fallbackColor: Color = AppColors.Surface,
     imageAlignment: Alignment? = null,
     contentFadeStartFraction: Float? = null,
     overlayGradient: Array<Pair<Float, Color>>? = null,

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SeerTitleCard(
@@ -41,7 +42,7 @@ fun SeerTitleCard(
                 .height(166.dp),
             shape = cardShape,
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF23232A)
+                containerColor = AppColors.SurfaceRaised
             )
         ) {
             Box(

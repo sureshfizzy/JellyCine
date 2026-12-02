@@ -66,6 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.jellycine.ui.components.common.UserProfileAvatar
+import com.jellycine.ui.theme.AppColors
 
 internal const val FAVORITES_VIEW_ALL_PARENT_ID =
     com.jellycine.ui.screens.dashboard.media.FAVORITES_VIEW_ALL_PARENT_ID
@@ -168,7 +169,7 @@ fun Favorites(
                             Button(
                                 onClick = { refreshKey++ },
                                 modifier = Modifier.padding(top = 20.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0080FF))
+                                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
                             ) {
                                 Text(text = stringResource(R.string.try_again), color = Color.White)
                             }

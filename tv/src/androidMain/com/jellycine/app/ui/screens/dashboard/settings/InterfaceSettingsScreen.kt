@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,12 +11,8 @@ import com.jellycine.data.repository.AuthRepositoryProvider
 import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
 import kotlin.math.roundToInt
+import com.jellycine.ui.theme.AppColors
 
-private val HomeColor = SettingsPalette.Blue
-private val CarouselColor = SettingsPalette.Purple
-private val ContinueWatchingColor = Color(0xFFF59E0B)
-private val MergeColor = Color(0xFF14B8A6)
-private val EmbyColor = Color(0xFF10B981)
 private val RecentlyAddedLabels = mapOf(
     Preferences.RECENTLY_ADDED_LIBRARIES to R.string.home_layout_libraries,
     Preferences.RECENTLY_ADDED_MIXED to R.string.home_layout_mixed,
@@ -63,7 +58,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "carousel",
                 icon = Icons.Rounded.ViewCarousel,
-                accentColor = CarouselColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.interface_feature_carousel),
                 summary = stringResource(R.string.interface_feature_carousel_subtitle),
                 control = SettingsControl.Toggle(featureCarouselEnabled),
@@ -72,7 +67,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "autoplay_trailers",
                 icon = Icons.Rounded.PlayCircle,
-                accentColor = CarouselColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.interface_feature_carousel_autoplay_trailers),
                 summary = stringResource(R.string.interface_feature_carousel_autoplay_trailers_subtitle),
                 control = SettingsControl.Toggle(autoplayTrailersEnabled),
@@ -82,7 +77,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "continue_watching",
                 icon = Icons.Rounded.Schedule,
-                accentColor = ContinueWatchingColor,
+                accentColor = AppColors.Amber,
                 title = stringResource(R.string.interface_continue_watching),
                 summary = stringResource(R.string.interface_continue_watching_subtitle),
                 control = SettingsControl.Toggle(continueWatchingEnabled),
@@ -91,7 +86,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "next_up",
                 icon = Icons.Rounded.SkipNext,
-                accentColor = HomeColor,
+                accentColor = AppColors.Blue,
                 title = stringResource(R.string.interface_next_up),
                 summary = stringResource(R.string.interface_next_up_subtitle),
                 control = SettingsControl.Toggle(nextUpEnabled),
@@ -108,7 +103,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "recently_added",
                 icon = Icons.Rounded.ViewAgenda,
-                accentColor = CarouselColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.home_layout_recently_added),
                 summary = stringResource(R.string.home_layout_recently_added_subtitle),
                 value = stringResource(RecentlyAddedLabels.getValue(recentlyAddedLayout)),
@@ -120,7 +115,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "hide_watched",
                 icon = Icons.Rounded.VisibilityOff,
-                accentColor = HomeColor,
+                accentColor = AppColors.Blue,
                 title = stringResource(R.string.home_layout_hide_watched),
                 summary = stringResource(R.string.home_layout_hide_watched_subtitle),
                 control = SettingsControl.Toggle(hideWatchedEnabled),
@@ -137,7 +132,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "theme_music",
                 icon = Icons.Rounded.MusicNote,
-                accentColor = CarouselColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.interface_theme_music),
                 summary = stringResource(R.string.interface_theme_music_subtitle),
                 value = stringResource(themeMusicLabel(themeMusicMode)),
@@ -147,7 +142,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "theme_music_volume",
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                accentColor = CarouselColor,
+                accentColor = AppColors.Purple,
                 title = stringResource(R.string.interface_theme_music_volume),
                 summary = stringResource(R.string.interface_theme_music),
                 value = stringResource(R.string.player_settings_percent_value, volumePercent),
@@ -158,7 +153,7 @@ fun InterfaceSettingsScreen() {
             SettingsRow(
                 key = "merge_versions",
                 icon = Icons.Rounded.MergeType,
-                accentColor = MergeColor,
+                accentColor = AppColors.Teal,
                 title = stringResource(R.string.interface_merge_versions),
                 summary = stringResource(R.string.interface_merge_versions_subtitle),
                 control = SettingsControl.Toggle(mergeVersionsEnabled),
@@ -168,7 +163,7 @@ fun InterfaceSettingsScreen() {
                 SettingsRow(
                     key = "poster_overlays",
                     icon = Icons.Rounded.AutoFixHigh,
-                    accentColor = EmbyColor,
+                    accentColor = AppColors.Teal,
                     title = stringResource(R.string.interface_emby_poster_overlays),
                     summary = stringResource(R.string.interface_emby_poster_overlays_subtitle),
                     control = SettingsControl.Toggle(posterEnhancersEnabled),

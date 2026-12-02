@@ -32,6 +32,7 @@ import com.jellycine.shared.R
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.media.*
 import com.jellycine.util.image.*
+import com.jellycine.ui.theme.AppColors
 
 private val PosterShape = RoundedCornerShape(12.dp)
 private val GridTopPadding = 12.dp
@@ -332,7 +333,7 @@ internal fun ViewAllScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             CircularProgressIndicator(
-                                                color = ViewAllAccent,
+                                                color = AppColors.Accent,
                                                 modifier = Modifier.size(28.dp),
                                                 strokeWidth = 3.dp
                                             )
@@ -463,8 +464,8 @@ private fun PosterCard(
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0xFF1A1A2E),
-                                    Color(0xFF16213E)
+                                    AppColors.SurfaceNavy,
+                                    AppColors.SurfaceNavyRaised
                                 )
                             )
                         ),

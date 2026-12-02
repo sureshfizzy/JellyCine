@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import com.jellycine.ui.screens.detail.DetailContentState
+import com.jellycine.ui.theme.AppColors
 
 internal enum class DetailTrack { Video, Audio, Subtitles }
 
@@ -161,7 +162,7 @@ internal fun TrackPanel(
                     .fillMaxHeight()
                     .width(360.dp)
                     .clip(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp))
-                    .background(Color(0xFF121214))
+                    .background(AppColors.Surface)
                     .padding(horizontal = 18.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -229,7 +230,7 @@ private fun TrackChoice(
             .background(
                 when {
                     focused -> Color.White.copy(alpha = 0.18f)
-                    isSelected -> Color(0x300080FF)
+                    isSelected -> AppColors.Accent.copy(alpha = 0.19f)
                     else -> Color.Transparent
                 }
             )
@@ -264,7 +265,7 @@ private fun TrackChoice(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color(0xFF0080FF),
+                tint = AppColors.Accent,
                 modifier = Modifier.size(20.dp)
             )
         }

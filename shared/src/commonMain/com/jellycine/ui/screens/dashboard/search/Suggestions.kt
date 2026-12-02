@@ -28,6 +28,7 @@ import coil3.request.*
 import com.jellycine.util.platformBitmapConfig
 import kotlin.math.round
 import com.jellycine.data.repository.MediaRepository
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun suggestionsPagerTopPadding() =
@@ -171,12 +172,7 @@ fun SuggestionsStoriesView(
                         .width(16.dp)
                         .height(slotHeight)
                         .background(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0xFFFF2D2D),
-                                    Color(0xFFFF0000)
-                                )
-                            ),
+                            color = AppColors.Red,
                             shape = CircleShape
                         )
                         .graphicsLayer { shadowElevation = 6.dp.toPx() }
@@ -454,7 +450,7 @@ private fun SuggestionMeta(item: BaseItemDto, showGenres: Boolean) {
     val displayText = buildAnnotatedString {
         var needsSep = false
         item.communityRating?.let { rating ->
-            withStyle(SpanStyle(color = Color(0xFFFF4D4F))) { append("★ ") }
+            withStyle(SpanStyle(color = AppColors.Danger)) { append("★ ") }
             append((round(rating * 10f) / 10f).toString())
             needsSep = true
         }

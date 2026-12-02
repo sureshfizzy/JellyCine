@@ -20,6 +20,7 @@ import com.jellycine.shared.R
 import com.jellycine.ui.screens.auth.*
 import com.jellycine.locale.openAppLanguageSettings
 import com.jellycine.ui.screens.dashboard.settings.*
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun Settings(
@@ -100,7 +101,7 @@ fun Settings(
 
     val streamingQualitySetting = QuickSetting(
         icon = Icons.Rounded.HighQuality,
-        accentColor = SettingsPalette.Purple,
+        accentColor = AppColors.Purple,
         label = stringResource(R.string.player_settings_streaming_quality),
         value = playerState.streamingQuality,
         control = SettingsControl.Picker,
@@ -108,7 +109,7 @@ fun Settings(
     )
     val chapterMarkersSetting = QuickSetting(
         icon = Icons.Rounded.Schedule,
-        accentColor = SettingsPalette.Purple,
+        accentColor = AppColors.Purple,
         label = stringResource(R.string.player_settings_chapter_markers),
         value = stateLabel(playerState.chapterMarkersEnabled),
         control = SettingsControl.Toggle(playerState.chapterMarkersEnabled),
@@ -118,7 +119,7 @@ fun Settings(
         if (isVideoTranscodingAllowed) streamingQualitySetting else chapterMarkersSetting,
         QuickSetting(
             icon = Icons.Rounded.VideoSettings,
-            accentColor = SettingsPalette.Blue,
+            accentColor = AppColors.Blue,
             label = stringResource(R.string.player_settings_player_engine),
             value = playerEngine,
             control = SettingsControl.Cycle,
@@ -137,7 +138,7 @@ fun Settings(
         ),
         QuickSetting(
             icon = Icons.Rounded.FormatSize,
-            accentColor = SettingsPalette.Indigo,
+            accentColor = AppColors.Indigo,
             label = "${stringResource(R.string.subtitle_settings_title)} · " +
                 stringResource(R.string.subtitle_settings_text_size),
             value = subtitleSize,
@@ -149,7 +150,7 @@ fun Settings(
         ),
         QuickSetting(
             icon = Icons.Rounded.MusicNote,
-            accentColor = SettingsPalette.Purple,
+            accentColor = AppColors.Purple,
             label = stringResource(R.string.interface_theme_music),
             value = stringResource(themeMusicLabel(themeMusicMode)),
             control = SettingsControl.Cycle,
@@ -163,7 +164,7 @@ fun Settings(
         SettingsArea(
             key = "playback",
             icon = Icons.Rounded.PlayArrow,
-            accentColor = SettingsPalette.Blue,
+            accentColor = AppColors.Blue,
             title = stringResource(R.string.player_settings_title),
             summary = if (isAudioTranscodingAllowed) {
                 "${stringResource(R.string.player_settings_audio_quality)} · ${playerState.audioTranscodeMode}"
@@ -178,7 +179,7 @@ fun Settings(
         SettingsArea(
             key = "subtitles",
             icon = Icons.Rounded.Subtitles,
-            accentColor = SettingsPalette.Indigo,
+            accentColor = AppColors.Indigo,
             title = stringResource(R.string.subtitle_settings_title),
             summary = "$subtitleColor · $subtitleBackground",
             onClick = onNavigateToSubtitleSettings
@@ -186,7 +187,7 @@ fun Settings(
         SettingsArea(
             key = "interface",
             icon = Icons.Rounded.DisplaySettings,
-            accentColor = SettingsPalette.Purple,
+            accentColor = AppColors.Purple,
             title = stringResource(R.string.settings_interface),
             summary = "${stringResource(R.string.interface_feature_carousel)} · " +
                 stateLabel(featureCarouselEnabled),
@@ -195,7 +196,7 @@ fun Settings(
         SettingsArea(
             key = "network",
             icon = Icons.Rounded.SettingsEthernet,
-            accentColor = SettingsPalette.Cyan,
+            accentColor = AppColors.Cyan,
             title = stringResource(R.string.settings_network),
             summary = "${stringResource(R.string.settings_request_timeout)} · ${uiState.requestTimeoutMs} ms",
             onClick = onNavigateToNetworkSettings
@@ -203,7 +204,7 @@ fun Settings(
         SettingsArea(
             key = "cache",
             icon = Icons.Rounded.Storage,
-            accentColor = SettingsPalette.LightCyan,
+            accentColor = AppColors.CyanLight,
             title = stringResource(R.string.settings_cache),
             summary = "${stringResource(R.string.cache_settings_cache_images)} · " +
                 if (uiState.imageCachingEnabled) {
@@ -216,7 +217,7 @@ fun Settings(
         SettingsArea(
             key = "about",
             icon = Icons.Rounded.Info,
-            accentColor = SettingsPalette.SkyBlue,
+            accentColor = AppColors.BlueLight,
             title = stringResource(R.string.about_title),
             summary = "${stringResource(R.string.about_version_chip, appVersionName(context))} · ${Build.MODEL}",
             onClick = onNavigateToAbout

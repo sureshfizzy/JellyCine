@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import com.jellycine.app.ui.screens.dashboard.media.ViewAllAccent
 import com.jellycine.shared.R
+import com.jellycine.ui.theme.AppColors
 
 internal data class SettingsRow(
     val key: String,
@@ -197,7 +197,7 @@ private fun GroupItem(
             .background(
                 when {
                     isFocused -> Color.White.copy(alpha = 0.07f)
-                    isSelected -> ViewAllAccent.copy(alpha = 0.24f)
+                    isSelected -> AppColors.Accent.copy(alpha = 0.24f)
                     else -> Color.Transparent
                 }
             )

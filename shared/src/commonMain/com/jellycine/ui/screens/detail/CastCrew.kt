@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.BaseItemPerson
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -53,7 +54,7 @@ internal fun DirectorCreditRow(
                 Text(
                     text = name + if (index < directors.lastIndex) ", " else "",
                     fontSize = 13.sp,
-                    color = Color(0xFF89ECFF),
+                    color = AppColors.CyanPale,
                     modifier = Modifier.clickable(enabled = canOpenPerson) {
                         personId?.let(onPersonClick)
                     }

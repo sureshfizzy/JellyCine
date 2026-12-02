@@ -16,8 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.jellycine.ui.components.common.ResumeRing
 import com.jellycine.ui.screens.detail.DetailContentState
-
-internal val AccentColor = Color(0xFF0080FF)
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun DetailActions(
@@ -178,7 +177,7 @@ private fun DetailActionButton(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        icon(if (active && !focused) AccentColor else contentColor)
+        icon(if (active && !focused) AppColors.Accent else contentColor)
         if (showLabel) {
             Text(
                 text = label,

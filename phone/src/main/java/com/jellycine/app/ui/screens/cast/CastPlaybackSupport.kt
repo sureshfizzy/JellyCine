@@ -17,6 +17,7 @@ import com.jellycine.data.model.MediaStream
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.player.preferences.PlayerPreferences
 import java.util.Locale
+import com.jellycine.ui.theme.AppColors
 
 internal data class CastPlaybackData(
     val item: BaseItemDto?,
@@ -62,7 +63,7 @@ internal fun CastPlayback(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xFF0E131A),
+        containerColor = AppColors.SurfaceNavyDim,
         contentColor = Color.White,
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         dragHandle = null

@@ -59,6 +59,7 @@ import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.model.SeerrRecommendationTitle
 import com.jellycine.data.model.toSeerDetailItem
 import com.jellycine.data.repository.AwardsRepository
+import com.jellycine.ui.theme.AppColors
 
 internal enum class DiscoverFeed { RECOMMENDATIONS, WATCHED, AWARDS }
 
@@ -408,7 +409,7 @@ private fun AwardTvCard(
         Card(
             modifier = Modifier.fillMaxWidth().height(166.dp),
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF23232A))
+            colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceRaised)
         ) {
             Box(modifier = Modifier.fillMaxSize().clip(cardShape)) {
                 if (posterUrl != null) {

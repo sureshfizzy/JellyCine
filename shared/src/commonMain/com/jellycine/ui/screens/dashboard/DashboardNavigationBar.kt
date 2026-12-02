@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import kotlin.math.*
 import org.jetbrains.compose.resources.*
+import com.jellycine.ui.theme.AppColors
 
 val DashboardNavigationBarHeight = 68.dp
 
@@ -292,7 +293,7 @@ private fun DrawScope.draw3DCurvedNavigationBar(
         )
     }
 
-    val glowCenterColor = Color(0xFFBEE8FF)
+    val glowCenterColor = AppColors.SkyLight
     val glowBrush = Brush.horizontalGradient(
         colors = listOf(
             Color.Transparent,

@@ -34,6 +34,7 @@ import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.util.image.WarmImageUrl
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -282,7 +283,7 @@ fun ViewAllScreen(
                                     onClick = { viewModel.loadItems(refresh = true) },
                                     modifier = Modifier.padding(top = 24.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF0080FF)
+                                        containerColor = AppColors.Accent
                                     ),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
@@ -380,7 +381,7 @@ fun ViewAllScreen(
                                         ) {
                                             if (uiState.isLoading) {
                                                 CircularProgressIndicator(
-                                                    color = Color(0xFF0080FF),
+                                                    color = AppColors.Accent,
                                                     modifier = Modifier.size(32.dp),
                                                     strokeWidth = 3.dp
                                                 )
@@ -399,7 +400,7 @@ fun ViewAllScreen(
                                 exit = fadeOut()
                             ) {
                                 Surface(
-                                    color = Color(0xCC111111),
+                                    color = AppColors.SurfaceDim.copy(alpha = 0.80f),
                                     shape = RoundedCornerShape(999.dp),
                                     tonalElevation = 2.dp
                                 ) {
@@ -409,7 +410,7 @@ fun ViewAllScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         CircularProgressIndicator(
-                                            color = Color(0xFF0080FF),
+                                            color = AppColors.Accent,
                                             modifier = Modifier.size(16.dp),
                                             strokeWidth = 2.dp
                                         )
@@ -608,8 +609,8 @@ internal fun PosterCard(
                             .background(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        Color(0xFF1A1A2E),
-                                        Color(0xFF16213E)
+                                        AppColors.SurfaceNavy,
+                                        AppColors.SurfaceNavyRaised
                                     )
                                 ),
                                 shape = RoundedCornerShape(if (isTablet) 18.dp else 16.dp)
@@ -737,7 +738,7 @@ private fun SortFAB(
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(14.dp),
-            color = Color(0xFF1A1A1A),
+            color = AppColors.Surface,
             contentColor = Color.White,
             border = androidx.compose.foundation.BorderStroke(
                 0.6.dp,
@@ -772,7 +773,7 @@ private fun SortFAB(
                                 .offset(x = 3.dp, y = (-2).dp)
                                 .size(7.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF0080FF))
+                                .background(AppColors.Accent)
                         )
                     }
                 }
@@ -808,7 +809,7 @@ private fun SortBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.SurfaceDim,
         scrimColor = Color.Black.copy(alpha = 0.7f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
@@ -837,14 +838,14 @@ private fun SortBottomSheet(
             ) {
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    color = Color(0xFF0080FF).copy(alpha = 0.15f),
+                    color = AppColors.Accent.copy(alpha = 0.15f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Sort,
                             contentDescription = null,
-                            tint = Color(0xFF0080FF),
+                            tint = AppColors.Accent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -885,14 +886,14 @@ private fun SortBottomSheet(
                 ) {
                     Surface(
                         modifier = Modifier.size(40.dp),
-                        color = Color(0xFFFF9F43).copy(alpha = 0.14f),
+                        color = AppColors.Orange.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Filled.LocalOffer,
                                 contentDescription = null,
-                                tint = Color(0xFFFF9F43),
+                                tint = AppColors.Orange,
                                 modifier = Modifier.size(20.dp)
                            )
                         }
@@ -912,7 +913,7 @@ private fun SortBottomSheet(
                     TextButton(onClick = onClearFilters) {
                         Text(
                             text = stringResource(Res.string.view_all_clear_filters),
-                            color = Color(0xFF3AA0FF),
+                            color = AppColors.BlueLight,
                             fontSize = if (isTablet) 16.sp else 14.sp
                         )
                     }

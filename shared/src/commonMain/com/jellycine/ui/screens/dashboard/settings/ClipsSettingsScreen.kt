@@ -9,7 +9,6 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.ui.components.common.AmoledMultiSelectionDialog
@@ -17,6 +16,7 @@ import com.jellycine.ui.components.common.SelectionOption
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.preferences.Preferences
+import com.jellycine.ui.theme.AppColors
 
 private val QUALITY_OPTIONS = listOf(0, 480, 720, 1080)
 
@@ -35,8 +35,8 @@ fun ClipsSettingsScreen(
     val excludedGenres by preferences.clipsExcludedGenres()
         .collectAsStateWithLifecycle(initialValue = preferences.getClipsExcludedGenres())
 
-    val playbackColor = Color(0xFFEC4899)
-    val contentColor = Color(0xFF8B5CF6)
+    val playbackColor = AppColors.Pink
+    val contentColor = AppColors.Purple
 
     val autoLabel = stringResource(Res.string.clips_quality_auto)
     fun qualityLabel(height: Int) = if (height == 0) autoLabel else "${height}p"

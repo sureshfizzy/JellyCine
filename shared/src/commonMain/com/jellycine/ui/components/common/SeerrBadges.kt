@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.SeerrRequestState
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SeerrTopBadges(
@@ -54,7 +55,7 @@ fun SeerrSourceBadge(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(Res.string.settings_seerr),
                 fontSize = 9.sp,
-                color = Color(0xFF9CDCFE),
+                color = AppColors.SkyLight,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -66,8 +67,8 @@ fun SeerrRequestBadge(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = Color(0xFFE4E5FF),
-        border = BorderStroke(1.dp, Color(0xFF8E90FF))
+        color = AppColors.TextBright,
+        border = BorderStroke(1.dp, AppColors.Indigo)
     ) {
         Box(
             modifier = Modifier.size(18.dp),
@@ -76,7 +77,7 @@ fun SeerrRequestBadge(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Rounded.Schedule,
                 contentDescription = stringResource(Res.string.detail_requested_on_seerr),
-                tint = Color(0xFF5F65E8),
+                tint = AppColors.Indigo,
                 modifier = Modifier.size(13.dp)
             )
         }

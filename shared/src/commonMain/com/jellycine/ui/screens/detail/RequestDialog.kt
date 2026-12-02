@@ -19,6 +19,7 @@ import com.jellycine.data.model.*
 import com.jellycine.resources.*
 import com.jellycine.util.image.JellyfinPosterImage
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 internal fun SeerrRequestDialog(
@@ -78,7 +79,7 @@ internal fun SeerrRequestDialog(
                 .wrapContentHeight()
                 .padding(horizontal = 6.dp),
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF121923),
+            color = AppColors.SurfaceNavy,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
         ) {
             Column(
@@ -208,9 +209,9 @@ internal fun SeerrRequestDialog(
                         },
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4F46E5),
+                            containerColor = AppColors.Indigo,
                             contentColor = Color.White,
-                            disabledContainerColor = Color(0xFF4F46E5).copy(alpha = 0.36f),
+                            disabledContainerColor = AppColors.Indigo.copy(alpha = 0.36f),
                             disabledContentColor = Color.White.copy(alpha = 0.42f)
                         ),
                         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
@@ -304,8 +305,8 @@ private fun Request4KToggle(
             .padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
         shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF1D2634).copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, Color(0xFF8D7CFF).copy(alpha = if (checked) 0.58f else 0.20f))
+        color = AppColors.SurfaceNavyRaised.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, AppColors.Purple.copy(alpha = if (checked) 0.58f else 0.20f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -376,7 +377,7 @@ private fun RequestDialogHero(
                     fontWeight = FontWeight.ExtraBold,
                     lineHeight = 28.sp
                 ),
-                color = Color(0xFF9B7CFF),
+                color = AppColors.Purple,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -416,7 +417,7 @@ private fun SeasonSelectionSection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(0.dp),
-        color = Color(0xFF1D2634).copy(alpha = 0.92f),
+        color = AppColors.SurfaceNavyRaised.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
     ) {
         Column {
@@ -549,7 +550,7 @@ private fun StatusChip(
     isRequested: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val color = if (isRequested) Color(0xFFF59E0B) else Color(0xFF8D7CFF)
+    val color = if (isRequested) AppColors.Amber else AppColors.Purple
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(999.dp),
@@ -587,7 +588,7 @@ private fun RequestQuotaPanel(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF1D2634).copy(alpha = 0.82f),
+        color = AppColors.SurfaceNavyRaised.copy(alpha = 0.82f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
     ) {
         Column(
@@ -638,7 +639,7 @@ private fun RequestDialogBackdrop(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF121923).copy(alpha = if (imageUrl.isNullOrBlank()) 1f else 0.46f))
+                .background(AppColors.SurfaceNavy.copy(alpha = if (imageUrl.isNullOrBlank()) 1f else 0.46f))
         )
 
         Box(
@@ -648,9 +649,9 @@ private fun RequestDialogBackdrop(
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            Color(0xFF121923).copy(alpha = 0.88f),
-                            Color(0xFF121923).copy(alpha = 0.70f),
-                            Color(0xFF121923).copy(alpha = 0.52f)
+                            AppColors.SurfaceNavy.copy(alpha = 0.88f),
+                            AppColors.SurfaceNavy.copy(alpha = 0.70f),
+                            AppColors.SurfaceNavy.copy(alpha = 0.52f)
                         )
                     )
                 )
@@ -751,7 +752,7 @@ private fun <T> RequestOptionsDropdown(
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFF1D2634),
+                color = AppColors.SurfaceNavyRaised,
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
             ) {
                 Row(
@@ -784,7 +785,7 @@ private fun <T> RequestOptionsDropdown(
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                containerColor = Color(0xFF202633)
+                containerColor = AppColors.SurfaceNavyRaised
             ) {
                 options.forEach { option ->
                     DropdownMenuItem(

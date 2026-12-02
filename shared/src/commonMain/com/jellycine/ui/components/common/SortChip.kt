@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.StringResource
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SortChip(
@@ -31,10 +32,10 @@ fun SortChip(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .clickable { onClick() },
-        color = if (isSelected) Color(0xFF0080FF) else Color.Transparent,
+        color = if (isSelected) AppColors.Accent else Color.Transparent,
         border = BorderStroke(
             1.dp,
-            if (isSelected) Color(0xFF0080FF) else Color.White.copy(alpha = 0.3f)
+            if (isSelected) AppColors.Accent else Color.White.copy(alpha = 0.3f)
         ),
         shape = RoundedCornerShape(20.dp)
     ) {

@@ -19,12 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import com.jellycine.app.ui.screens.dashboard.media.ViewAllAccent
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.shared.R
+import com.jellycine.ui.theme.AppColors
 
-private val StyleColor = SettingsPalette.Indigo
-private val PositionColor = Color(0xFF0EA5E9)
 private val PreviewHeight = 200.dp
 
 private sealed interface SubtitleDetail {
@@ -104,7 +102,7 @@ fun SubtitleSettingsScreen() {
         percentItem(
             key = "opacity",
             icon = Icons.Rounded.Opacity,
-            accentColor = StyleColor,
+            accentColor = AppColors.Indigo,
             title = stringResource(R.string.subtitle_settings_text_opacity),
             value = textOpacityPercent,
             valueRange = 0..100,
@@ -119,7 +117,7 @@ fun SubtitleSettingsScreen() {
         percentItem(
             key = "bottom",
             icon = Icons.Rounded.VerticalAlignBottom,
-            accentColor = PositionColor,
+            accentColor = AppColors.Sky,
             title = stringResource(R.string.subtitle_settings_bottom_edge_position),
             value = bottomEdgePercent,
             valueRange = 0..50,
@@ -132,7 +130,7 @@ fun SubtitleSettingsScreen() {
         percentItem(
             key = "top",
             icon = Icons.Rounded.VerticalAlignTop,
-            accentColor = PositionColor,
+            accentColor = AppColors.Sky,
             title = stringResource(R.string.subtitle_settings_top_edge_position),
             value = topEdgePercent,
             valueRange = 0..50,
@@ -194,8 +192,8 @@ fun SubtitleSettingsScreen() {
                     .weight(1f)
                     .padding(top = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(CardSurface)
-                    .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                    .background(AppColors.CardSurface)
+                    .border(1.dp, AppColors.Border, RoundedCornerShape(16.dp))
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -225,7 +223,7 @@ private fun choiceItem(
     row = SettingsRow(
         key = key,
         icon = icon,
-        accentColor = StyleColor,
+        accentColor = AppColors.Indigo,
         title = title,
         value = selected,
         control = SettingsControl.Cycle,
@@ -275,10 +273,10 @@ private fun SubtitleDetailContent(detail: SubtitleDetail) {
                     color = if (isSelected) Color.White else MutedText,
                     modifier = Modifier
                         .clip(shape)
-                        .background(if (isSelected) ViewAllAccent else Color.Transparent)
+                        .background(if (isSelected) AppColors.Accent else Color.Transparent)
                         .border(
                             1.dp,
-                            if (isSelected) ViewAllAccent else Color.White.copy(alpha = 0.15f),
+                            if (isSelected) AppColors.Accent else Color.White.copy(alpha = 0.15f),
                             shape
                         )
                         .padding(horizontal = 11.dp, vertical = 4.dp)
@@ -322,9 +320,9 @@ private fun SubtitlePreview(
         else -> 17.sp
     }
     val color = when (textColor) {
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_YELLOW -> Color(0xFFFFE14D)
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_GREEN -> Color(0xFF4EE06A)
-        PlayerPreferences.SUBTITLE_TEXT_COLOR_CYAN -> Color(0xFF4FE3EE)
+        PlayerPreferences.SUBTITLE_TEXT_COLOR_YELLOW -> AppColors.SubtitleYellow
+        PlayerPreferences.SUBTITLE_TEXT_COLOR_GREEN -> AppColors.SubtitleGreen
+        PlayerPreferences.SUBTITLE_TEXT_COLOR_CYAN -> AppColors.SubtitleCyan
         PlayerPreferences.SUBTITLE_TEXT_COLOR_BLACK -> Color.Black
         else -> Color.White
     }
@@ -341,7 +339,7 @@ private fun SubtitlePreview(
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF35506B), Color(0xFF1B2430), Color(0xFF0B0D10))
+                    listOf(AppColors.Outline, AppColors.SurfaceNavy, AppColors.SurfaceNavyDim)
                 )
             )
     ) {

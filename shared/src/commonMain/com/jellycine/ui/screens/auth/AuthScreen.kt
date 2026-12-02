@@ -40,8 +40,7 @@ import com.jellycine.data.network.DiscoveredServer
 import com.jellycine.data.repository.AuthRepository
 import com.jellycine.data.repository.SavedServer
 import com.jellycine.resources.*
-import com.jellycine.ui.theme.JellyBlue
-import com.jellycine.ui.theme.JellyRed
+import com.jellycine.ui.theme.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -158,7 +157,7 @@ fun AuthScreen(
                         colors = listOf(
                             Color.Black,
                             Color.Black,
-                            Color(0xFF030406),
+                            AppColors.SurfaceDim,
                             Color.Black
                         )
                     )
@@ -375,7 +374,7 @@ private fun ServerConnectionContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0A0A)),
+                colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
             ) {
                 Box(
@@ -426,7 +425,7 @@ private fun DiscoveredServersSection(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0A0A)),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Column(
@@ -584,7 +583,7 @@ private fun ConnectionForm(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0A0A)),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Column(
@@ -651,7 +650,7 @@ private fun ConnectionForm(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JellyBlue,
                     contentColor = Color.White,
-                    disabledContainerColor = Color(0xFF1E1E1E),
+                    disabledContainerColor = AppColors.Surface,
                     disabledContentColor = Color.White.copy(alpha = 0.4f)
                 )
             ) {
@@ -691,7 +690,7 @@ private fun LoginForm(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0A0A)),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Column(
@@ -801,7 +800,7 @@ private fun LoginForm(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JellyBlue,
                     contentColor = Color.White,
-                    disabledContainerColor = Color(0xFF1E1E1E),
+                    disabledContainerColor = AppColors.Surface,
                     disabledContentColor = Color.White.copy(alpha = 0.4f)
                 )
             ) {

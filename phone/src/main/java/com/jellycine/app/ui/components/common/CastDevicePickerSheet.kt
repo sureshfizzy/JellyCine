@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import com.jellycine.shared.R
 import com.jellycine.app.cast.CastController
 import com.jellycine.app.cast.CastRouteEntry
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +74,7 @@ fun CastDevicePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Color(0xFF0E131A),
+        containerColor = AppColors.SurfaceNavyDim,
         contentColor = Color.White,
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     ) {
@@ -108,7 +109,7 @@ fun CastDevicePicker(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF16222E)
+                    color = AppColors.SurfaceNavy
                 ) {
                     Row(
                         modifier = Modifier
@@ -132,7 +133,7 @@ fun CastDevicePicker(
                             )
                             Text(
                                 text = stringResource(R.string.cast_connected),
-                                color = Color(0xFF8AE9C9),
+                                color = AppColors.Mint,
                                 fontSize = 12.sp
                             )
                         }
@@ -155,7 +156,7 @@ fun CastDevicePicker(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF121923)
+                    color = AppColors.SurfaceNavy
                 ) {
                     Column(
                         modifier = Modifier
@@ -197,7 +198,7 @@ fun CastDevicePicker(
             castState.lastError?.takeIf { it.isNotBlank() }?.let { error ->
                 Text(
                     text = error,
-                    color = Color(0xFFFF8989),
+                    color = AppColors.Danger,
                     fontSize = 12.sp
                 )
             }
@@ -213,9 +214,9 @@ private fun CastRouteListItem(
     onClick: () -> Unit
 ) {
     val containerColor = when {
-        route.isSelected -> Color(0xFF17362D)
-        route.isEnabled -> Color(0xFF151B24)
-        else -> Color(0xFF10151D)
+        route.isSelected -> AppColors.SurfaceGreen
+        route.isEnabled -> AppColors.SurfaceNavy
+        else -> AppColors.SurfaceNavyDim
     }
 
     Surface(
@@ -241,7 +242,7 @@ private fun CastRouteListItem(
                 Icon(
                     imageVector = Icons.Rounded.Cast,
                     contentDescription = null,
-                    tint = if (route.isSelected) Color(0xFF80F3C7) else Color.White.copy(alpha = 0.9f),
+                    tint = if (route.isSelected) AppColors.Mint else Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -268,7 +269,7 @@ private fun CastRouteListItem(
 
                 Text(
                     text = subtitle,
-                    color = if (route.isSelected) Color(0xFF98F4D6) else Color.White.copy(alpha = 0.65f),
+                    color = if (route.isSelected) AppColors.Mint else Color.White.copy(alpha = 0.65f),
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -279,7 +280,7 @@ private fun CastRouteListItem(
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = null,
-                    tint = Color(0xFF80F3C7),
+                    tint = AppColors.Mint,
                     modifier = Modifier.size(18.dp)
                 )
             }

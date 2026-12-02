@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +69,7 @@ fun SortDropdown(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFF0080FF),
+                focusedBorderColor = AppColors.Accent,
                 unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
             ),
             modifier = Modifier
@@ -79,7 +80,7 @@ fun SortDropdown(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(Color(0xFF1a1a1a))
+            modifier = Modifier.background(AppColors.Surface)
         ) {
             sortOptions.forEach { (label, value) ->
                 orderOptions.forEach { (orderLabel, orderValue) ->
@@ -175,7 +176,7 @@ private fun ViewModeButton(
             .size(40.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() },
-        color = if (isSelected) Color(0xFF0080FF) else Color.Transparent
+        color = if (isSelected) AppColors.Accent else Color.Transparent
     ) {
         Box(
             contentAlignment = Alignment.Center
@@ -205,8 +206,8 @@ fun LoadMoreButton(
                 .fillMaxWidth()
                 .padding(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF0080FF),
-                disabledContainerColor = Color(0xFF0080FF).copy(alpha = 0.5f)
+                containerColor = AppColors.Accent,
+                disabledContainerColor = AppColors.Accent.copy(alpha = 0.5f)
             ),
             shape = RoundedCornerShape(12.dp)
         ) {

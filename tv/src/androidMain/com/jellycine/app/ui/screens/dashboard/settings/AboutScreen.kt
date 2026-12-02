@@ -12,10 +12,9 @@ import androidx.compose.ui.res.stringResource
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.settings.*
 import com.jellycine.util.getSupportedCodecsSummary
+import com.jellycine.ui.theme.AppColors
 
 private const val PlayStoreUrl = "https://play.google.com/store/apps/details?id=com.jellycine.app"
-
-private val AboutAccent = SettingsPalette.SkyBlue
 
 @Composable
 fun AboutScreen() {
@@ -154,7 +153,7 @@ private fun linkRow(
 ) = SettingsRow(
     key = key,
     icon = icon,
-    accentColor = AboutAccent,
+    accentColor = AppColors.BlueLight,
     title = title,
     summary = summary,
     control = SettingsControl.Link,
@@ -169,7 +168,7 @@ private fun infoRow(
 ) = SettingsRow(
     key = key,
     icon = icon,
-    accentColor = AboutAccent,
+    accentColor = AppColors.BlueLight,
     title = title,
     summary = value,
     control = SettingsControl.Info

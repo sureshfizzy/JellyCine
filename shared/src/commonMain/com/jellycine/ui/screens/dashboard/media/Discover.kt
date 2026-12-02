@@ -26,6 +26,7 @@ import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.LibraryItemCard
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 const val WATCHED_VIEW_ALL_PARENT_ID = "__watched__"
 const val FAVORITES_VIEW_ALL_PARENT_ID = "__favorites__"
@@ -676,7 +677,7 @@ private fun ErrorCard(
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF121212))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -695,7 +696,7 @@ private fun ErrorCard(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE86E2F))
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Orange)
             ) {
                 Text(text = stringResource(Res.string.try_again))
             }
@@ -710,7 +711,7 @@ private fun EmptyCard() {
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF121212))
+        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),

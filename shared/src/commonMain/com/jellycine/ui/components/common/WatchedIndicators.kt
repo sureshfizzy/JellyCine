@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun WatchedIndicatorBadge(
@@ -23,7 +24,7 @@ fun WatchedIndicatorBadge(
     Surface(
         modifier = modifier.size(20.dp),
         shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF4CAF50)
+        color = AppColors.Success
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -62,7 +63,7 @@ fun WatchedActionButton(
         Surface(
             modifier = Modifier.size(visualSize),
             shape = RoundedCornerShape(visualSize / 2f),
-            color = if (isWatched) Color(0xFF4CAF50) else Color.Transparent,
+            color = if (isWatched) AppColors.Success else Color.Transparent,
             border = BorderStroke(
                 1.dp,
                 if (isWatched) Color.Transparent else Color.White.copy(alpha = 0.22f)
@@ -88,7 +89,7 @@ fun WatchedActionButton(
 @Composable
 fun BoxScope.PlaybackStateOverlay(
     item: BaseItemDto,
-    progressColor: Color = Color(0xFFE84B3C)
+    progressColor: Color = AppColors.Red
 ) {
     val progress = item.playbackFraction()
     if (item.userData?.played == true) {
@@ -115,7 +116,7 @@ fun ResumeRing(
     progress: Float,
     tint: Color,
     modifier: Modifier = Modifier.size(26.dp),
-    progressColor: Color = Color(0xFF0080FF)
+    progressColor: Color = AppColors.Accent
 ) {
     Box(
         modifier = modifier,

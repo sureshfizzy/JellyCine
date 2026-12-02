@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jellycine.ui.theme.JellyBlue
+import com.jellycine.ui.theme.*
 
 @Composable
 fun DownloadOnlyButton(
@@ -46,7 +46,7 @@ fun DownloadOnlyButton(
                     CircularProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.size(20.dp),
-                        color = Color(0xFF0080FF),
+                        color = AppColors.Accent,
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -61,14 +61,14 @@ fun DownloadOnlyButton(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = "Downloaded",
                         modifier = Modifier.size(20.dp),
-                        tint = Color(0xFF4CAF50)
+                        tint = AppColors.Success
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Downloaded",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF4CAF50)
+                        color = AppColors.Success
                     )
                 }
                 else -> {

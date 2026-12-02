@@ -50,6 +50,7 @@ import com.jellycine.data.model.MediaStream
 import com.jellycine.player.preferences.TranscodeProfile
 import com.jellycine.player.preferences.TranscodeProfiles
 import java.util.Locale
+import com.jellycine.ui.theme.AppColors
 
 data class ResolutionGroup(
     val label: String,
@@ -92,7 +93,7 @@ internal fun DownloadQualityPicker(
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF10131A)
+            color = AppColors.SurfaceNavyDim
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 val step = when {
@@ -235,7 +236,7 @@ private fun PickerHeader(title: String, subtitle: String) {
             modifier = Modifier
                 .size(42.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF0284C7)))),
+                .background(Brush.linearGradient(listOf(AppColors.CyanLight, AppColors.Sky))),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -264,7 +265,7 @@ private fun QualityRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF1E293B).copy(alpha = 0.6f))
+            .background(AppColors.SurfaceNavyRaised.copy(alpha = 0.6f))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -282,7 +283,7 @@ private fun QualityRow(
             }
         }
         if (trailingText != null) {
-            Text(text = trailingText, color = Color(0xFF22D3EE), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = trailingText, color = AppColors.CyanLight, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
         if (showArrow) {
             Icon(

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jellycine.resources.*
+import com.jellycine.ui.theme.AppColors
 
 const val GithubUrl = "https://github.com/sureshfizzy/JellyCine"
 const val PrivacyUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/PRIVACY"
@@ -31,11 +32,6 @@ const val ContactEmail = "Sureshfizzy0503@gmail.com"
 private const val GithubIconUrl = "https://cdn.simpleicons.org/github/white?viewbox=auto"
 private const val BuyMeACoffeeIconUrl = "https://cdn.simpleicons.org/buymeacoffee?viewbox=auto"
 private const val PatreonIconUrl = "https://cdn.simpleicons.org/patreon/white?viewbox=auto"
-
-private val AboutCardColor = Color(0xFF0B0E12)
-private val AboutBorderColor = Color.White.copy(alpha = 0.08f)
-private val AboutSecondaryText = Color.White.copy(alpha = 0.70f)
-private val AboutAccent = Color(0xFF5AA9FA)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -104,7 +100,7 @@ fun AboutScreen(
                         subtitle = stringResource(Res.string.about_privacy_policy_subtitle),
                         onClick = { openUrl(PrivacyUrl) }
                     )
-                    HorizontalDivider(color = AboutBorderColor)
+                    HorizontalDivider(color = AppColors.Border)
                     AboutActionRow(
                         icon = Icons.Rounded.Gavel,
                         title = stringResource(Res.string.about_open_source_license),
@@ -124,7 +120,7 @@ fun AboutScreen(
                             subtitle = stringResource(Res.string.about_rate_app_subtitle),
                             onClick = { openUrl(storeUrl) }
                         )
-                        HorizontalDivider(color = AboutBorderColor)
+                        HorizontalDivider(color = AppColors.Border)
                     }
                     AboutActionRow(
                         icon = Icons.Rounded.Email,
@@ -160,9 +156,9 @@ private fun AboutHeader(
         Spacer(modifier = Modifier.height(20.dp))
 
         Surface(
-            color = AboutAccent.copy(alpha = 0.14f),
+            color = AppColors.BlueLight.copy(alpha = 0.14f),
             shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, AboutAccent.copy(alpha = 0.28f))
+            border = BorderStroke(1.dp, AppColors.BlueLight.copy(alpha = 0.28f))
         ) {
             Text(
                 text = stringResource(Res.string.about_version_chip, versionName),
@@ -239,8 +235,8 @@ private fun AboutSectionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AboutCardColor),
-        border = BorderStroke(1.dp, AboutBorderColor),
+        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavyDim),
+        border = BorderStroke(1.dp, AppColors.Border),
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -264,14 +260,14 @@ private fun AboutActionRow(
     ) {
         Surface(
             modifier = Modifier.size(40.dp),
-            color = AboutAccent.copy(alpha = 0.12f),
+            color = AppColors.BlueLight.copy(alpha = 0.12f),
             shape = RoundedCornerShape(12.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = AboutAccent,
+                    tint = AppColors.BlueLight,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -293,7 +289,7 @@ private fun AboutActionRow(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = AboutSecondaryText
+                color = AppColors.SecondaryText
             )
         }
 

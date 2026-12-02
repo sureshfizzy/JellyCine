@@ -24,6 +24,7 @@ import com.jellycine.data.model.SeerrRequestedItem
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
+import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun SeerrRequestedItemsDialog(
@@ -57,7 +58,7 @@ fun SeerrRequestedItemsDialog(
                 errorMessage != null -> Text(
                     text = errorMessage,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFFCA5A5)
+                    color = AppColors.DangerLight
                 )
 
                 state.items.isEmpty() -> Text(
@@ -102,7 +103,7 @@ private fun SeerrRequestedItemsLoading() {
         CircularProgressIndicator(
             modifier = Modifier.size(22.dp),
             strokeWidth = 2.dp,
-            color = Color(0xFF06B6D4)
+            color = AppColors.Cyan
         )
         Text(
             text = stringResource(Res.string.settings_seerr_loading_requests),
@@ -154,7 +155,7 @@ private fun SeerrRequestedItemRow(
                     if (item.is4K) {
                         SeerrSmallChip(
                             text = stringResource(Res.string.settings_seerr_4k_badge),
-                            color = Color(0xFF8B5CF6)
+                            color = AppColors.Purple
                         )
                     }
                 }
@@ -228,18 +229,18 @@ private fun SeerrRequestStatusChip(
     mediaStatus: Int?
 ) {
     val mediaStatusLabel = when (mediaStatus) {
-        5 -> stringResource(Res.string.settings_seerr_request_available) to Color(0xFF10B981)
-        4 -> stringResource(Res.string.settings_seerr_request_partially_available) to Color(0xFF14B8A6)
-        3 -> stringResource(Res.string.settings_seerr_request_processing) to Color(0xFF8B5CF6)
-        2 -> stringResource(Res.string.settings_seerr_request_pending) to Color(0xFFF59E0B)
+        5 -> stringResource(Res.string.settings_seerr_request_available) to AppColors.Green
+        4 -> stringResource(Res.string.settings_seerr_request_partially_available) to AppColors.Teal
+        3 -> stringResource(Res.string.settings_seerr_request_processing) to AppColors.Purple
+        2 -> stringResource(Res.string.settings_seerr_request_pending) to AppColors.Amber
         else -> null
     }
     val (label, color) = mediaStatusLabel ?: when (requestStatus) {
-        1 -> stringResource(Res.string.settings_seerr_request_pending) to Color(0xFFF59E0B)
-        2 -> stringResource(Res.string.settings_seerr_request_approved) to Color(0xFF06B6D4)
-        3 -> stringResource(Res.string.settings_seerr_request_declined) to Color(0xFFEF4444)
-        null -> stringResource(Res.string.settings_seerr_request_pending) to Color(0xFFF59E0B)
-        else -> stringResource(Res.string.settings_seerr_request_unknown_status, requestStatus) to Color(0xFF94A3B8)
+        1 -> stringResource(Res.string.settings_seerr_request_pending) to AppColors.Amber
+        2 -> stringResource(Res.string.settings_seerr_request_approved) to AppColors.Cyan
+        3 -> stringResource(Res.string.settings_seerr_request_declined) to AppColors.Red
+        null -> stringResource(Res.string.settings_seerr_request_pending) to AppColors.Amber
+        else -> stringResource(Res.string.settings_seerr_request_unknown_status, requestStatus) to AppColors.TextMuted
     }
     SeerrSmallChip(text = label, color = color)
 }

@@ -9,13 +9,13 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.SelectionOption
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -29,13 +29,13 @@ fun PlayerSettingsScreen(
     onNavigateToSubtitleSettings: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val decodingColor = Color(0xFF3B82F6)
-    val transcodingColor = Color(0xFF8B5CF6)
-    val videoColor = Color(0xFFF97316)
-    val gesturesColor = Color(0xFF14B8A6)
-    val seekingColor = Color(0xFFEF4444)
-    val performanceColor = Color(0xFF22C55E)
-    val cacheColor = Color(0xFF06B6D4)
+    val decodingColor = AppColors.Blue
+    val transcodingColor = AppColors.Purple
+    val videoColor = AppColors.Orange
+    val gesturesColor = AppColors.Teal
+    val seekingColor = AppColors.Red
+    val performanceColor = AppColors.Green
+    val cacheColor = AppColors.Cyan
     val mpvActive = !showPlaybackEngineSettings || uiState.playerEngine == PlayerPreferences.PLAYER_ENGINE_MPV
 
     BackHandler { onBackPressed() }
@@ -115,7 +115,7 @@ fun PlayerSettingsScreen(
             }
 
             if (mpvActive) {
-                val renderingColor = Color(0xFFF59E0B)
+                val renderingColor = AppColors.Amber
                 item { SectionLabel("RENDERING") }
                 item {
                     SettingsSection {
@@ -249,7 +249,7 @@ fun PlayerSettingsScreen(
                         title = stringResource(Res.string.player_settings_subtitles),
                         subtitle = stringResource(Res.string.player_settings_subtitles_summary),
                         onClick = onNavigateToSubtitleSettings,
-                        accentColor = Color(0xFF6366F1)
+                        accentColor = AppColors.Indigo
                     )
                 }
             }
@@ -557,8 +557,8 @@ fun SubtitleSettingsScreen(
     playerPreferences: PlayerPreferences,
     onBackPressed: () -> Unit = {}
 ) {
-    val subtitleAccent = Color(0xFF6366F1)
-    val positionAccent = Color(0xFF0EA5E9)
+    val subtitleAccent = AppColors.Indigo
+    val positionAccent = AppColors.Sky
 
     var textSize by remember { mutableStateOf(playerPreferences.getSubtitleTextSize()) }
     var textColor by remember { mutableStateOf(playerPreferences.getSubtitleTextColor()) }
@@ -717,7 +717,6 @@ fun SubtitleSettingsScreen(
         }
     }
 }
-
 
 @Composable
 private fun decoderPriorityLabel(value: String): String {
