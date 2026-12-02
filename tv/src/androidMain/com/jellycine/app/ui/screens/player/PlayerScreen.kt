@@ -162,8 +162,17 @@ fun PlayerScreen(
         }
     }
 
+    val platform = remember(context) { AndroidPlayerPlatform(context) }
+    val hdrPassthrough = remember { !playerPreferences.getMpvHdrToSdrTonemapping() }
+    DisposableEffect(viewModel.mpvPlayer, playerState.isHdrEnabled, hdrPassthrough) {
+        platform.setHdrMode(
+            viewModel.mpvPlayer != null && playerState.isHdrEnabled && hdrPassthrough
+        )
+        onDispose { platform.setHdrMode(false) }
+    }
+
     var initializedMediaId by remember { mutableStateOf<String?>(null) }
-    
+
     LaunchedEffect(mediaId) {
         if (initializedMediaId == mediaId) return@LaunchedEffect
 
