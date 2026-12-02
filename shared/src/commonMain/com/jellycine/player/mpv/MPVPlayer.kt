@@ -24,7 +24,8 @@ object MPVPlayer {
                 codec = stream.codec,
                 playerTrackId = trackId(audioStreams, streamIndex) ?: return@mapNotNull null,
                 streamIndex = streamIndex,
-                requiresPlaybackRestart = false
+                requiresPlaybackRestart = false,
+                stream = stream
             )
         }
         val subtitleTracks = listOf(
@@ -45,7 +46,8 @@ object MPVPlayer {
                 isDefault = stream.isDefault == true,
                 playerTrackId = trackId(subtitleStreams, streamIndex) ?: return@mapNotNull null,
                 streamIndex = streamIndex,
-                requiresPlaybackRestart = false
+                requiresPlaybackRestart = false,
+                stream = stream
             )
         }
 

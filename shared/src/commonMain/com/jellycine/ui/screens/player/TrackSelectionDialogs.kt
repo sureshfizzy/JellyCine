@@ -50,9 +50,7 @@ fun AudioTrackSelectionDialog(
         val title = stringResource(Res.string.player_dialog_audio_title)
         TrackPanelContent(
             title = title,
-            options = audioTracks.mapIndexed { index, track ->
-                audioTrackOption(track, fallbackTitle = "$title ${index + 1}")
-            },
+            options = audioTrackOptions(audioTracks, title),
             selectedId = currentAudioTrack?.id,
             onOptionSelected = onTrackSelected,
             onDismiss = onDismiss
@@ -72,17 +70,7 @@ fun StreamingQualitySelectionDialog(
         TrackPanelContent(
             title = stringResource(Res.string.player_dialog_streaming_quality_title),
             summary = stringResource(Res.string.player_dialog_streaming_quality_summary),
-            options = qualityOptions.map { quality ->
-                TrackOption(
-                    id = quality,
-                    title = quality,
-                    details = if (quality.equals(PlayerPreferences.STREAMING_QUALITY_ORIGINAL, ignoreCase = true)) {
-                        stringResource(Res.string.player_dialog_streaming_quality_original_summary)
-                    } else {
-                        ""
-                    }
-                )
-            },
+            options = streamingQualityOptions(qualityOptions),
             selectedId = currentQuality,
             onOptionSelected = onQualitySelected,
             onDismiss = onDismiss
@@ -101,24 +89,9 @@ fun AudioTranscodingModeDialog(
         TrackPanelContent(
             title = stringResource(Res.string.player_dialog_audio_transcoding_title),
             summary = stringResource(Res.string.player_dialog_audio_transcoding_summary),
-            options = AudioTranscodeMode.entries.map { mode ->
-                TrackOption(
-                    id = mode.preferenceValue,
-                    title = mode.displayName,
-                    details = stringResource(
-                        when (mode) {
-                            AudioTranscodeMode.AUTO -> Res.string.player_dialog_audio_mode_auto_summary
-                            AudioTranscodeMode.STEREO -> Res.string.player_dialog_audio_mode_stereo_summary
-                            AudioTranscodeMode.SURROUND_5_1 -> Res.string.player_dialog_audio_mode_surround_summary
-                            AudioTranscodeMode.PASSTHROUGH -> Res.string.player_dialog_audio_mode_passthrough_summary
-                        }
-                    )
-                )
-            },
+            options = audioTranscodeModeOptions(),
             selectedId = currentMode.preferenceValue,
-            onOptionSelected = { id ->
-                AudioTranscodeMode.entries.firstOrNull { it.preferenceValue == id }?.let(onModeSelected)
-            },
+            onOptionSelected = { id -> onModeSelected(AudioTranscodeMode.fromPreferenceValue(id)) },
             onDismiss = onDismiss
         )
     }
@@ -290,33 +263,26 @@ internal fun PanelHeader(title: String, onDismiss: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 22.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+            .padding(start = 22.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
             modifier = Modifier.weight(1f),
             color = Color.White,
-            fontSize = 17.sp,
+            fontSize = 18.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         IconButton(onClick = onDismiss) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .background(Color.White.copy(alpha = 0.1f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Close",
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Close",
+                tint = Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
@@ -352,36 +318,28 @@ internal fun TrackRow(
             .clip(RoundedCornerShape(14.dp))
             .background(if (isSelected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelected)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = option.title,
-                    modifier = Modifier.weight(1f, fill = false),
-                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.88f),
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (option.isDefault) TrackTag(stringResource(Res.string.subtitle_search_default))
-                if (option.isForced) TrackTag(stringResource(Res.string.subtitle_search_forced))
-            }
+            Text(
+                text = option.title,
+                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.88f),
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             if (option.details.isNotEmpty()) {
                 Text(
                     text = option.details,
-                    color = Color.White.copy(alpha = 0.6f),
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    maxLines = 1,
+                    color = Color.White.copy(alpha = if (isSelected) 0.72f else 0.46f),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -400,81 +358,113 @@ internal fun TrackRow(
     }
 }
 
-@Composable
-private fun TrackTag(text: String) {
-    Text(
-        text = text,
-        color = Color.White.copy(alpha = 0.75f),
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        modifier = Modifier
-            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 1.dp)
-    )
-}
-
 data class TrackOption(
     val id: String,
     val title: String,
-    val details: String = "",
-    val isDefault: Boolean = false,
-    val isForced: Boolean = false
+    val details: String = ""
 )
 
+@Composable
+fun audioTrackOptions(tracks: List<AudioTrackInfo>, fallbackTitle: String): List<TrackOption> =
+    tracks.mapIndexed { index, track -> audioTrackOption(track, fallbackTitle = "$fallbackTitle ${index + 1}") }
+
+@Composable
+fun streamingQualityOptions(qualities: List<String>): List<TrackOption> {
+    val originalSummary = stringResource(Res.string.player_dialog_streaming_quality_original_summary)
+    return qualities.map { quality ->
+        val isOriginal = quality.equals(PlayerPreferences.STREAMING_QUALITY_ORIGINAL, ignoreCase = true)
+        TrackOption(id = quality, title = quality, details = if (isOriginal) originalSummary else "")
+    }
+}
+
+@Composable
+fun audioTranscodeModeOptions(): List<TrackOption> = AudioTranscodeMode.entries.map { mode ->
+    TrackOption(
+        id = mode.preferenceValue,
+        title = mode.displayName,
+        details = stringResource(
+            when (mode) {
+                AudioTranscodeMode.AUTO -> Res.string.player_dialog_audio_mode_auto_summary
+                AudioTranscodeMode.STEREO -> Res.string.player_dialog_audio_mode_stereo_summary
+                AudioTranscodeMode.SURROUND_5_1 -> Res.string.player_dialog_audio_mode_surround_summary
+                AudioTranscodeMode.PASSTHROUGH -> Res.string.player_dialog_audio_mode_passthrough_summary
+            }
+        )
+    )
+}
+
+@Composable
 fun audioTrackOption(track: AudioTrackInfo, fallbackTitle: String): TrackOption {
-    val codec = track.codec
+    val stream = track.stream
+    val codec = (stream?.codec ?: track.codec)
         ?.takeIf { it.isNotBlank() }
-        ?.takeUnless { track.label.contains(it, ignoreCase = true) }
         ?.let(::audioCodecName)
-        ?.takeUnless { track.label.contains(it, ignoreCase = true) }
-    val channels = audioChannelName(track.channelCount)
-        ?.takeUnless { track.label.contains(it, ignoreCase = true) || channelLayout.containsMatchIn(track.label) }
+        ?.takeUnless { stream == null && track.label.contains(it, ignoreCase = true) }
+    val channels = audioChannelName(stream?.channels ?: track.channelCount)
+        ?.takeUnless {
+            stream == null && (track.label.contains(it, ignoreCase = true) || channelLayout.containsMatchIn(track.label))
+        }
 
     return trackOption(
         id = track.id,
         label = track.label,
         language = track.language,
-        extraDetails = listOfNotNull(codec, channels),
+        stream = stream,
+        tags = trackTags(stream, isDefault = false, isForced = false),
+        format = listOfNotNull(codec, channels),
         fallbackTitle = fallbackTitle
     )
 }
 
+@Composable
 fun subtitleTrackOption(track: SubtitleTrackInfo, fallbackTitle: String): TrackOption {
+    val stream = track.stream
     return trackOption(
         id = track.id,
         label = track.label,
         language = track.language,
-        isDefault = track.isDefault,
-        isForced = track.isForced,
+        stream = stream,
+        tags = trackTags(stream, track.isDefault, track.isForced),
+        format = listOfNotNull(
+            stream?.codec?.takeIf { it.isNotBlank() }?.let { formatName(it.uppercase()) },
+            if (stream?.isExternal == true) stringResource(Res.string.player_track_downloaded) else null
+        ),
         fallbackTitle = fallbackTitle
     )
 }
 
-/** Splits a server label such as "English - Dolby Digital - 5.1 - Default" into title, details and tags. */
+@Composable
+private fun trackTags(stream: MediaStream?, isDefault: Boolean, isForced: Boolean): List<String> {
+    fun titled(word: String) = stream?.title?.contains(word, ignoreCase = true) == true
+
+    return listOfNotNull(
+        if (stream?.type == "Subtitle" && (stream.isHearingImpaired == true || titled("SDH"))) "SDH" else null,
+        if (titled("Commentary")) stringResource(Res.string.player_track_commentary) else null,
+        if (isForced || stream?.isForced == true) stringResource(Res.string.subtitle_search_forced) else null,
+        if (isDefault || stream?.isDefault == true) stringResource(Res.string.subtitle_search_default) else null
+    )
+}
+
+/** Splits a server label such as "English - Dolby Digital - 5.1 - Default" into title and details. */
 private fun trackOption(
     id: String,
     label: String,
     language: String?,
-    fallbackTitle: String,
-    extraDetails: List<String> = emptyList(),
-    isDefault: Boolean = false,
-    isForced: Boolean = false
+    stream: MediaStream?,
+    tags: List<String>,
+    format: List<String>,
+    fallbackTitle: String
 ): TrackOption {
-    val parts = label.split(" - ").map { it.trim() }.filter { it.isNotEmpty() }
-    val text = parts.filterNot { it.equals("Default", ignoreCase = true) || it.equals("Forced", ignoreCase = true) }
-    val remaining = text.joinToString(" ")
-
-    fun hasTag(tag: String, flag: Boolean) =
-        parts.any { it.equals(tag, ignoreCase = true) } || (flag && !remaining.contains(tag, ignoreCase = true))
+    val text = label.split(" - ")
+        .map { it.trim() }
+        .filterNot { it.isEmpty() || it.equals("Default", ignoreCase = true) || it.equals("Forced", ignoreCase = true) }
+    val streamLanguage = SubtitleLanguages.byCode(stream?.language)?.name
+    val parsed = if (stream == null) text.drop(1).map(::formatName) else emptyList()
 
     return TrackOption(
         id = id,
-        title = text.firstOrNull() ?: languageName(language) ?: fallbackTitle,
-        details = (text.drop(1).map(::formatName) + extraDetails).joinToString(" \u00B7 "),
-        isDefault = hasTag("Default", isDefault),
-        isForced = hasTag("Forced", isForced)
+        title = streamLanguage ?: text.firstOrNull() ?: languageName(language) ?: fallbackTitle,
+        details = (tags + parsed + format).distinct().joinToString(" \u00B7 ")
     )
 }
 

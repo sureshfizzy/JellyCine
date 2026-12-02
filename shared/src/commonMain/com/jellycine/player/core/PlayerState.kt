@@ -1,6 +1,7 @@
 package com.jellycine.player.core
 
 import com.jellycine.data.model.AudioTranscodeMode
+import com.jellycine.data.model.MediaStream
 import com.jellycine.detail.SpatializationResult
 
 /**
@@ -78,7 +79,8 @@ data class AudioTrackInfo(
     val codec: String?,
     val playerTrackId: String? = null,
     val streamIndex: Int? = null,
-    val requiresPlaybackRestart: Boolean = false
+    val requiresPlaybackRestart: Boolean = false,
+    val stream: MediaStream? = null
 )
 
 /**
@@ -92,7 +94,8 @@ data class SubtitleTrackInfo(
     val isDefault: Boolean = false,
     val playerTrackId: String? = null,
     val streamIndex: Int? = null,
-    val requiresPlaybackRestart: Boolean = false
+    val requiresPlaybackRestart: Boolean = false,
+    val stream: MediaStream? = null
 )
 
 /**

@@ -20,7 +20,6 @@ import com.jellycine.app.ui.screens.detail.focusLift
 import com.jellycine.shared.R
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.AudioTrackInfo
-import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.ui.screens.player.*
 
 private val PanelColor = Color.Black
@@ -37,9 +36,7 @@ fun AudioTrackSelectionDialog(
     val title = stringResource(R.string.player_dialog_audio_title)
     OptionPanel(
         title = title,
-        options = audioTracks.mapIndexed { index, track ->
-            audioTrackOption(track, fallbackTitle = "$title ${index + 1}")
-        },
+        options = audioTrackOptions(audioTracks, title),
         selectedId = currentAudioTrack?.id,
         onSelect = onTrackSelected
     )
@@ -54,19 +51,10 @@ fun StreamingQualitySelectionDialog(
 ) {
     if (!isVisible) return
 
-    val originalSummary = stringResource(R.string.player_dialog_streaming_quality_original_summary)
     OptionPanel(
         title = stringResource(R.string.player_dialog_streaming_quality_title),
         summary = stringResource(R.string.player_dialog_streaming_quality_summary),
-        options = qualityOptions.map { quality ->
-            TrackOption(
-                id = quality,
-                title = quality,
-                details = if (quality.equals(PlayerPreferences.STREAMING_QUALITY_ORIGINAL, ignoreCase = true)) {
-                    originalSummary
-                } else ""
-            )
-        },
+        options = streamingQualityOptions(qualityOptions),
         selectedId = currentQuality,
         onSelect = onQualitySelected
     )
@@ -83,24 +71,9 @@ fun AudioTranscodingModeDialog(
     OptionPanel(
         title = stringResource(R.string.player_dialog_audio_transcoding_title),
         summary = stringResource(R.string.player_dialog_audio_transcoding_summary),
-        options = AudioTranscodeMode.entries.map { mode ->
-            TrackOption(
-                id = mode.preferenceValue,
-                title = mode.displayName,
-                details = stringResource(
-                    when (mode) {
-                        AudioTranscodeMode.AUTO -> R.string.player_dialog_audio_mode_auto_summary
-                        AudioTranscodeMode.STEREO -> R.string.player_dialog_audio_mode_stereo_summary
-                        AudioTranscodeMode.SURROUND_5_1 -> R.string.player_dialog_audio_mode_surround_summary
-                        AudioTranscodeMode.PASSTHROUGH -> R.string.player_dialog_audio_mode_passthrough_summary
-                    }
-                )
-            )
-        },
+        options = audioTranscodeModeOptions(),
         selectedId = currentMode.preferenceValue,
-        onSelect = { id ->
-            AudioTranscodeMode.entries.firstOrNull { it.preferenceValue == id }?.let(onModeSelected)
-        }
+        onSelect = { id -> onModeSelected(AudioTranscodeMode.fromPreferenceValue(id)) }
     )
 }
 
@@ -212,10 +185,9 @@ internal fun TrackItem(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
     onAdjust: ((Int) -> Unit)? = null,
-    trailing: (@Composable (Color) -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val contentColor = if (isFocused) Color.Black else Color.White
     val shape = RoundedCornerShape(12.dp)
 
     Row(
@@ -236,7 +208,7 @@ internal fun TrackItem(
             }
             .focusable()
             .background(
-                color = if (isFocused) Color.White else Color.Transparent,
+                color = if (isFocused) Color.White.copy(alpha = 0.14f) else Color.Transparent,
                 shape = shape
             )
             .heightIn(min = 50.dp)
@@ -245,30 +217,18 @@ internal fun TrackItem(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = option.title,
-                    color = contentColor,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (option.isDefault) {
-                    TrackTag(stringResource(R.string.subtitle_search_default), contentColor)
-                }
-                if (option.isForced) {
-                    TrackTag(stringResource(R.string.subtitle_search_forced), contentColor)
-                }
-            }
+            Text(
+                text = option.title,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             if (option.details.isNotEmpty()) {
                 Text(
                     text = option.details,
-                    color = contentColor.copy(alpha = 0.6f),
+                    color = Color.White.copy(alpha = 0.6f),
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     maxLines = 1,
@@ -278,31 +238,16 @@ internal fun TrackItem(
         }
 
         if (trailing != null) {
-            trailing(contentColor)
+            trailing()
         } else if (isSelected) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = contentColor,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
     }
-}
-
-@Composable
-private fun TrackTag(text: String, color: Color) {
-    Text(
-        text = text,
-        color = color,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp)
-    )
 }
 
 @Composable

@@ -75,8 +75,11 @@ fun SubtitleTrackSelectionDialog(
             PanelHeader(title, onDismiss)
             if (tools != null) {
                 Row(
-                    modifier = Modifier.padding(horizontal = PanelContentPadding, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier
+                        .padding(horizontal = PanelContentPadding, vertical = 4.dp)
+                        .background(Color.White.copy(alpha = 0.07f), CircleShape)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     SubtitleTab.entries.filter { it != SubtitleTab.SEARCH || search != null }.forEach { entry ->
                         TabPill(
@@ -285,11 +288,17 @@ private fun TabPill(label: String, isSelected: Boolean, onSelected: () -> Unit, 
         modifier = modifier
             .height(32.dp)
             .clip(CircleShape)
-            .background(if (isSelected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (isSelected) Color.White else Color.Transparent)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onSelected),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(
+            text = label,
+            color = if (isSelected) Color.Black else Color.White.copy(alpha = 0.72f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 

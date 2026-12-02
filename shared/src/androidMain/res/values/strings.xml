@@ -758,6 +758,8 @@
     <string name="subtitle_search_downloads">%1$d downloads</string>
     <string name="subtitle_search_default">Default</string>
     <string name="subtitle_search_forced">Forced</string>
+    <string name="player_track_downloaded">Downloaded</string>
+    <string name="player_track_commentary">Commentary</string>
     <string name="settings_quick_settings">Quick settings</string>
     <string name="settings_section_details">Details</string>
     <string name="settings_section_timeouts">Timeouts</string>

@@ -163,10 +163,10 @@ private fun ColumnScope.SearchList(
                 isSelected = false,
                 onSelect = onChooseLanguage,
                 onAdjust = {},
-                trailing = { color ->
+                trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = language.name, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        RowIcon(Icons.Rounded.ChevronRight, color)
+                        Text(text = language.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        RowIcon(Icons.Rounded.ChevronRight)
                     }
                 },
                 modifier = firstRow.focusRequester(languageFocus)
@@ -202,7 +202,7 @@ private fun ColumnScope.SearchList(
                         onRetry()
                     },
                     onAdjust = {},
-                    trailing = { color -> RowIcon(Icons.Rounded.Refresh, color) }
+                    trailing = { RowIcon(Icons.Rounded.Refresh) }
                 )
             }
         }
@@ -218,11 +218,11 @@ private fun ColumnScope.SearchList(
                 isSelected = false,
                 onSelect = { search.download(info) },
                 onAdjust = {},
-                trailing = { color ->
+                trailing = {
                     when (info.id) {
-                        search.downloadingId -> CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        search.downloadingId -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         search.downloadedId -> RowIcon(Icons.Rounded.CheckCircle, AppColors.Green)
-                        else -> RowIcon(Icons.Rounded.CloudDownload, color)
+                        else -> RowIcon(Icons.Rounded.CloudDownload)
                     }
                 }
             )
@@ -287,7 +287,7 @@ private fun ColumnScope.StyleList(firstRow: Modifier, onStyleChanged: () -> Unit
                     val next = (setting.options.indexOf(value) + step).coerceIn(setting.options.indices)
                     set(setting.options[next])
                 },
-                trailing = { color -> StepperValue(value, color) },
+                trailing = { StepperValue(value) },
                 modifier = if (index == 0) firstRow else Modifier
             )
         }
@@ -300,7 +300,7 @@ private fun ColumnScope.StyleList(firstRow: Modifier, onStyleChanged: () -> Unit
                     changed()
                 },
                 onAdjust = {},
-                trailing = { color -> RowIcon(Icons.Rounded.RestartAlt, color) }
+                trailing = { RowIcon(Icons.Rounded.RestartAlt) }
             )
         }
     }
@@ -345,16 +345,16 @@ private fun TabPill(
 }
 
 @Composable
-private fun StepperValue(value: String, color: Color) {
+private fun StepperValue(value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RowIcon(Icons.Rounded.ChevronLeft, color)
-        Text(text = value, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        RowIcon(Icons.Rounded.ChevronRight, color)
+        RowIcon(Icons.Rounded.ChevronLeft)
+        Text(text = value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        RowIcon(Icons.Rounded.ChevronRight)
     }
 }
 
 @Composable
-private fun RowIcon(icon: ImageVector, color: Color) {
+private fun RowIcon(icon: ImageVector, color: Color = Color.White) {
     Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 }
 

@@ -31,7 +31,8 @@ object PlayerTrack {
             val stream = audioStreams.getOrNull(index)
             track.copy(
                 label = stream?.displayTitleOrNull() ?: track.label,
-                streamIndex = stream?.index
+                streamIndex = stream?.index,
+                stream = stream
             )
         }
         val apiNamedCurrentAudioTrack = currentLiveAudioTrack?.let { selected ->
@@ -62,7 +63,8 @@ object PlayerTrack {
 
                 track.copy(
                     label = stream?.displayTitleOrNull() ?: track.label,
-                    streamIndex = stream?.index
+                    streamIndex = stream?.index,
+                    stream = stream
                 )
             }
         }
@@ -80,7 +82,8 @@ object PlayerTrack {
                 channelCount = 0,
                 codec = null,
                 streamIndex = streamIndex,
-                requiresPlaybackRestart = true
+                requiresPlaybackRestart = true,
+                stream = stream
             )
         }
         val apiSubtitleTracks = listOf(
@@ -103,7 +106,8 @@ object PlayerTrack {
                 isDefault = false,
                 playerTrackId = "subtitle:$streamIndex", // set ID so it can be identified, even if not yet in player
                 streamIndex = streamIndex,
-                requiresPlaybackRestart = true
+                requiresPlaybackRestart = true,
+                stream = stream
             )
         }
 
