@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -65,7 +64,6 @@ import com.jellycine.resources.favorite
 import com.jellycine.resources.ic_resume_playback
 import com.jellycine.resources.play
 import com.jellycine.resources.settings_unavailable
-import com.jellycine.resources.subtitle_search_title
 import com.jellycine.ui.theme.AppColors
 
 enum class DetailDownloadActionState {
@@ -443,32 +441,6 @@ fun FavoriteActionButton(
             },
             modifier = Modifier.size(20.dp),
             tint = if (isFavorite) AppColors.Danger else Color.White
-        )
-    }
-}
-
-@Composable
-fun SubtitleSearchActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = 46.dp
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.size(size),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = AppColors.Surface,
-            contentColor = Color.White
-        ),
-        contentPadding = PaddingValues(0.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.ClosedCaption,
-            contentDescription = stringResource(Res.string.subtitle_search_title),
-            modifier = Modifier.size(20.dp),
-            tint = Color.White
         )
     }
 }

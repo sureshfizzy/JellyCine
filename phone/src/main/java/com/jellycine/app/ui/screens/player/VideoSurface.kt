@@ -30,6 +30,7 @@ fun VideoSurface(
     offsetX: Float,
     offsetY: Float,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+    subtitleStyleVersion: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -75,6 +76,7 @@ fun VideoSurface(
                 player = player,
                 lifecycle = lifecycle,
                 resizeMode = resizeMode,
+                subtitleStyleVersion = subtitleStyleVersion,
                 modifier = surfaceModifier
             )
         }
@@ -87,6 +89,7 @@ private fun ExoPlayerView(
     player: ExoPlayer?,
     lifecycle: Lifecycle.Event,
     resizeMode: Int,
+    subtitleStyleVersion: Int,
     modifier: Modifier
 ) {
     val context = LocalContext.current
@@ -111,6 +114,7 @@ private fun ExoPlayerView(
         update = { playerView ->
             playerView.player = player
             playerView.resizeMode = resizeMode
+            playerView.subtitleView?.tag = subtitleStyleVersion
             playerView.applySubtitlePreferences(playerPreferences)
 
             when (lifecycle) {

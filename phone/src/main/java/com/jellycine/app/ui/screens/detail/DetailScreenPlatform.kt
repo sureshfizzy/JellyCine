@@ -66,7 +66,6 @@ internal class DetailScreenPlatform(
     override fun rememberExtras(
         item: BaseItemDto,
         mediaStreams: List<MediaStream>,
-        onMediaStreamsRefreshed: (List<MediaStream>) -> Unit,
         onRemoteTrailerClick: (String, String?) -> Unit,
         onCastClick: () -> Unit
     ): DetailExtras {
@@ -108,12 +107,6 @@ internal class DetailScreenPlatform(
             label = "series_download_progress"
         )
         val seerrExtras = rememberSeerrDetailExtras(item, seerrRepository, activeServerId)
-        val canManageSubtitles = remember {
-            !isSeerDetail && mediaRepository.getPersistedHomeSnapshot()?.canManageSubtitles == true
-        }
-        val subtitlePreferredLanguage = remember {
-            mediaRepository.getPersistedHomeSnapshot()?.subtitleLanguagePreference
-        }
         val isSyncTranscodingAllowed = remember {
             mediaRepository.getPersistedHomeSnapshot()?.isSyncTranscodingAllowed ?: true
         }
@@ -152,10 +145,7 @@ internal class DetailScreenPlatform(
             animatedDownloadProgress = animatedDownloadProgress,
             seriesDownload = seriesDownload,
             animatedSeriesDownloadProgress = animatedSeriesDownloadProgress,
-            canManageSubtitles = canManageSubtitles,
-            subtitlePreferredLanguage = subtitlePreferredLanguage,
             isSyncTranscodingAllowed = isSyncTranscodingAllowed,
-            onMediaStreamsRefreshed = onMediaStreamsRefreshed,
             onRemoteTrailerClick = onRemoteTrailerClick,
             onCastClick = onCastClick
         )
@@ -186,7 +176,6 @@ internal class DetailExtrasUiState {
     var showDownloadQualityPicker by mutableStateOf(false)
     var pendingSeriesEpisodes by mutableStateOf<List<BaseItemDto>?>(null)
     var downloadErrorDialogMessage by mutableStateOf<String?>(null)
-    var showSubtitleSearch by mutableStateOf(false)
     var downloadActionMenu by mutableStateOf(false)
     var previousDownloadStatus by mutableStateOf<DownloadStatus?>(null)
     var seriesQueueInProgress by mutableStateOf(false)
@@ -209,16 +198,12 @@ private class PhoneDetailExtras(
     private val animatedDownloadProgress: Float,
     private val seriesDownload: com.jellycine.app.ui.components.common.DownloadPanelState,
     private val animatedSeriesDownloadProgress: Float,
-    private val canManageSubtitles: Boolean,
-    private val subtitlePreferredLanguage: String?,
     private val isSyncTranscodingAllowed: Boolean,
-    private val onMediaStreamsRefreshed: (List<MediaStream>) -> Unit,
     private val onRemoteTrailerClick: (String, String?) -> Unit,
     private val onCastClick: () -> Unit
 ) : SeerrDelegatingDetailExtras(seerr) {
 
     override val supportsDownload: Boolean get() = true
-    override val canSearchSubtitles: Boolean get() = canManageSubtitles
 
     private val canDownloadItem: Boolean
         get() = item.id != null && item.canDownload != false && !isSeerDetail
@@ -318,14 +303,6 @@ private class PhoneDetailExtras(
                 ui.downloadActionMenu = false
                 item.id?.let(downloadRepository::cancelDownload)
             }
-        )
-    }
-
-    @Composable
-    override fun SubtitleSearchAction(size: Dp) {
-        SubtitleSearchActionButton(
-            onClick = { ui.showSubtitleSearch = true },
-            size = size
         )
     }
 
@@ -444,29 +421,6 @@ private class PhoneDetailExtras(
         }
 
         super.Dialogs(backdropImageUrl)
-
-        if (ui.showSubtitleSearch) {
-            item.id?.let { subtitleItemId ->
-                SubtitleSearchDialog(
-                    itemId = subtitleItemId,
-                    defaultLanguage = subtitlePreferredLanguage,
-                    canDelete = canManageSubtitles,
-                    onSubtitlesChanged = {
-                        coroutineScope.launch {
-                            mediaRepository.getItemById(subtitleItemId).getOrNull()?.let { fresh ->
-                                val sources = fresh.activeDetailMediaSources()
-                                onMediaStreamsRefreshed(
-                                    sources
-                                        .flatMap { it.mediaStreams.orEmpty() }
-                                        .ifEmpty { fresh.mediaStreams.orEmpty() }
-                                )
-                            }
-                        }
-                    },
-                    onDismiss = { ui.showSubtitleSearch = false }
-                )
-            }
-        }
 
         if (ui.showDownloadQualityPicker) {
             val videoStream = remember(item.id, mediaStreams) {

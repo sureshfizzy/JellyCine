@@ -137,11 +137,6 @@ interface MediaServerApi {
         subtitleId: String
     ): ApiResponse<Unit>
 
-    suspend fun deleteSubtitle(
-        itemId: String,
-        index: Int
-    ): ApiResponse<Unit>
-
     suspend fun markAsPlayed(
         userId: String,
         itemId: String

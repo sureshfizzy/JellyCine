@@ -61,6 +61,7 @@ fun PlayerContent(
     nextEpisodeId: String? = null,
     onWatchNextEpisode: ((String) -> Unit)? = null,
     onNextEpisodePrefetchChange: (Boolean) -> Unit = {},
+    subtitleTools: SubtitleTools? = null,
     videoSurface: @Composable (Modifier) -> Unit
 ) {
     var uiState by remember { mutableStateOf(PlayerUiState()) }
@@ -401,6 +402,18 @@ fun PlayerContent(
 
         PlayerDialogsHost(
             playerState = playerState,
+            mediaId = mediaId,
+            preferences = preferences,
+            subtitleTools = subtitleTools?.let { tools ->
+                SubtitleTools(
+                    searchRepository = tools.searchRepository,
+                    onDownloaded = { streamIndex ->
+                        if (streamIndex != null) showSubtitleTrackDialog = false
+                        tools.onDownloaded(streamIndex)
+                    },
+                    onStyleChanged = tools.onStyleChanged
+                )
+            },
             showAudioTrackDialog = showAudioTrackDialog,
             showSubtitleTrackDialog = showSubtitleTrackDialog,
             showStreamingQualityDialog = showStreamingQualityDialog,
@@ -751,6 +764,9 @@ fun NextEpisodeProgressPill(
 @Composable
 internal fun PlayerDialogsHost(
     playerState: PlayerState,
+    mediaId: String,
+    preferences: PlayerPreferences,
+    subtitleTools: SubtitleTools?,
     showAudioTrackDialog: Boolean,
     showSubtitleTrackDialog: Boolean,
     showStreamingQualityDialog: Boolean,
@@ -780,6 +796,9 @@ internal fun PlayerDialogsHost(
 
     SubtitleTrackSelectionDialog(
         isVisible = showSubtitleTrackDialog,
+        itemId = mediaId,
+        preferences = preferences,
+        tools = subtitleTools,
         subtitleTracks = playerState.availableSubtitleTracks,
         currentSubtitleTrack = playerState.currentSubtitleTrack,
         onTrackSelected = onSubtitleTrackSelected,

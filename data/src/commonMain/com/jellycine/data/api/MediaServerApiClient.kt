@@ -261,14 +261,6 @@ internal class MediaServerApiClient(
         subtitleId: String
     ): ApiResponse<Unit> = post("Items/$itemId/RemoteSearch/Subtitles/$subtitleId")
 
-    override suspend fun deleteSubtitle(
-        itemId: String,
-        index: Int
-    ): ApiResponse<Unit> = execute(
-        method = HttpMethod.Delete,
-        endpoint = "Videos/$itemId/Subtitles/$index"
-    )
-
     override suspend fun markAsPlayed(
         userId: String,
         itemId: String

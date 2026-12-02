@@ -190,17 +190,13 @@ fun rememberDetailContentState(
         item.activeDetailMediaSources()
     }
 
-    var refreshedMediaStreams by remember(item.id) { mutableStateOf<List<MediaStream>?>(null) }
-    val effectiveMediaStreams = remember(item.mediaStreams, activeMediaSources, refreshedMediaStreams) {
-        refreshedMediaStreams ?: run {
-            val fromSources = activeMediaSources.flatMap { it.mediaStreams.orEmpty() }
-            if (fromSources.isNotEmpty()) fromSources else item.mediaStreams.orEmpty()
-        }
+    val effectiveMediaStreams = remember(item.mediaStreams, activeMediaSources) {
+        val fromSources = activeMediaSources.flatMap { it.mediaStreams.orEmpty() }
+        if (fromSources.isNotEmpty()) fromSources else item.mediaStreams.orEmpty()
     }
     val extras = platform.rememberExtras(
         item = item,
         mediaStreams = effectiveMediaStreams,
-        onMediaStreamsRefreshed = { refreshedMediaStreams = it },
         onRemoteTrailerClick = onRemoteTrailerClick,
         onCastClick = onCastButtonClick
     )

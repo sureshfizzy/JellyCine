@@ -877,7 +877,7 @@ internal fun BaseItemDto.isSeerDetailItem(): Boolean = SeerrItemIds.isDetailId(i
 
 /**
  * Per item features that only some platforms provide: Seerr requests, downloads,
- * subtitle search and casting. The defaults render nothing, which is what iOS uses.
+ * and casting. The defaults render nothing, which is what iOS uses.
  */
 interface DetailExtras {
     val isSeerDetail: Boolean
@@ -885,7 +885,6 @@ interface DetailExtras {
     /** Show the Seerr request row for a Seerr item. */
     val showSeerrRequestRow: Boolean get() = false
     val supportsDownload: Boolean get() = false
-    val canSearchSubtitles: Boolean get() = false
 
     @Composable fun HeroCastButton(size: Dp = 34.dp) {}
     @Composable fun CastStatusBanner() {}
@@ -901,7 +900,6 @@ interface DetailExtras {
     }
 
     @Composable fun ItemDownloadAction(buttonHeight: Dp, iconOnly: Boolean) {}
-    @Composable fun SubtitleSearchAction(size: Dp) {}
     @Composable fun SeriesDownloadAction(buttonHeight: Dp, iconOnly: Boolean) {}
 
     @Composable
@@ -1001,7 +999,6 @@ interface DetailPlatform {
     fun rememberExtras(
         item: BaseItemDto,
         mediaStreams: List<MediaStream>,
-        onMediaStreamsRefreshed: (List<MediaStream>) -> Unit,
         onRemoteTrailerClick: (String, String?) -> Unit,
         onCastClick: () -> Unit
     ): DetailExtras
@@ -1089,7 +1086,6 @@ open class DefaultDetailPlatform(
     override fun rememberExtras(
         item: BaseItemDto,
         mediaStreams: List<MediaStream>,
-        onMediaStreamsRefreshed: (List<MediaStream>) -> Unit,
         onRemoteTrailerClick: (String, String?) -> Unit,
         onCastClick: () -> Unit
     ): DetailExtras {

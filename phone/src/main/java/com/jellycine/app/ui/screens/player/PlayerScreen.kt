@@ -24,6 +24,7 @@ import coil3.SingletonImageLoader
 import com.jellycine.app.discord.DiscordRpcEffect
 import com.jellycine.app.ui.screens.player.PlayerViewModel
 import com.jellycine.data.model.BaseItemDto
+import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.*
 import com.jellycine.player.discord.NowPlayingInfo
 import com.jellycine.player.preferences.PlayerPreferences
@@ -61,6 +62,12 @@ fun PlayerScreen(
 
     var lifecycle by remember { mutableStateOf(Lifecycle.Event.ON_CREATE) }
     var shouldPrefetchNextEpisode by remember { mutableStateOf(false) }
+    var subtitleStyleVersion by remember { mutableIntStateOf(0) }
+    val subtitleSearchRepository = remember(remoteMediaUrl) {
+        MediaRepositoryProvider.getInstance(context).takeIf {
+            remoteMediaUrl == null && it.getPersistedHomeSnapshot()?.canManageSubtitles == true
+        }
+    }
 
     val playerState by viewModel.playerState.collectAsState()
     val preferredStreamIndexes by viewModel.preferredStreamIndexes.collectAsState()
@@ -120,6 +127,25 @@ fun PlayerScreen(
         )
     }
 
+    val restartPlayback: (Int?) -> Unit = { subtitleStreamIndex ->
+        val resumePositionMs = viewModel.getCurrentPosition()
+        val shouldResumePlaying = viewModel.isPlayingNow()
+        val preferredAudio = preferredStreamIndexes.audioStreamIndex
+        val preferredSubtitle = subtitleStreamIndex ?: preferredStreamIndexes.subtitleStreamIndex
+        viewModel.releasePlayer()
+        initializedMediaId = null
+        viewModel.initializePlayer(
+            context = context,
+            mediaId = mediaId,
+            initialItemDetails = initialItemDetails,
+            preferredAudioStreamIndex = preferredAudio,
+            preferredSubtitleStreamIndex = preferredSubtitle,
+            initialSeekPositionMs = resumePositionMs,
+            startPlayback = shouldResumePlaying
+        )
+        initializedMediaId = mediaId
+    }
+
     PlayerContent(
         controller = viewModel,
         preferences = playerPreferences,
@@ -127,29 +153,25 @@ fun PlayerScreen(
         mediaId = mediaId,
         sourceVideoHeight = viewModel.getSourceVideoHeight(),
         mediaInfoProvider = viewModel::getMediaMetadataInfo,
-        onApplyPlaybackSettings = { _, _ ->
-            val resumePositionMs = viewModel.getCurrentPosition()
-            val shouldResumePlaying = viewModel.isPlayingNow()
-            viewModel.releasePlayer()
-            initializedMediaId = null
-            viewModel.initializePlayer(
-                context = context,
-                mediaId = mediaId,
-                initialItemDetails = initialItemDetails,
-                preferredAudioStreamIndex = preferredStreamIndexes.audioStreamIndex,
-                preferredSubtitleStreamIndex = preferredStreamIndexes.subtitleStreamIndex,
-                initialSeekPositionMs = resumePositionMs,
-                startPlayback = shouldResumePlaying
-            )
-            initializedMediaId = mediaId
-        },
+        onApplyPlaybackSettings = { _, _ -> restartPlayback(null) },
         onBackPressed = onBackPressed,
         modifier = modifier,
         previousEpisodeId = previousEpisodeId,
         onWatchPreviousEpisode = onWatchPreviousEpisode,
         nextEpisodeId = nextEpisodeId,
         onWatchNextEpisode = onWatchNextEpisode,
-        onNextEpisodePrefetchChange = { shouldPrefetchNextEpisode = it }
+        onNextEpisodePrefetchChange = { shouldPrefetchNextEpisode = it },
+        subtitleTools = SubtitleTools(
+            searchRepository = subtitleSearchRepository,
+            onDownloaded = { streamIndex ->
+                streamIndex?.let { playerPreferences.setPreferredSubtitleStreamIndex(mediaId, it) }
+                restartPlayback(streamIndex)
+            },
+            onStyleChanged = {
+                subtitleStyleVersion++
+                viewModel.mpvPlayer?.applySubtitlePreferences()
+            }
+        )
     ) { surfaceModifier ->
         VideoSurface(
             player = viewModel.exoPlayer,
@@ -159,6 +181,7 @@ fun PlayerScreen(
             offsetX = playerState.videoOffsetX,
             offsetY = playerState.videoOffsetY,
             resizeMode = viewModel.getCurrentResizeMode(),
+            subtitleStyleVersion = subtitleStyleVersion,
             modifier = surfaceModifier
         )
     }

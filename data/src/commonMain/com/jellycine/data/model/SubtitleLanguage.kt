@@ -48,12 +48,7 @@ object SubtitleLanguages {
         SubtitleLanguage("per", "Persian")
     )
 
-    val OPTIONS: List<String> = PRESETS.map { it.name }
-
-    private val BY_NAME: Map<String, SubtitleLanguage> = PRESETS.associateBy { it.name }
     private val BY_CODE: Map<String, SubtitleLanguage> = PRESETS.associateBy { it.code.lowercase() }
-
-    fun byName(name: String): SubtitleLanguage? = BY_NAME[name]
 
     fun byCode(code: String?): SubtitleLanguage? = code?.let { BY_CODE[it.lowercase()] }
 

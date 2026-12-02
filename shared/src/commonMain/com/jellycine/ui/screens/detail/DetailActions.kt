@@ -96,10 +96,6 @@ internal fun ActionSection(
             )
         }
 
-        if (!isSeries && extras.canSearchSubtitles) {
-            extras.SubtitleSearchAction(size = buttonHeight)
-        }
-
         FavoriteActionButton(
             isFavorite = isFavorite,
             onClick = onFavoriteClick,

@@ -1740,31 +1740,6 @@ class MediaRepository(
         }
     }
 
-    /**
-     * Remove an external subtitle stream from an item by its stream index.
-     * Authorised server-side by the subtitle-management permission (same as search/download);
-     * the server returns 403 if the user lacks it.
-     */
-    suspend fun deleteSubtitle(itemId: String, index: Int): Result<Unit> {
-        return try {
-            val api = getApi() ?: return Result.failure(Exception(platform.text(MediaMessage.DATA_ERROR_API_NOT_AVAILABLE)))
-            val response = api.deleteSubtitle(itemId = itemId, index = index)
-            if (response.isSuccessful) {
-                Result.success(Unit)
-            } else {
-                Result.failure(
-                    HttpStatusException(
-                        statusCode = response.code(),
-                        statusMessage = response.message(),
-                        message = "Subtitle delete failed: ${response.code()}"
-                    )
-                )
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
     suspend fun searchRemoteSubtitles(
         itemId: String,
         language: String

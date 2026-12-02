@@ -26,20 +26,13 @@ import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.player.*
 import com.jellycine.ui.theme.AppColors
+import org.jetbrains.compose.resources.stringResource
 
 private enum class SubtitleTab(val label: Int) {
     TRACKS(R.string.player_subtitles_tab_tracks),
     SEARCH(R.string.subtitle_search_action),
     ADJUST(R.string.player_subtitles_tab_adjust)
 }
-
-private class SubtitleSetting(
-    val title: Int,
-    val options: List<String>,
-    val default: String,
-    val read: () -> String,
-    val save: (String) -> Unit
-)
 
 @Composable
 fun SubtitleTrackSelectionDialog(
@@ -287,7 +280,7 @@ private fun ColumnScope.StyleList(firstRow: Modifier, onStyleChanged: () -> Unit
                 changed()
             }
             TrackItem(
-                option = TrackOption(setting.title.toString(), stringResource(setting.title)),
+                option = TrackOption(index.toString(), stringResource(setting.title)),
                 isSelected = false,
                 onSelect = { set(setting.options.after(value)) },
                 onAdjust = { step ->
@@ -311,61 +304,6 @@ private fun ColumnScope.StyleList(firstRow: Modifier, onStyleChanged: () -> Unit
             )
         }
     }
-}
-
-private fun subtitleSettings(preferences: PlayerPreferences): List<SubtitleSetting> {
-    fun percent(title: Int, max: Int, default: Int, read: () -> Int, save: (Int) -> Unit) = SubtitleSetting(
-        title = title,
-        options = (0..max step 5).map { "$it%" },
-        default = "$default%",
-        read = { "${read()}%" },
-        save = { save(it.removeSuffix("%").toInt()) }
-    )
-
-    return listOf(
-        SubtitleSetting(
-            R.string.subtitle_settings_text_size,
-            PlayerPreferences.SUBTITLE_TEXT_SIZE_OPTIONS,
-            PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
-            preferences::getSubtitleTextSize,
-            preferences::setSubtitleTextSize
-        ),
-        percent(
-            R.string.subtitle_settings_bottom_edge_position,
-            50,
-            PlayerPreferences.DEFAULT_SUBTITLE_BOTTOM_EDGE_PERCENT,
-            preferences::getSubtitleBottomEdgePositionPercent,
-            preferences::setSubtitleBottomEdgePositionPercent
-        ),
-        SubtitleSetting(
-            R.string.subtitle_settings_text_color,
-            PlayerPreferences.SUBTITLE_TEXT_COLOR_OPTIONS,
-            PlayerPreferences.DEFAULT_SUBTITLE_TEXT_COLOR,
-            preferences::getSubtitleTextColor,
-            preferences::setSubtitleTextColor
-        ),
-        SubtitleSetting(
-            R.string.subtitle_settings_edge_type,
-            PlayerPreferences.SUBTITLE_EDGE_TYPE_OPTIONS,
-            PlayerPreferences.DEFAULT_SUBTITLE_EDGE_TYPE,
-            preferences::getSubtitleEdgeType,
-            preferences::setSubtitleEdgeType
-        ),
-        SubtitleSetting(
-            R.string.subtitle_settings_background_color,
-            PlayerPreferences.SUBTITLE_BACKGROUND_OPTIONS,
-            PlayerPreferences.DEFAULT_SUBTITLE_BACKGROUND_COLOR,
-            preferences::getSubtitleBackgroundColor,
-            preferences::setSubtitleBackgroundColor
-        ),
-        percent(
-            R.string.subtitle_settings_text_opacity,
-            100,
-            PlayerPreferences.DEFAULT_SUBTITLE_TEXT_OPACITY_PERCENT,
-            preferences::getSubtitleTextOpacityPercent,
-            preferences::setSubtitleTextOpacityPercent
-        )
-    )
 }
 
 @Composable

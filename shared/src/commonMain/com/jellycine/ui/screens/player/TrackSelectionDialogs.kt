@@ -23,22 +23,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.data.model.*
-import com.jellycine.data.repository.MediaRepository
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
-import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.stringResource
 
-private val PanelColor = Color.Black
+internal val PanelColor = Color.Black
 private val PanelEdgeColor = Color.White.copy(alpha = 0.18f)
 private val PanelShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val PanelWidth = 300.dp
-private val PanelContentPadding = 10.dp
+internal val PanelContentPadding = 10.dp
 private val SheetMaxWidth = 560.dp
 private const val PANEL_ANIMATION_MS = 200
-private const val INITIAL_VISIBLE_ROWS = 4
+internal const val INITIAL_VISIBLE_ROWS = 4
 
 @Composable
 fun AudioTrackSelectionDialog(
@@ -56,29 +54,6 @@ fun AudioTrackSelectionDialog(
                 audioTrackOption(track, fallbackTitle = "$title ${index + 1}")
             },
             selectedId = currentAudioTrack?.id,
-            onOptionSelected = onTrackSelected,
-            onDismiss = onDismiss
-        )
-    }
-}
-
-@Composable
-fun SubtitleTrackSelectionDialog(
-    isVisible: Boolean,
-    subtitleTracks: List<SubtitleTrackInfo>,
-    currentSubtitleTrack: SubtitleTrackInfo?,
-    onTrackSelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    PlayerPanel(isVisible = isVisible, onDismiss = onDismiss) {
-        val title = stringResource(Res.string.player_dialog_subtitles_title)
-        val numberOffset = if (subtitleTracks.firstOrNull()?.id == "off") 0 else 1
-        TrackPanelContent(
-            title = title,
-            options = subtitleTracks.mapIndexed { index, track ->
-                subtitleTrackOption(track, fallbackTitle = "$title ${index + numberOffset}")
-            },
-            selectedId = currentSubtitleTrack?.id,
             onOptionSelected = onTrackSelected,
             onDismiss = onDismiss
         )
@@ -151,9 +126,10 @@ fun AudioTranscodingModeDialog(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun PlayerPanel(
+internal fun PlayerPanel(
     isVisible: Boolean,
     onDismiss: () -> Unit,
+    scrimAlpha: Float = 0.32f,
     content: @Composable () -> Unit
 ) {
     AnimatedVisibility(
@@ -177,7 +153,7 @@ private fun PlayerPanel(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.32f))
+                    .background(Color.Black.copy(alpha = scrimAlpha))
                     .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
             )
 
@@ -257,38 +233,7 @@ private fun TrackPanelContent(
     summary: String = ""
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 22.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                color = Color.White,
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            IconButton(onClick = onDismiss) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .background(Color.White.copy(alpha = 0.1f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
+        PanelHeader(title, onDismiss)
 
         if (summary.isNotBlank()) {
             Text(
@@ -341,7 +286,43 @@ private fun TrackPanelContent(
 }
 
 @Composable
-private fun MoreBelowHint(modifier: Modifier) {
+internal fun PanelHeader(title: String, onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 22.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = Color.White,
+            fontSize = 17.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        IconButton(onClick = onDismiss) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .background(Color.White.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MoreBelowHint(modifier: Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -359,10 +340,11 @@ private fun MoreBelowHint(modifier: Modifier) {
 }
 
 @Composable
-private fun TrackRow(
+internal fun TrackRow(
     option: TrackOption,
     isSelected: Boolean,
-    onSelected: () -> Unit
+    onSelected: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -405,7 +387,9 @@ private fun TrackRow(
             }
         }
 
-        if (isSelected) {
+        if (trailing != null) {
+            trailing()
+        } else if (isSelected) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
@@ -528,81 +512,5 @@ private fun audioCodecName(codec: String): String {
         name == "opus" -> "Opus"
         name == "vorbis" -> "Vorbis"
         else -> codec.uppercase()
-    }
-}
-
-sealed interface SubtitleSearchUiState {
-    data object Loading : SubtitleSearchUiState
-    data class Results(val items: List<RemoteSubtitleInfo>) : SubtitleSearchUiState
-    data object Error : SubtitleSearchUiState
-}
-
-class SubtitleSearch(
-    private val mediaRepository: MediaRepository,
-    private val itemId: String,
-    private val scope: CoroutineScope,
-    private val onDownloaded: (Int?) -> Unit
-) {
-    var uiState by mutableStateOf<SubtitleSearchUiState>(SubtitleSearchUiState.Loading)
-        private set
-    var downloadingId by mutableStateOf<String?>(null)
-        private set
-    var downloadedId by mutableStateOf<String?>(null)
-        private set
-    var downloadFailed by mutableStateOf(false)
-        private set
-
-    suspend fun search(language: String) {
-        uiState = SubtitleSearchUiState.Loading
-        downloadedId = null
-        downloadFailed = false
-        val result = mediaRepository.searchRemoteSubtitles(itemId, language)
-        currentCoroutineContext().ensureActive()
-        uiState = result.fold(
-            onSuccess = { SubtitleSearchUiState.Results(it) },
-            onFailure = { SubtitleSearchUiState.Error }
-        )
-    }
-
-    fun download(info: RemoteSubtitleInfo) {
-        val subtitleId = info.id ?: return
-        if (downloadingId != null || downloadedId == subtitleId) return
-        downloadingId = subtitleId
-        downloadFailed = false
-        scope.launch {
-            val existing = mediaRepository.getSubtitleTracks(itemId).getOrNull()?.map { it.path }
-            val result = mediaRepository.downloadRemoteSubtitle(itemId, subtitleId)
-            val addedIndex = if (result.isSuccess && existing != null) addedStreamIndex(existing) else null
-            downloadingId = null
-            if (result.isSuccess) {
-                downloadedId = subtitleId
-                onDownloaded(addedIndex)
-            } else {
-                downloadFailed = true
-            }
-        }
-    }
-
-    private suspend fun addedStreamIndex(existing: List<String?>): Int? {
-        repeat(10) {
-            val added = mediaRepository.getSubtitleTracks(itemId).getOrNull()
-                ?.firstOrNull { it.path != null && it.path !in existing }
-            if (added != null) return added.index
-            delay(1000)
-        }
-        return null
-    }
-}
-
-@Composable
-fun rememberSubtitleSearch(
-    mediaRepository: MediaRepository,
-    itemId: String,
-    onDownloaded: (Int?) -> Unit
-): SubtitleSearch {
-    val scope = rememberCoroutineScope()
-    val currentOnDownloaded by rememberUpdatedState(onDownloaded)
-    return remember(itemId) {
-        SubtitleSearch(mediaRepository, itemId, scope) { currentOnDownloaded(it) }
     }
 }
