@@ -2,10 +2,9 @@ package com.jellycine.ui.screens.dashboard.home
 
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.currentLocalDate
-import kotlin.math.pow
+import kotlin.math.*
 import kotlin.random.Random
 
-private const val PageRows = 14
 private const val DynamicRows = 2
 private const val PinnedGenreRows = 2
 private const val DiscoveryRows = 2
@@ -13,12 +12,6 @@ private const val FormatOrEraRows = 2
 private const val SeasonalRows = 1
 private const val ExploreRows = 2
 private const val MaxPerFamily = 2
-private const val MinTitlesPerRow = 12
-private const val MinTitlesShown = 6
-private const val TopPoolSize = 36
-private const val PreviewPoolSize = 300
-private const val TopSlots = 6
-private const val ItemsPerRow = 12
 private const val VectorItems = 60
 private const val ExploreFirstPosition = 7
 private const val ExploreSecondPosition = 10
@@ -35,7 +28,19 @@ private const val TasteDecay = 0.985f
 private const val FavoriteWeight = 1.5f
 private const val MinuteTicks = 600_000_000.0
 private const val SeedGenres = 2
-private const val ViewAllLimit = 60
+
+internal object SmartRowConfig {
+    const val PageRows = 14
+    const val ItemsPerRow = 20
+    const val TopSlots = 10
+    const val DiscoverySlots = ItemsPerRow - TopSlots
+    const val TopPoolSize = 36
+    const val MinTitlesPerRow = 8
+    const val MinTitlesShown = 6
+    const val ViewAllLimit = 100
+    const val PersonalRatingFloor = 5f
+    const val NeutralRating = 5f
+}
 
 enum class SmartRowPage(val movies: Boolean, val series: Boolean) {
     HOME(true, true),
@@ -63,24 +68,24 @@ class SmartRowEntry(val spec: SmartRowSpec, val items: List<BaseItemDto>) {
 }
 
 class SmartRowIndex(movies: List<BaseItemDto>, series: List<BaseItemDto>) {
-    val entries: List<SmartRowEntry>
-
-    init {
-        val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
-        entries = SmartRowCatalog.rows.filter { it.slot != "page" }.mapNotNull { spec ->
-            val hits = clean.getValue(spec.movies).filter { spec.matches(it) }
-            if (hits.size >= MinTitlesPerRow) SmartRowEntry(spec, hits) else null
-        }
+    private val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
+    val entries: List<SmartRowEntry> = SmartRowCatalog.rows.filter { it.slot != "page" }.mapNotNull { spec ->
+        val hits = titles(spec.movies).filter { spec.matches(it) }
+        if (hits.size >= SmartRowConfig.MinTitlesPerRow) SmartRowEntry(spec, hits) else null
     }
+
+    fun titles(movies: Boolean): List<BaseItemDto> = clean.getValue(movies)
 }
 
+internal fun BaseItemDto.rating(): Float? = communityRating?.takeIf { it > 0f }
+
 internal fun List<BaseItemDto>.smartRowTitles(): List<BaseItemDto> {
-    return filter { !it.id.isNullOrBlank() && !it.name.isNullOrBlank() && (it.communityRating ?: 0f) > 0f }
+    return filter { !it.id.isNullOrBlank() && !it.name.isNullOrBlank() }
         .filterNot { SmartRowCatalog.junkTitle.containsMatchIn(it.name.orEmpty()) }
         .groupBy { it.name.orEmpty().trim().lowercase() to it.productionYear }
         .values
-        .map { versions -> versions.maxBy { it.communityRating ?: 0f } }
-        .sortedByDescending { it.communityRating ?: 0f }
+        .map { versions -> versions.maxWith(compareBy { it.rating() }) }
+        .sortedWith(compareByDescending { it.rating() })
 }
 
 class SmartRowTaste(
@@ -210,7 +215,7 @@ object SmartRowEngine {
         take(candidates.filter { it.spec.slot == "discovery" }, DiscoveryRows, false) { scores.getValue(it) }
         take(candidates.filter { it.spec.slot == "format" || it.spec.slot == "era" }, FormatOrEraRows, false) { scores.getValue(it) }
         take(candidates.filter { it.spec.slot == "seasonal" }, SeasonalRows, false) { scores.getValue(it) }
-        repeat(PageRows - DynamicRows - ExploreRows - chosen.size) {
+        repeat(SmartRowConfig.PageRows - DynamicRows - ExploreRows - chosen.size) {
             val best = genreRows
                 .filter { it !in chosen }
                 .maxByOrNull { scores.getValue(it) * FamilyPenalty.pow(families[it.spec.family] ?: 0) }
@@ -236,35 +241,57 @@ object SmartRowEngine {
             val id = item.id
             id != null && id !in used && !(hideWatched && item.userData?.played == true)
         }
-        val pool = candidates.flatMap { it.items.take(TopPoolSize) }.distinctBy { it.id }
-        val unseen = pool.filter { it.id !in taste.playedIds && eligible(it) }
+        val pool = candidates.flatMap { it.items.take(SmartRowConfig.TopPoolSize) }.distinctBy { it.id }
+        val unseen = pool.filter { it.id !in taste.playedIds && eligible(it) && it.passesPersonalFloor() }
 
         val topPicksAll = unseen
-            .sortedByDescending { item -> item.genres.orEmpty().sumOf { (taste.genres[it] ?: 0f).toDouble() } + (item.communityRating ?: 0f) * 0.1 }
-            .take(ViewAllLimit)
-        val topPicks = topPicksAll.take(ItemsPerRow)
-        if (topPicks.size >= MinTitlesShown) {
+            .sortedByDescending { item -> item.genres.orEmpty().sumOf { (taste.genres[it] ?: 0f).toDouble() } + (item.rating() ?: SmartRowConfig.NeutralRating) * 0.1 }
+            .take(SmartRowConfig.ViewAllLimit)
+        val topPicks = topPicksAll.take(SmartRowConfig.ItemsPerRow)
+        if (topPicks.size >= SmartRowConfig.MinTitlesShown) {
             used += topPicks.mapNotNull { it.id }
             rows += SmartRowUi("taste:top", "top_picks_for_you", topPicks, topPicksAll)
         }
         val seedItem = if (page == SmartRowPage.HOME) taste.lastMovie ?: taste.lastSeries else null
         if (seedItem != null) {
             val seedGenres = seedItem.genres.orEmpty().toSet()
-            val similar = unseen
-                .filter { it.id != seedItem.id && it.id !in used && (it.type == "Series") == (seedItem.type == "Series") }
+            val similarAll = index.titles(seedItem.type != "Series")
+                .filter { it.id != seedItem.id && it.id !in taste.playedIds && it.userData?.played != true && it.passesPersonalFloor() }
                 .filter { candidate -> candidate.genres.orEmpty().count { it in seedGenres } >= SeedGenres }
-                .sortedByDescending { it.communityRating ?: 0f }
-                .take(ItemsPerRow)
-            if (similar.size >= MinTitlesShown) {
+                .take(SmartRowConfig.ViewAllLimit)
+            val similar = similarAll.filter(eligible).take(SmartRowConfig.ItemsPerRow)
+            if (similar.size >= SmartRowConfig.MinTitlesShown) {
                 used += similar.mapNotNull { it.id }
-                rows += SmartRowUi("taste:because", "because_you_watched", similar, argument = seedItem.name.orEmpty())
+                rows += SmartRowUi("taste:because", "because_you_watched", similar, similarAll, argument = seedItem.name.orEmpty())
+            }
+        }
+
+        val previews = mutableMapOf<SmartRowEntry, List<BaseItemDto>>()
+        fun fill(entry: SmartRowEntry): Boolean {
+            val items = entry.items.preview(Random("${entry.spec.id}-$day".hashCode()), eligible)
+            if (items.size < SmartRowConfig.MinTitlesShown) return false
+            used += items.mapNotNull { it.id }
+            previews[entry] = items
+            return true
+        }
+        val fillOrder = pinned + ordered.filter { it !in pinned }.sortedBy { it.items.size }
+        val unfilled = fillOrder.filterNot { fill(it) }.toSet()
+        val backups = candidates
+            .filter { it !in ordered && it.spec.slot != "seasonal" }
+            .sortedByDescending { scores.getValue(it) }
+            .iterator()
+        ordered.indices.filter { ordered[it] in unfilled }.forEach { position ->
+            while (backups.hasNext()) {
+                val backup = backups.next()
+                if (fill(backup)) {
+                    ordered[position] = backup
+                    break
+                }
             }
         }
 
         ordered.forEach { entry ->
-            val items = entry.items.preview(Random("${entry.spec.id}-$day".hashCode()), eligible)
-            if (items.size < MinTitlesShown) return@forEach
-            used += items.mapNotNull { it.id }
+            val items = previews[entry] ?: return@forEach
             stats.recordShown(entry.spec.key, day)
             rows += SmartRowUi(entry.spec.key, entry.spec.id, items, entry.items.filterNot { hideWatched && it.userData?.played == true })
         }
@@ -297,13 +324,13 @@ object SmartRowEngine {
             val items = if (rotate) {
                 hits.preview(Random("$idPrefix$key-$today".hashCode()), unshown)
             } else {
-                hits.filter(unshown).take(ItemsPerRow)
+                hits.filter(unshown).take(SmartRowConfig.ItemsPerRow)
             }
-            if (items.size < MinTitlesShown) return null
+            if (items.size < SmartRowConfig.MinTitlesShown) return null
             shownIds += items.map { it.id }
             return SmartRowUi(key, titleId, items, hits, idPrefix = idPrefix)
         }
-        val topRated = row("genre:top", "library_top_rated", visible)
+        val topRated = row("genre:top", "library_top_rated", visible.filter { it.rating() != null })
         val month = today.month.ordinal + 1
         val (recent, others) = SmartRowCatalog.rows
             .filter { spec ->
@@ -319,23 +346,35 @@ object SmartRowEngine {
     }
 }
 
+private fun BaseItemDto.passesPersonalFloor(): Boolean = rating()?.let { it >= SmartRowConfig.PersonalRatingFloor } != false
+
 private fun List<BaseItemDto>.preview(random: Random, eligible: (BaseItemDto) -> Boolean): List<BaseItemDto> {
-    val top = take(TopPoolSize).shuffled(random).filter(eligible)
-    val rest = drop(TopPoolSize).take(PreviewPoolSize - TopPoolSize).shuffled(random).filter(eligible)
-    val restSlots = ItemsPerRow - TopSlots
-    val picked = top.take(TopSlots) + rest.take(restSlots)
-    val fill = (top.drop(TopSlots) + rest.drop(restSlots)).take(ItemsPerRow - picked.size)
+    val open = filter(eligible)
+    val top = open.take(SmartRowConfig.TopPoolSize).shuffled(random)
+    val rest = open.drop(SmartRowConfig.TopPoolSize).weightedOrder(random)
+    val picked = top.take(SmartRowConfig.TopSlots) + rest.take(SmartRowConfig.DiscoverySlots)
+    val fill = (top.drop(SmartRowConfig.TopSlots) + rest.drop(SmartRowConfig.DiscoverySlots))
+        .take(SmartRowConfig.ItemsPerRow - picked.size)
     return (picked + fill).shuffled(random)
+}
+
+private fun List<BaseItemDto>.weightedOrder(random: Random): List<BaseItemDto> {
+    return map { item ->
+        val weight = (item.rating() ?: SmartRowConfig.NeutralRating).toDouble().pow(2)
+        item to ln(1.0 - random.nextDouble()) / weight
+    }.sortedByDescending { it.second }.map { it.first }
 }
 
 internal fun SmartRowSpec.matches(item: BaseItemDto): Boolean {
     val genres = item.genres.orEmpty().toSet()
-    val score = item.communityRating ?: 0f
+    val score = item.rating()
     val year = item.productionYear ?: 0
     val minutes = (item.runTimeTicks ?: 0L) / MinuteTicks
     val episodes = item.recursiveItemCount ?: 0
     val official = item.officialRating
-    if (score < minRating || maxRating?.let { score > it } == true) return false
+    if (minRating?.let { score == null || score < it } == true) return false
+    if (maxRating?.let { score == null || score > it } == true) return false
+    if (ratingFloor?.let { score != null && score < it } == true) return false
     if (yearFrom?.let { year < it } == true) return false
     if (yearTo?.let { year !in 1..it } == true) return false
     if (minMinutes?.let { minutes < it } == true) return false
