@@ -49,7 +49,7 @@ object SmartRowCatalog {
 
     val junkTitle = Regex("extended look|\\btrailer$|\\blive (from|at|in)\\b|in concert|stand-?up|tribute|behind the scenes|making of|setlist|(world|comedy|concert) tour|[:|].*\\btour($| \\|| at\\b)|request hour|\\brecap\\b|reunion special|\\bspecial$", RegexOption.IGNORE_CASE)
 
-    private val lastYear = currentLocalDate().year - 1
+    private val thisYear = currentLocalDate().year
 
     val rows: List<SmartRowSpec> = listOf(
         SmartRowSpec(movies = true, id = "crowd_pleasers", family = "light", slot = "discovery", groups = listOf(listOf("Comedy", "Adventure", "Family", "Action")), excluded = listOf("Documentary", "Horror", "War"), rating = "FAM", minRating = 7f),
@@ -90,7 +90,7 @@ object SmartRowCatalog {
         SmartRowSpec(movies = true, id = "oscar_season_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Drama")), excluded = listOf("Animation", "Documentary"), minRating = 7.8f, yearFrom = 2000),
         SmartRowSpec(movies = true, id = "fantasy_worlds", family = "scifi", slot = "genre", groups = listOf(listOf("Fantasy")), excluded = listOf("Documentary")),
         SmartRowSpec(movies = true, id = "family_animation_classics", family = "light", slot = "era", groups = listOf(listOf("Animation"), listOf("Family")), yearTo = 2011),
-        SmartRowSpec(movies = true, id = "new_releases", family = "other", slot = "discovery", excluded = listOf("Documentary", "Music"), yearFrom = lastYear),
+        SmartRowSpec(movies = true, id = "new_releases", family = "other", slot = "discovery", excluded = listOf("Documentary", "Music"), yearFrom = thisYear),
         SmartRowSpec(movies = true, id = "90s_throwbacks", family = "other", slot = "era", excluded = listOf("Documentary"), yearFrom = 1990, yearTo = 1999),
         SmartRowSpec(movies = true, id = "2000s_favorites", family = "other", slot = "era", excluded = listOf("Documentary"), yearFrom = 2000, yearTo = 2009),
         SmartRowSpec(movies = false, id = "sitcoms", family = "light", slot = "genre", groups = listOf(listOf("Comedy")), excluded = listOf("Animation"), maxMinutes = 32, minEpisodes = 20, scripted = true),
@@ -112,7 +112,7 @@ object SmartRowCatalog {
         SmartRowSpec(movies = false, id = "romantic_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Romance"), listOf("Drama")), scripted = true),
         SmartRowSpec(movies = false, id = "animated_favorites", family = "light", slot = "genre", groups = listOf(listOf("Animation")), rating = "MATTV14", ratingFloor = 5f),
         SmartRowSpec(movies = false, id = "period_pieces", family = "drama", slot = "genre", groups = listOf(listOf("History"), listOf("Drama")), scripted = true),
-        SmartRowSpec(movies = false, id = "new_series", family = "other", slot = "discovery", yearFrom = lastYear, scripted = true),
+        SmartRowSpec(movies = false, id = "new_series", family = "other", slot = "discovery", yearFrom = thisYear, scripted = true),
         SmartRowSpec(movies = false, id = "binge_worthy_comedies", family = "light", slot = "genre", groups = listOf(listOf("Comedy")), excluded = listOf("Animation"), minEpisodes = 40, scripted = true, ratingFloor = 5f),
         SmartRowSpec(movies = false, id = "detectives_and_procedurals", family = "dark", slot = "genre", groups = listOf(listOf("Crime"), listOf("Mystery")), minEpisodes = 40, scripted = true),
         SmartRowSpec(movies = false, id = "dark_dramas", family = "drama", slot = "genre", groups = listOf(listOf("Drama")), excluded = listOf("Animation"), rating = "MAT", scripted = true),
