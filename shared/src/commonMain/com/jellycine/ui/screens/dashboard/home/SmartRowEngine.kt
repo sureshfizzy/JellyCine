@@ -15,7 +15,9 @@ private const val ExploreRows = 2
 private const val MaxPerFamily = 2
 private const val MinTitlesPerRow = 12
 private const val MinTitlesShown = 6
-private const val CandidatesPerRow = 36
+private const val TopPoolSize = 36
+private const val PreviewPoolSize = 300
+private const val TopSlots = 6
 private const val ItemsPerRow = 12
 private const val VectorItems = 60
 private const val ExploreFirstPosition = 7
@@ -234,7 +236,7 @@ object SmartRowEngine {
             val id = item.id
             id != null && id !in used && !(hideWatched && item.userData?.played == true)
         }
-        val pool = candidates.flatMap { it.items.take(CandidatesPerRow) }.distinctBy { it.id }
+        val pool = candidates.flatMap { it.items.take(TopPoolSize) }.distinctBy { it.id }
         val unseen = pool.filter { it.id !in taste.playedIds && eligible(it) }
 
         val topPicksAll = unseen
@@ -260,8 +262,7 @@ object SmartRowEngine {
         }
 
         ordered.forEach { entry ->
-            val shuffled = entry.items.take(CandidatesPerRow).shuffled(Random("${entry.spec.id}-$day".hashCode()))
-            val items = shuffled.filter(eligible).take(ItemsPerRow)
+            val items = entry.items.preview(Random("${entry.spec.id}-$day".hashCode()), eligible)
             if (items.size < MinTitlesShown) return@forEach
             used += items.mapNotNull { it.id }
             stats.recordShown(entry.spec.key, day)
@@ -290,14 +291,20 @@ object SmartRowEngine {
         val visible = titles.smartRowTitles().filterNot { hideWatched && it.userData?.played == true }
         val idPrefix = "$libraryId:$genre"
         val shownIds = mutableSetOf<String?>()
-        fun row(key: String, titleId: String, hits: List<BaseItemDto>): SmartRowUi? {
-            val items = hits.filter { it.id !in shownIds }.take(ItemsPerRow)
+        val today = currentLocalDate()
+        fun row(key: String, titleId: String, hits: List<BaseItemDto>, rotate: Boolean = false): SmartRowUi? {
+            val unshown = { item: BaseItemDto -> item.id !in shownIds }
+            val items = if (rotate) {
+                hits.preview(Random("$idPrefix$key-$today".hashCode()), unshown)
+            } else {
+                hits.filter(unshown).take(ItemsPerRow)
+            }
             if (items.size < MinTitlesShown) return null
             shownIds += items.map { it.id }
             return SmartRowUi(key, titleId, items, hits, idPrefix = idPrefix)
         }
         val topRated = row("genre:top", "library_top_rated", visible)
-        val month = currentLocalDate().month.ordinal + 1
+        val month = today.month.ordinal + 1
         val (recent, others) = SmartRowCatalog.rows
             .filter { spec ->
                 spec.movies == movies &&
@@ -307,9 +314,18 @@ object SmartRowEngine {
             .partition { it.id.startsWith("recent_") }
         val newest = visible.sortedWith(compareByDescending<BaseItemDto> { it.productionYear }.thenByDescending { it.premiereDate })
         val recentRows = recent.mapNotNull { spec -> row(spec.key, spec.id, newest.filter { spec.matches(it) }) }
-        val otherRows = others.mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }) }
+        val otherRows = others.mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }, rotate = true) }
         return listOfNotNull(topRated) + recentRows + otherRows
     }
+}
+
+private fun List<BaseItemDto>.preview(random: Random, eligible: (BaseItemDto) -> Boolean): List<BaseItemDto> {
+    val top = take(TopPoolSize).shuffled(random).filter(eligible)
+    val rest = drop(TopPoolSize).take(PreviewPoolSize - TopPoolSize).shuffled(random).filter(eligible)
+    val restSlots = ItemsPerRow - TopSlots
+    val picked = top.take(TopSlots) + rest.take(restSlots)
+    val fill = (top.drop(TopSlots) + rest.drop(restSlots)).take(ItemsPerRow - picked.size)
+    return (picked + fill).shuffled(random)
 }
 
 internal fun SmartRowSpec.matches(item: BaseItemDto): Boolean {
