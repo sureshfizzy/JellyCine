@@ -219,6 +219,12 @@ fun mergedLibrarySection(items: List<BaseItemDto>) = HomeLibrarySectionUi(
     items = items
 )
 
+fun dateLibrarySection(bucket: Int, items: List<BaseItemDto>): HomeLibrarySectionUi {
+    val viewAllId = "recently_added_$bucket"
+    SmartRowRegistry.put(viewAllId, items)
+    return HomeLibrarySectionUi(libraryId = viewAllId, libraryName = "", collectionType = "smart_row", items = items)
+}
+
 fun List<BaseItemDto>.groupedByAddedAge(): Map<Int, List<BaseItemDto>> = groupBy {
     val age = it.addedAgeDays() ?: Long.MAX_VALUE
     when {
@@ -262,7 +268,7 @@ fun LazyListScope.mergedRecentlyAddedItems(
             val items = buckets[bucket] ?: return@forEachIndexed
             item(key = "recently_added_$bucket") {
                 BurstLibrarySection(
-                    section = mergedLibrarySection(items),
+                    section = dateLibrarySection(bucket, items),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     imageHeaders = imageHeaders,

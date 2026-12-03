@@ -996,7 +996,7 @@ private fun LazyListScope.mergedRecentlyAddedRows(
         itemsIndexed(buckets, key = { _, bucket -> "recently_added_${bucket.key}" }) { index, bucket ->
             Column(modifier = Modifier.padding(start = TvNavInset)) {
                 BurstLibrarySection(
-                    section = mergedLibrarySection(bucket.value),
+                    section = dateLibrarySection(bucket.key, bucket.value),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     title = stringResource(

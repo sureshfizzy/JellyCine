@@ -42,8 +42,8 @@ fun HomeScreen(
     }
     val state by viewModel.uiState.collectAsState()
     var showAccountOverview by remember { mutableStateOf(false) }
-    val recentlyAddedLayout by (preferences?.RecentlyAddedLayout() ?: flowOf(Preferences.RECENTLY_ADDED_LIBRARIES))
-        .collectAsState(initial = preferences?.getRecentlyAddedLayout() ?: Preferences.RECENTLY_ADDED_LIBRARIES)
+    val recentlyAddedLayout by (preferences?.RecentlyAddedLayout() ?: flowOf(Preferences.RECENTLY_ADDED_TABS))
+        .collectAsState(initial = preferences?.getRecentlyAddedLayout() ?: Preferences.RECENTLY_ADDED_TABS)
     val hideWatchedEnabled by (preferences?.HideWatchedEnabled() ?: flowOf(false))
         .collectAsState(initial = preferences?.isHideWatchedEnabled() ?: false)
     LaunchedEffect(hideWatchedEnabled, state.selectedCategory) {

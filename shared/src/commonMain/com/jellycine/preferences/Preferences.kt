@@ -342,9 +342,9 @@ class Preferences(private val prefs: KeyValueStore) {
         clipsFlow(KEY_CLIPS_EXCLUDED_GENRES) { getClipsExcludedGenres() }
 
     fun getRecentlyAddedLayout(): String {
-        return when (val layout = prefs.getString(KEY_RECENTLY_ADDED_LAYOUT, RECENTLY_ADDED_LIBRARIES)) {
-            RECENTLY_ADDED_MIXED, RECENTLY_ADDED_TABS, RECENTLY_ADDED_DATE -> layout
-            else -> RECENTLY_ADDED_LIBRARIES
+        return when (val layout = prefs.getString(KEY_RECENTLY_ADDED_LAYOUT, RECENTLY_ADDED_TABS)) {
+            RECENTLY_ADDED_LIBRARIES, RECENTLY_ADDED_MIXED, RECENTLY_ADDED_DATE -> layout
+            else -> RECENTLY_ADDED_TABS
         }
     }
 
