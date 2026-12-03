@@ -1941,13 +1941,12 @@ class MediaRepository(
 
             val item = getItemById(itemId).getOrNull()
             val itemDisplayName = item?.name?.takeIf { it.isNotBlank() }
-            val itemExtension = when {
-                !item?.container.isNullOrBlank() -> item?.container
-                else -> item?.path
-                    ?.substringAfterLast('.', missingDelimiterValue = "")
-                    ?.takeIf { it.isNotBlank() }
-            }?.trimStart('.')
-                ?.lowercase()
+            val itemSource = item?.mediaSources?.firstOrNull { it.id?.removePrefix("mediasource_") == itemId }
+                ?: item?.mediaSources?.firstOrNull()
+            val itemExtension = downloadExtension(
+                path = itemSource?.path ?: item?.path,
+                container = itemSource?.container ?: item?.container
+            )
 
             val needsPlaybackInfo = itemDisplayName.isNullOrBlank() || itemExtension.isNullOrBlank()
             val mediaSource = if (needsPlaybackInfo) {
@@ -1961,9 +1960,7 @@ class MediaRepository(
                 ?: "jellycine_$itemId"
 
             val extension = itemExtension
-                ?: mediaSource?.container
-                    ?.trimStart('.')
-                    ?.lowercase()
+                ?: downloadExtension(path = mediaSource?.path, container = mediaSource?.container)
 
             val downloadUrl = buildServerUrl(
                 baseUrl = serverUrl,
@@ -2664,6 +2661,21 @@ class MediaRepository(
             Result.failure(e)
         }
     }
+}
+
+private fun downloadExtension(path: String?, container: String?): String? {
+    val pathExtension = path
+        ?.substringAfterLast('.', missingDelimiterValue = "")
+        ?.lowercase()
+        ?.takeIf { it != "strm" && it.matches(Regex("[a-z0-9]{1,8}")) }
+    if (pathExtension != null) return pathExtension
+
+    val containers = container.orEmpty()
+        .lowercase()
+        .split(',')
+        .map { it.trim().trimStart('.') }
+        .filter { it.isNotEmpty() }
+    return listOf("mkv", "mp4").firstOrNull { it in containers } ?: containers.firstOrNull()
 }
 
 private fun BaseItemDto.localMediaVersions(): List<BaseItemDto> =
