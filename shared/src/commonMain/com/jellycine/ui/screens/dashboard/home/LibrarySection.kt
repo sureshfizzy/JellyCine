@@ -33,9 +33,11 @@ import com.jellycine.ui.screens.dashboard.GenreSectionSkeleton
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
 import com.jellycine.ui.screens.dashboard.home.ScrollOptimization
 import com.jellycine.ui.screens.dashboard.home.StableBaseItem
+import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
 
 private const val RecentItemMaxAgeDays = 7L
+private const val MinDateRowItems = 3
 internal const val MillisPerDay = 86_400_000L
 
 @Stable
@@ -225,26 +227,32 @@ fun dateLibrarySection(bucket: Int, items: List<BaseItemDto>): HomeLibrarySectio
     return HomeLibrarySectionUi(libraryId = viewAllId, libraryName = "", collectionType = "smart_row", items = items)
 }
 
-fun List<BaseItemDto>.groupedByAddedAge(): Map<Int, List<BaseItemDto>> = groupBy {
-    val age = it.addedAgeDays() ?: Long.MAX_VALUE
-    when {
-        age <= 1L -> 0
-        age < RecentItemMaxAgeDays -> 1
-        else -> 2
+fun List<BaseItemDto>.groupedByAddedAge(): List<Pair<Int, List<BaseItemDto>>> {
+    val today = currentLocalDate()
+    val buckets = groupBy {
+        val age = parseScreenTimeDateTime(it.dateCreated)?.date?.daysUntil(today)
+        when {
+            age == null || age >= RecentItemMaxAgeDays -> 2
+            age <= 0 -> 0
+            else -> 1
+        }
     }
-}
-
-private fun BaseItemDto.addedAgeDays(): Long? {
-    val parts = dateCreated?.take(10)?.split("-")?.mapNotNull { it.toIntOrNull() }
-    if (parts == null || parts.size != 3) return null
-    val (year, month, day) = parts
-    val y = if (month <= 2) year - 1 else year
-    val era = y / 400
-    val yearOfEra = y - era * 400
-    val dayOfYear = (153 * (if (month > 2) month - 3 else month + 9) + 2) / 5 + day - 1
-    val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-    val epochDay = era * 146097L + dayOfEra - 719468L
-    return currentTimeMillis() / MillisPerDay - epochDay
+    val rows = mutableListOf<Pair<Int, List<BaseItemDto>>>()
+    var carried = emptyList<BaseItemDto>()
+    for (bucket in 0..1) {
+        val items = carried + buckets[bucket].orEmpty()
+        if (items.size < MinDateRowItems) {
+            carried = items
+        } else {
+            rows += bucket to items
+            carried = emptyList()
+        }
+    }
+    val rest = carried + buckets[2].orEmpty()
+    if (rest.isNotEmpty()) {
+        rows += (if (rows.isEmpty() && carried.isNotEmpty()) 3 else 2) to rest
+    }
+    return rows
 }
 
 fun LazyListScope.mergedRecentlyAddedItems(
@@ -259,20 +267,20 @@ fun LazyListScope.mergedRecentlyAddedItems(
     val merged = sections.mergedRecentlyAdded()
 
     if (layout == Preferences.RECENTLY_ADDED_DATE) {
-        val buckets = merged.groupedByAddedAge()
-        listOf(
+        val titles = listOf(
             Res.string.recently_added_today,
             Res.string.recently_added_this_week,
-            Res.string.recently_added_earlier
-        ).forEachIndexed { bucket, titleRes ->
-            val items = buckets[bucket] ?: return@forEachIndexed
+            Res.string.recently_added_earlier,
+            Res.string.recently_added
+        )
+        merged.groupedByAddedAge().forEach { (bucket, items) ->
             item(key = "recently_added_$bucket") {
                 BurstLibrarySection(
                     section = dateLibrarySection(bucket, items),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     imageHeaders = imageHeaders,
-                    title = stringResource(titleRes),
+                    title = stringResource(titles[bucket]),
                     onItemClick = onItemClick,
                     onNavigateToViewAll = onNavigateToViewAll
                 )

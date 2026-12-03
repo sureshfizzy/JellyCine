@@ -992,18 +992,19 @@ private fun LazyListScope.mergedRecentlyAddedRows(
     val merged = sections.mergedRecentlyAdded()
 
     if (layout == Preferences.RECENTLY_ADDED_DATE) {
-        val buckets = merged.groupedByAddedAge().entries.sortedBy { it.key }
-        itemsIndexed(buckets, key = { _, bucket -> "recently_added_${bucket.key}" }) { index, bucket ->
+        val buckets = merged.groupedByAddedAge()
+        itemsIndexed(buckets, key = { _, bucket -> "recently_added_${bucket.first}" }) { index, bucket ->
             Column(modifier = Modifier.padding(start = TvNavInset)) {
                 BurstLibrarySection(
-                    section = dateLibrarySection(bucket.key, bucket.value),
+                    section = dateLibrarySection(bucket.first, bucket.second),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     title = stringResource(
-                        when (bucket.key) {
+                        when (bucket.first) {
                             0 -> R.string.recently_added_today
                             1 -> R.string.recently_added_this_week
-                            else -> R.string.recently_added_earlier
+                            2 -> R.string.recently_added_earlier
+                            else -> R.string.recently_added
                         }
                     ),
                     initialFocusRequester = initialFocusRequester.takeIf { index == 0 },
