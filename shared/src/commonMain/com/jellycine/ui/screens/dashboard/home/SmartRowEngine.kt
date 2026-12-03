@@ -1,7 +1,7 @@
 package com.jellycine.ui.screens.dashboard.home
 
 import com.jellycine.data.model.*
-import com.jellycine.data.repository.currentLocalDate
+import com.jellycine.data.repository.*
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -12,20 +12,39 @@ private const val FormatOrEraRows = 2
 private const val SeasonalRows = 1
 private const val ExploreRows = 2
 private const val MaxPerFamily = 2
-private const val VectorItems = 60
 private const val ExploreFirstPosition = 7
 private const val ExploreSecondPosition = 10
-private const val Stickiness = 0.5f
-private const val StaleBonus = 0.5f
+private const val FitWeight = 0.55f
+private const val EngagementWeight = 0.25f
+private const val FreshnessWeight = 0.1f
+private const val NoiseWeight = 0.1f
 private const val StaleAfterDays = 7
-private const val Noise = 0.3f
-private const val TasteWeight = 0.6f
 private const val FamilyPenalty = 0.6f
-private const val DeadRowPenalty = 0.5f
-private const val DeadRowAfterShown = 4
-private const val MaxTaste = 3f
-private const val TasteDecay = 0.985f
-private const val FavoriteWeight = 1.5f
+private const val EngagementScale = 4f
+private const val EngagementPriorShown = 8f
+private const val StatsHalfLifeDays = 14f
+private const val FitItems = 20
+private const val FavoriteStrength = 1.5f
+private const val RewatchStrength = 1.3f
+private const val FinishedStrength = 1f
+private const val PartialSeriesStrength = 0.7f
+private const val PartialMovieStrength = 0.4f
+private const val AbandonedStrength = -0.3f
+private const val FinishedPercent = 90.0
+private const val AbandonedPercent = 25.0
+private const val AbandonedAfterDays = 14
+private const val RecencyHalfLifeDays = 45f
+private const val RecencyFloor = 0.15f
+private const val UnknownRecency = 0.5f
+private const val AffinitySmoothing = 2f
+private const val ConfidenceHalf = 10f
+private const val GenreShare = 0.85f
+private const val DecadeShare = 0.15f
+private const val QualityTasteCut = 0.6f
+private const val QualityFloorRating = 5f
+private const val QualityRange = 3.5f
+private const val UnratedQuality = 0.35f
+private const val TopPickGenreCap = 8
 private const val MinuteTicks = 600_000_000.0
 private const val SeedGenres = 2
 
@@ -59,13 +78,7 @@ data class SmartRowUi(
     val viewAllId: String get() = (idPrefix + key).hashCode().toString()
 }
 
-class SmartRowEntry(val spec: SmartRowSpec, val items: List<BaseItemDto>) {
-    val vector: Map<String, Float> = run {
-        val counts = items.take(VectorItems).flatMap { it.genres.orEmpty() }.groupingBy { it }.eachCount()
-        val total = counts.values.sum().coerceAtLeast(1).toFloat()
-        counts.mapValues { it.value / total }
-    }
-}
+class SmartRowEntry(val spec: SmartRowSpec, val items: List<BaseItemDto>)
 
 class SmartRowIndex(movies: List<BaseItemDto>, series: List<BaseItemDto>) {
     private val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
@@ -89,29 +102,51 @@ internal fun List<BaseItemDto>.smartRowTitles(): List<BaseItemDto> {
 }
 
 class SmartRowTaste(
-    val genres: Map<String, Float>,
+    private val genres: Map<String, Float>,
+    private val decades: Map<String, Float>,
+    private val confidence: Float,
     val playedIds: Set<String>,
     val lastMovie: BaseItemDto?,
     val lastSeries: BaseItemDto?
 ) {
+    fun score(item: BaseItemDto): Float {
+        val genre = item.genres.orEmpty().map { genres[it] ?: 0f }.takeIf { it.isNotEmpty() }?.average()?.toFloat() ?: 0f
+        val decade = item.decade()?.let { decades[it] } ?: 0f
+        val quality = item.rating()?.let { ((it - QualityFloorRating) / QualityRange).coerceIn(0f, 1f) } ?: UnratedQuality
+        return confidence * (GenreShare * genre + DecadeShare * decade) + (1f - QualityTasteCut * confidence) * quality
+    }
+
     companion object {
         fun from(
             history: List<BaseItemDto>,
             favorites: List<BaseItemDto>,
-            playedIds: Set<String>
+            playedIds: Set<String>,
+            library: List<BaseItemDto>
         ): SmartRowTaste {
-            val weights = mutableMapOf<String, Float>()
-            history.forEachIndexed { rank, item ->
-                val weight = TasteDecay.pow(rank)
-                item.genres.orEmpty().forEach { weights[it] = (weights[it] ?: 0f) + weight }
+            val today = currentLocalDate().toEpochDays().toLong()
+            val favoriteIds = favorites.mapNotNull { it.id }.toSet()
+            val signals = favorites.map { it to FavoriteStrength } +
+                history.filter { it.id !in favoriteIds }.map { it to it.watchSignal(today) }
+            fun affinity(keys: (BaseItemDto) -> List<String>): Map<String, Float> {
+                val libraryCounts = library.flatMap(keys).groupingBy { it }.eachCount()
+                val libraryTotal = libraryCounts.values.sum().coerceAtLeast(1).toFloat()
+                val watched = mutableMapOf<String, Float>()
+                signals.forEach { (item, weight) ->
+                    keys(item).forEach { watched[it] = (watched[it] ?: 0f) + weight }
+                }
+                val watchedTotal = watched.values.filter { it > 0f }.sum()
+                return libraryCounts.mapValues { (key, count) ->
+                    val libraryShare = count / libraryTotal
+                    val userShare = ((watched[key] ?: 0f) + AffinitySmoothing * libraryShare).coerceAtLeast(0f) /
+                        (watchedTotal + AffinitySmoothing)
+                    (userShare - libraryShare) / (userShare + libraryShare)
+                }
             }
-            favorites.forEach { item ->
-                item.genres.orEmpty().forEach { weights[it] = (weights[it] ?: 0f) + FavoriteWeight }
-            }
-            val peak = weights.values.maxOrNull() ?: 0f
-            val scale = if (peak > 0f) MaxTaste / peak else 0f
+            val positives = signals.count { it.second > 0f }
             return SmartRowTaste(
-                genres = weights.mapValues { it.value * scale },
+                genres = affinity { it.genres.orEmpty() },
+                decades = affinity { listOfNotNull(it.decade()) },
+                confidence = positives / (positives + ConfidenceHalf),
                 playedIds = playedIds + history.mapNotNull { it.id },
                 lastMovie = history.firstOrNull { it.type == "Movie" && it.genres.orEmpty().size >= SeedGenres },
                 lastSeries = history.firstOrNull { it.type == "Series" && it.genres.orEmpty().size >= SeedGenres }
@@ -120,35 +155,64 @@ class SmartRowTaste(
     }
 }
 
+private fun BaseItemDto.decade(): String? = productionYear?.takeIf { it > 0 }?.let { (it / 10).toString() }
+
+private fun BaseItemDto.watchSignal(today: Long): Float {
+    val days = parseScreenTimeDateTime(userData?.lastPlayedDate)?.date?.let { today - it.toEpochDays().toLong() }
+    val percent = userData?.playedPercentage ?: 0.0
+    val played = userData?.played == true
+    val strength = when {
+        played && (userData?.playCount ?: 0) > 1 -> RewatchStrength
+        played -> FinishedStrength
+        type == "Series" -> PartialSeriesStrength
+        percent >= FinishedPercent -> FinishedStrength
+        percent >= AbandonedPercent -> PartialMovieStrength
+        percent > 0.0 && days != null && days >= AbandonedAfterDays -> AbandonedStrength
+        else -> 0f
+    }
+    val recency = days?.let { 0.5f.pow(it.coerceAtLeast(0) / RecencyHalfLifeDays).coerceAtLeast(RecencyFloor) } ?: UnknownRecency
+    return strength * recency
+}
+
 class SmartRowStats private constructor(
-    private val shown: MutableMap<String, Int>,
-    private val taps: MutableMap<String, Int>,
+    private val shown: MutableMap<String, Float>,
+    private val taps: MutableMap<String, Float>,
     private val last: MutableMap<String, Long>,
     private val before: MutableMap<String, Long>
 ) {
     var changed = false
         private set
 
-    fun shownBefore(key: String, day: Long): Int = (shown[key] ?: 0) - if (last[key] == day) 1 else 0
-    fun taps(key: String) = taps[key] ?: 0
+    fun engagement(key: String, day: Long): Float {
+        val today = if (last[key] == day) 1f else 0f
+        val shownBefore = ((shown[key] ?: 0f) - today).coerceAtLeast(0f) * decay(key, day)
+        val rate = ((taps[key] ?: 0f) * decay(key, day) + 1f) / (shownBefore + EngagementPriorShown)
+        return (rate * EngagementScale).coerceAtMost(1f)
+    }
+
     fun lastBefore(key: String, day: Long): Long? = if (last[key] == day) before[key] else last[key]
 
     fun recordShown(key: String, day: Long) {
         if (last[key] == day) return
+        val factor = decay(key, day)
         last[key]?.let { before[key] = it }
-        shown[key] = (shown[key] ?: 0) + 1
+        shown[key] = (shown[key] ?: 0f) * factor + 1f
+        taps[key] = (taps[key] ?: 0f) * factor
         last[key] = day
         changed = true
     }
 
     fun recordTap(key: String) {
-        taps[key] = taps(key) + 1
+        taps[key] = (taps[key] ?: 0f) + 1f
         changed = true
     }
 
+    private fun decay(key: String, day: Long): Float =
+        last[key]?.let { 0.5f.pow((day - it).coerceAtLeast(0) / StatsHalfLifeDays) } ?: 1f
+
     fun encode(): String {
         changed = false
-        return shown.keys.joinToString("\n") { "$it|${shown[it]}|${taps(it)}|${last[it] ?: -1}|${before[it] ?: -1}" }
+        return shown.keys.joinToString("\n") { "$it|${shown[it]}|${taps[it] ?: 0f}|${last[it] ?: -1}|${before[it] ?: -1}" }
     }
 
     companion object {
@@ -157,8 +221,8 @@ class SmartRowStats private constructor(
             text.orEmpty().lines().forEach { line ->
                 val parts = line.split('|')
                 if (parts.size < 4) return@forEach
-                stats.shown[parts[0]] = parts[1].toIntOrNull() ?: 0
-                stats.taps[parts[0]] = parts[2].toIntOrNull() ?: 0
+                stats.shown[parts[0]] = parts[1].toFloatOrNull() ?: 0f
+                stats.taps[parts[0]] = parts[2].toFloatOrNull() ?: 0f
                 parts[3].toLongOrNull()?.takeIf { it >= 0 }?.let { stats.last[parts[0]] = it }
                 parts.getOrNull(4)?.toLongOrNull()?.takeIf { it >= 0 }?.let { stats.before[parts[0]] = it }
             }
@@ -182,18 +246,28 @@ object SmartRowEngine {
             (if (it.spec.movies) page.movies else page.series) &&
                 (it.spec.slot != "seasonal" || month in it.spec.months)
         }
-        val affinity = candidates.associateWith { entry ->
-            entry.vector.entries.sumOf { (taste.genres[it.key] ?: 0f).toDouble() * it.value }.toFloat()
+        val titleScores = mutableMapOf<String?, Float>()
+        fun score(item: BaseItemDto) = titleScores.getOrPut(item.id) { taste.score(item) }
+        val rawFit = candidates.associateWith { entry ->
+            entry.items.asSequence()
+                .filter { it.id !in taste.playedIds && it.userData?.played != true }
+                .map { score(it) }
+                .sortedDescending()
+                .take(FitItems)
+                .toList()
+                .takeIf { it.isNotEmpty() }
+                ?.average()?.toFloat() ?: 0f
         }
+        val lowest = rawFit.values.minOrNull() ?: 0f
+        val spread = ((rawFit.values.maxOrNull() ?: 0f) - lowest).takeIf { it > 0f } ?: 1f
+        val fit = rawFit.mapValues { (it.value - lowest) / spread }
         val scores = candidates.associateWith { entry ->
-            val shown = stats.shownBefore(entry.spec.key, day)
             val last = stats.lastBefore(entry.spec.key, day)
-            val sticky = if (last == day - 1) Stickiness else 0f
-            val fresh = if (last == null || day - last >= StaleAfterDays) StaleBonus else 0f
-            val dead = if (shown > DeadRowAfterShown && stats.taps(entry.spec.key) == 0) {
-                -DeadRowPenalty * (shown - DeadRowAfterShown)
-            } else 0f
-            affinity.getValue(entry) * TasteWeight + sticky + fresh + dead + random.nextFloat() * Noise
+            val fresh = if (last == null || last == day - 1 || day - last >= StaleAfterDays) 1f else 0f
+            fit.getValue(entry) * FitWeight +
+                stats.engagement(entry.spec.key, day) * EngagementWeight +
+                fresh * FreshnessWeight +
+                random.nextFloat() * NoiseWeight
         }
 
         val chosen = mutableListOf<SmartRowEntry>()
@@ -210,7 +284,7 @@ object SmartRowEngine {
         }
 
         val genreRows = candidates.filter { it.spec.slot == "genre" }
-        take(genreRows, PinnedGenreRows, true) { affinity.getValue(it) }
+        take(genreRows, PinnedGenreRows, true) { fit.getValue(it) }
         val pinned = chosen.toList()
         take(candidates.filter { it.spec.slot == "discovery" }, DiscoveryRows, false) { scores.getValue(it) }
         take(candidates.filter { it.spec.slot == "format" || it.spec.slot == "era" }, FormatOrEraRows, false) { scores.getValue(it) }
@@ -245,9 +319,16 @@ object SmartRowEngine {
         val unseen = pool.filter { it.id !in taste.playedIds && eligible(it) && it.passesPersonalFloor() }
 
         val topPicksAll = unseen
-            .sortedByDescending { item -> item.genres.orEmpty().sumOf { (taste.genres[it] ?: 0f).toDouble() } + (item.rating() ?: SmartRowConfig.NeutralRating) * 0.1 }
+            .sortedByDescending { score(it) }
             .take(SmartRowConfig.ViewAllLimit)
-        val topPicks = topPicksAll.take(SmartRowConfig.ItemsPerRow)
+        val leading = mutableMapOf<String?, Int>()
+        val (varied, overflow) = topPicksAll.partition { item ->
+            val genre = item.genres?.firstOrNull()
+            val count = (leading[genre] ?: 0) + 1
+            leading[genre] = count
+            count <= TopPickGenreCap
+        }
+        val topPicks = (varied + overflow).take(SmartRowConfig.ItemsPerRow)
         if (topPicks.size >= SmartRowConfig.MinTitlesShown) {
             used += topPicks.mapNotNull { it.id }
             rows += SmartRowUi("taste:top", "top_picks_for_you", topPicks, topPicksAll)

@@ -3,6 +3,7 @@ package com.jellycine.ui.screens.dashboard.home
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.util.*
+import com.jellycine.playback.*
 import kotlinx.coroutines.*
 
 class SmartRowLoader(
@@ -14,15 +15,21 @@ class SmartRowLoader(
     private val stats = SmartRowStats.decode(savedStats)
     private var index: SmartRowIndex? = null
     private var taste: SmartRowTaste? = null
+    private var tasteEvent: UserDataRefreshEvent? = null
 
     suspend fun load(page: SmartRowPage, hideWatched: Boolean): List<SmartRowUi> {
         val readyIndex = index ?: loadIndex()?.also { index = it } ?: return emptyList()
-        val readyTaste = taste ?: coroutineScope {
+        val event = UserDataRefreshSignals.refreshEvent.value
+        val readyTaste = taste?.takeIf { event == tasteEvent } ?: coroutineScope {
             val history = async { mediaRepository.getSmartRowHistory().getOrNull().orEmpty() }
             val favorites = async { mediaRepository.getSmartRowFavorites().getOrNull().orEmpty() }
             val played = readyIndex.entries.flatMap { it.items }.filter { it.userData?.played == true }.mapNotNull { it.id }.toSet()
-            SmartRowTaste.from(history.await(), favorites.await(), played)
-        }.also { taste = it }
+            val library = readyIndex.titles(true) + readyIndex.titles(false)
+            SmartRowTaste.from(history.await(), favorites.await(), played, library)
+        }.also {
+            taste = it
+            tasteEvent = event
+        }
         val pageRows = withContext(Dispatchers.Default) {
             SmartRowEngine.page(
                 index = readyIndex,

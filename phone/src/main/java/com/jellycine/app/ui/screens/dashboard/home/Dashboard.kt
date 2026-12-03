@@ -146,7 +146,8 @@ fun Dashboard(
         selectedCategory to savedSmartRows(smartRowPage(selectedCategory), persistedHomeSnapshot),
         selectedCategory,
         hideWatchedEnabled,
-        isNetworkAvailable
+        isNetworkAvailable,
+        userDataRefreshEvent
     ) {
         val category = selectedCategory
         val page = smartRowPage(category)

@@ -955,7 +955,7 @@ class MediaRepository(
             sortBy = "DatePlayed",
             sortOrder = "Descending",
             limit = SMART_ROW_HISTORY_LIMIT,
-            fields = "Genres,UserData"
+            fields = "Genres,ProductionYear,UserData"
         ).map { result ->
             result.items.orEmpty().filter { it.userData?.lastPlayedDate != null || it.userData?.played == true }
         }
@@ -966,7 +966,7 @@ class MediaRepository(
             includeItemTypes = "Movie,Series",
             recursive = true,
             filters = "IsFavorite",
-            fields = "Genres"
+            fields = "Genres,ProductionYear"
         ).map { it.items.orEmpty() }
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.playback.*
 import com.jellycine.resources.*
 import com.jellycine.preferences.Preferences
 import com.jellycine.ui.components.common.UserProfileAvatar
@@ -46,7 +47,8 @@ fun HomeScreen(
         .collectAsState(initial = preferences?.getRecentlyAddedLayout() ?: Preferences.RECENTLY_ADDED_TABS)
     val hideWatchedEnabled by (preferences?.HideWatchedEnabled() ?: flowOf(false))
         .collectAsState(initial = preferences?.isHideWatchedEnabled() ?: false)
-    LaunchedEffect(hideWatchedEnabled, state.selectedCategory) {
+    val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
+    LaunchedEffect(hideWatchedEnabled, state.selectedCategory, userDataRefreshEvent) {
         viewModel.loadSmartRows()
     }
     PreloadSmartRowImages(state.smartRows.orEmpty(), mediaRepository)
