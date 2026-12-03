@@ -1,6 +1,7 @@
 package com.jellycine.ui.screens.dashboard.home
 
 import com.jellycine.data.model.*
+import com.jellycine.data.repository.currentLocalDate
 import kotlin.math.pow
 import kotlin.random.Random
 
@@ -64,7 +65,7 @@ class SmartRowIndex(movies: List<BaseItemDto>, series: List<BaseItemDto>) {
 
     init {
         val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
-        entries = SmartRowCatalog.rows.mapNotNull { spec ->
+        entries = SmartRowCatalog.rows.filter { it.slot != "page" }.mapNotNull { spec ->
             val hits = clean.getValue(spec.movies).filter { spec.matches(it) }
             if (hits.size >= MinTitlesPerRow) SmartRowEntry(spec, hits) else null
         }
@@ -296,10 +297,18 @@ object SmartRowEngine {
             return SmartRowUi(key, titleId, items, hits, idPrefix = idPrefix)
         }
         val topRated = row("genre:top", "library_top_rated", visible)
-        val catalog = SmartRowCatalog.rows
-            .filter { spec -> spec.movies == movies && listOf(genre) in spec.groups }
-            .mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }) }
-        return listOfNotNull(topRated) + catalog
+        val month = currentLocalDate().month.ordinal + 1
+        val (recent, others) = SmartRowCatalog.rows
+            .filter { spec ->
+                spec.movies == movies &&
+                    (if (spec.pages.isEmpty()) listOf(genre) in spec.groups else genre in spec.pages) &&
+                    (spec.months.isEmpty() || month in spec.months)
+            }
+            .partition { it.id.startsWith("recent_") }
+        val newest = visible.sortedWith(compareByDescending<BaseItemDto> { it.productionYear }.thenByDescending { it.premiereDate })
+        val recentRows = recent.mapNotNull { spec -> row(spec.key, spec.id, newest.filter { spec.matches(it) }) }
+        val otherRows = others.mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }) }
+        return listOfNotNull(topRated) + recentRows + otherRows
     }
 }
 
