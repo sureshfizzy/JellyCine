@@ -2,8 +2,7 @@ package com.jellycine.ui.screens.dashboard.settings
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -139,137 +138,138 @@ fun Settings(
                 )
             }
 
-            onNavigateToConnections?.let { openConnections ->
-                item {
-                    SettingsSection {
-                        SettingsItem(
-                            icon = Icons.Rounded.Link,
-                            title = stringResource(Res.string.settings_connections),
-                            subtitle = stringResource(
-                                if (discordAvailable) {
-                                    Res.string.settings_connections_subtitle
-                                } else {
-                                    Res.string.settings_seerr
-                                }
-                            ),
-                            accentColor = AppColors.Purple,
-                            onClick = openConnections
-                        )
+            settingsGroup(
+                Res.string.settings_section_playback_display,
+                buildList {
+                    onNavigateToInterfaceSettings?.let { openInterface ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.DisplaySettings,
+                                title = stringResource(Res.string.settings_interface),
+                                subtitle = stringResource(Res.string.settings_visual_options),
+                                accentColor = AppColors.Purple,
+                                onClick = openInterface
+                            )
+                        }
+                    }
+                    onNavigateToPlayerSettings?.let { openPlayerSettings ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.PlayArrow,
+                                title = stringResource(Res.string.player_settings_title),
+                                subtitle = stringResource(Res.string.settings_player_settings_subtitle),
+                                accentColor = AppColors.Blue,
+                                onClick = openPlayerSettings
+                            )
+                        }
+                    }
+                    onNavigateToClipsSettings?.let { openClips ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.VideoLibrary,
+                                title = stringResource(Res.string.settings_clips),
+                                subtitle = stringResource(Res.string.settings_clips_subtitle),
+                                accentColor = AppColors.Pink,
+                                onClick = openClips
+                            )
+                        }
                     }
                 }
-            }
+            )
 
-            onNavigateToPlayerSettings?.let { openPlayerSettings ->
-                item {
-                    QuickActionsRow(
-                        onNavigateToPlayerSettings = openPlayerSettings
-                    )
-                }
-            }
-
-            item { SectionLabel(stringResource(Res.string.settings_preferences)) }
-            item {
-                SettingsSection {
-                    val rows = buildList<@Composable () -> Unit> {
-                        onNavigateToInterfaceSettings?.let { openInterface ->
-                            add {
-                                SettingsItem(
-                                    icon = Icons.Rounded.DisplaySettings,
-                                    title = stringResource(Res.string.settings_interface),
-                                    subtitle = stringResource(Res.string.settings_visual_options),
-                                    accentColor = AppColors.Purple,
-                                    onClick = openInterface
-                                )
-                            }
-                        }
-                        onNavigateToClipsSettings?.let { openClips ->
-                            add {
-                                SettingsItem(
-                                    icon = Icons.Rounded.VideoLibrary,
-                                    title = stringResource(Res.string.settings_clips),
-                                    subtitle = stringResource(Res.string.settings_clips_subtitle),
-                                    accentColor = AppColors.Pink,
-                                    onClick = openClips
-                                )
-                            }
-                        }
-                        if (showOfflineOptions) {
-                            add {
-                                SettingsItem(
-                                    icon = Icons.Rounded.Wifi,
-                                    title = stringResource(Res.string.settings_wifi_only_downloads),
-                                    subtitle = stringResource(
-                                        if (uiState.wifiOnlyDownloads) Res.string.settings_enabled else Res.string.settings_disabled
-                                    ),
-                                    accentColor = AppColors.Sky,
-                                    trailing = {
-                                        Switch(
-                                            checked = uiState.wifiOnlyDownloads,
-                                            onCheckedChange = { viewModel.setWifiOnlyDownloads(it) },
-                                            colors = accentSwitchColors(AppColors.Sky)
-                                        )
-                                    }
-                                )
-                            }
-                            add {
-                                SettingsItem(
-                                    icon = Icons.Rounded.CloudOff,
-                                    title = stringResource(Res.string.settings_force_offline),
-                                    subtitle = stringResource(Res.string.settings_force_offline_subtitle),
-                                    accentColor = AppColors.Orange,
-                                    trailing = {
-                                        Switch(
-                                            checked = uiState.forceOffline,
-                                            onCheckedChange = { viewModel.setForceOffline(it) },
-                                            colors = accentSwitchColors(AppColors.Orange)
-                                        )
-                                    }
-                                )
-                            }
+            settingsGroup(
+                Res.string.settings_section_downloads_network,
+                buildList {
+                    if (showOfflineOptions) {
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.Wifi,
+                                title = stringResource(Res.string.settings_wifi_only_downloads),
+                                subtitle = stringResource(
+                                    if (uiState.wifiOnlyDownloads) Res.string.settings_enabled else Res.string.settings_disabled
+                                ),
+                                accentColor = AppColors.Sky,
+                                trailing = {
+                                    Switch(
+                                        checked = uiState.wifiOnlyDownloads,
+                                        onCheckedChange = { viewModel.setWifiOnlyDownloads(it) },
+                                        colors = accentSwitchColors(AppColors.Sky)
+                                    )
+                                }
+                            )
                         }
                         add {
                             SettingsItem(
-                                icon = Icons.Rounded.SettingsEthernet,
-                                title = stringResource(Res.string.settings_network),
-                                subtitle = stringResource(Res.string.settings_network_subtitle),
-                                accentColor = AppColors.Cyan,
-                                onClick = { showNetworkDialog = true }
+                                icon = Icons.Rounded.CloudOff,
+                                title = stringResource(Res.string.settings_force_offline),
+                                subtitle = stringResource(Res.string.settings_force_offline_subtitle),
+                                accentColor = AppColors.Orange,
+                                trailing = {
+                                    Switch(
+                                        checked = uiState.forceOffline,
+                                        onCheckedChange = { viewModel.setForceOffline(it) },
+                                        colors = accentSwitchColors(AppColors.Orange)
+                                    )
+                                }
                             )
-                        }
-                        onNavigateToCacheSettings?.let { openCache ->
-                            add {
-                                SettingsItem(
-                                    icon = Icons.Rounded.Storage,
-                                    title = stringResource(Res.string.settings_cache),
-                                    subtitle = stringResource(Res.string.settings_cache_subtitle),
-                                    accentColor = AppColors.CyanLight,
-                                    onClick = openCache
-                                )
-                            }
-                        }
-                        onExportLogs?.let { exportLogs ->
-                            add {
-                                SettingsItem(
-                                    icon = Icons.AutoMirrored.Rounded.Notes,
-                                    title = stringResource(Res.string.settings_logs),
-                                    subtitle = stringResource(Res.string.settings_logs_subtitle),
-                                    accentColor = AppColors.Outline,
-                                    onClick = exportLogs
-                                )
-                            }
                         }
                     }
-                    rows.forEachIndexed { index, row ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
-                        }
-                        row()
+                    add {
+                        SettingsItem(
+                            icon = Icons.Rounded.SettingsEthernet,
+                            title = stringResource(Res.string.settings_network),
+                            subtitle = stringResource(Res.string.settings_network_subtitle),
+                            accentColor = AppColors.Cyan,
+                            onClick = { showNetworkDialog = true }
+                        )
                     }
                 }
-            }
+            )
+
+            settingsGroup(
+                Res.string.settings_section_general,
+                buildList {
+                    onNavigateToConnections?.let { openConnections ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.Link,
+                                title = stringResource(Res.string.settings_connections),
+                                subtitle = stringResource(
+                                    if (discordAvailable) {
+                                        Res.string.settings_connections_subtitle
+                                    } else {
+                                        Res.string.settings_seerr
+                                    }
+                                ),
+                                accentColor = AppColors.Purple,
+                                onClick = openConnections
+                            )
+                        }
+                    }
+                    onNavigateToCacheSettings?.let { openCache ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.Rounded.Storage,
+                                title = stringResource(Res.string.settings_cache),
+                                subtitle = stringResource(Res.string.settings_cache_subtitle),
+                                accentColor = AppColors.CyanLight,
+                                onClick = openCache
+                            )
+                        }
+                    }
+                    onExportLogs?.let { exportLogs ->
+                        add {
+                            SettingsItem(
+                                icon = Icons.AutoMirrored.Rounded.Notes,
+                                title = stringResource(Res.string.settings_logs),
+                                subtitle = stringResource(Res.string.settings_logs_subtitle),
+                                accentColor = AppColors.Outline,
+                                onClick = exportLogs
+                            )
+                        }
+                    }
+                }
+            )
 
             deviceInfo?.let { deviceInfoRows ->
                 item { SectionLabel(stringResource(Res.string.settings_device_info)) }
@@ -348,6 +348,24 @@ fun Settings(
                 editingNetworkTimeout = null
             }
         )
+    }
+}
+
+private fun LazyListScope.settingsGroup(title: StringResource, rows: List<@Composable () -> Unit>) {
+    if (rows.isEmpty()) return
+    item { SectionLabel(stringResource(title)) }
+    item {
+        SettingsSection {
+            rows.forEachIndexed { index, row ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                }
+                row()
+            }
+        }
     }
 }
 
@@ -699,77 +717,6 @@ private fun formatSeerrLimit(limit: Int?, days: Int?): String {
         stringResource(Res.string.settings_seerr_limit_every_days, requestCount, days)
     } else {
         requestCount
-    }
-}
-
-@Composable
-private fun QuickActionsRow(
-    onNavigateToPlayerSettings: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ActionTile(
-            modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.PlayArrow,
-            title = stringResource(Res.string.player_settings_title),
-            subtitle = stringResource(Res.string.settings_player_settings_subtitle),
-            accentColor = AppColors.Blue,
-            onClick = onNavigateToPlayerSettings
-        )
-    }
-}
-
-@Composable
-private fun ActionTile(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(
-                        color = accentColor.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(10.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 

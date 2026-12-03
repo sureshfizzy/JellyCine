@@ -446,6 +446,9 @@
     <string name="settings_unknown_user">Unknown User</string>
     <string name="settings_unknown_server">Unknown Server</string>
     <string name="settings_preferences">Preferences</string>
+    <string name="settings_section_playback_display">Playback &amp; Display</string>
+    <string name="settings_section_downloads_network">Downloads &amp; Network</string>
+    <string name="settings_section_general">General</string>
     <string name="settings_language">Language</string>
     <string name="settings_interface">Interface</string>
     <string name="settings_visual_options">Visual Options</string>
