@@ -27,6 +27,8 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_THEME_MUSIC_VOLUME = "theme_music_volume"
         private const val KEY_RECENTLY_ADDED_LAYOUT = "recently_added_layout"
         private const val KEY_HIDE_WATCHED_ENABLED = "hide_watched_enabled"
+        private const val KEY_LIBRARY_LAYOUT = "library_layout"
+        private const val KEY_LIBRARY_CAROUSEL = "library_carousel"
         private const val KEY_SMART_ROW_STATS = "smart_row_stats"
 
         private const val KEY_CLIPS_MUTED = "clips_muted"
@@ -53,6 +55,9 @@ class Preferences(private val prefs: KeyValueStore) {
         const val RECENTLY_ADDED_MIXED = "mixed"
         const val RECENTLY_ADDED_TABS = "tabs"
         const val RECENTLY_ADDED_DATE = "date"
+        const val LIBRARY_LAYOUT_TABS = "tabs"
+        const val LIBRARY_LAYOUT_SPOTLIGHT = "spotlight"
+        const val LIBRARY_CAROUSEL_OFF = "off"
     }
 
     fun isWifiOnlyDownloadsEnabled(): Boolean {
@@ -292,7 +297,7 @@ class Preferences(private val prefs: KeyValueStore) {
             .collect { emit(getThemeMusicVolume()) }
     }.distinctUntilChanged()
 
-    private fun <T> clipsFlow(vararg keys: String, read: () -> T): Flow<T> = flow {
+    private fun <T> preferenceFlow(vararg keys: String, read: () -> T): Flow<T> = flow {
         emit(read())
         prefs.changes
             .filter { key -> key == null || key in keys }
@@ -308,7 +313,7 @@ class Preferences(private val prefs: KeyValueStore) {
     fun setClipsMaxQuality(height: Int) {
         prefs.putInt(KEY_CLIPS_MAX_QUALITY, height)
     }
-    fun clipsMaxQuality(): Flow<Int> = clipsFlow(KEY_CLIPS_MAX_QUALITY) { getClipsMaxQuality() }
+    fun clipsMaxQuality(): Flow<Int> = preferenceFlow(KEY_CLIPS_MAX_QUALITY) { getClipsMaxQuality() }
 
     fun getClipsContentType(): String =
         when (val v = prefs.getString(KEY_CLIPS_CONTENT_TYPE, CLIPS_CONTENT_ALL)) {
@@ -318,7 +323,7 @@ class Preferences(private val prefs: KeyValueStore) {
     fun setClipsContentType(type: String) {
         prefs.putString(KEY_CLIPS_CONTENT_TYPE, type)
     }
-    fun clipsContentType(): Flow<String> = clipsFlow(KEY_CLIPS_CONTENT_TYPE) { getClipsContentType() }
+    fun clipsContentType(): Flow<String> = preferenceFlow(KEY_CLIPS_CONTENT_TYPE) { getClipsContentType() }
 
     fun getClipsTrendingWindow(): String =
         if (prefs.getString(KEY_CLIPS_TRENDING_WINDOW, CLIPS_WINDOW_WEEK) == CLIPS_WINDOW_DAY) {
@@ -330,7 +335,7 @@ class Preferences(private val prefs: KeyValueStore) {
         prefs.putString(KEY_CLIPS_TRENDING_WINDOW, window)
     }
     fun clipsTrendingWindow(): Flow<String> =
-        clipsFlow(KEY_CLIPS_TRENDING_WINDOW) { getClipsTrendingWindow() }
+        preferenceFlow(KEY_CLIPS_TRENDING_WINDOW) { getClipsTrendingWindow() }
 
     fun getClipsExcludedGenres(): Set<Int> =
         prefs.getStringSet(KEY_CLIPS_EXCLUDED_GENRES, emptySet())
@@ -339,7 +344,29 @@ class Preferences(private val prefs: KeyValueStore) {
         prefs.putStringSet(KEY_CLIPS_EXCLUDED_GENRES, ids.map { it.toString() }.toSet())
     }
     fun clipsExcludedGenres(): Flow<Set<Int>> =
-        clipsFlow(KEY_CLIPS_EXCLUDED_GENRES) { getClipsExcludedGenres() }
+        preferenceFlow(KEY_CLIPS_EXCLUDED_GENRES) { getClipsExcludedGenres() }
+
+    fun getLibraryLayout(): String {
+        return prefs.getString(KEY_LIBRARY_LAYOUT, LIBRARY_LAYOUT_TABS)
+            .takeIf { it == LIBRARY_LAYOUT_SPOTLIGHT } ?: LIBRARY_LAYOUT_TABS
+    }
+
+    fun setLibraryLayout(layout: String) {
+        prefs.putString(KEY_LIBRARY_LAYOUT, layout)
+    }
+
+    fun LibraryLayout(): Flow<String> = preferenceFlow(KEY_LIBRARY_LAYOUT) { getLibraryLayout() }
+
+    fun getLibraryCarousel(): String {
+        val carousel = prefs.getString(KEY_LIBRARY_CAROUSEL, FEATURE_CAROUSEL_HEIGHT_LARGE)
+        return if (carousel == LIBRARY_CAROUSEL_OFF) LIBRARY_CAROUSEL_OFF else normalizeFeatureCarouselHeight(carousel)
+    }
+
+    fun setLibraryCarousel(carousel: String) {
+        prefs.putString(KEY_LIBRARY_CAROUSEL, carousel)
+    }
+
+    fun LibraryCarousel(): Flow<String> = preferenceFlow(KEY_LIBRARY_CAROUSEL) { getLibraryCarousel() }
 
     fun getRecentlyAddedLayout(): String {
         return when (val layout = prefs.getString(KEY_RECENTLY_ADDED_LAYOUT, RECENTLY_ADDED_TABS)) {

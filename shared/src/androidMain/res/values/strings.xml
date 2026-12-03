@@ -641,6 +641,13 @@
     <string name="home_layout_extras">Extras</string>
     <string name="home_layout_hide_watched">Hide Watched</string>
     <string name="home_layout_hide_watched_subtitle">Show only titles you have not watched in Recently Added and Smart Rows.</string>
+    <string name="settings_library_layout">Library Layout</string>
+    <string name="settings_library_layout_subtitle">How movie and TV libraries open</string>
+    <string name="library_layout_spotlight">Spotlight</string>
+    <string name="library_carousel_off">Off</string>
+    <string name="library_layout_style">Layout</string>
+    <string name="library_layout_carousel">Carousel</string>
+    <string name="library_layout_carousel_subtitle">Featured titles at the top of a Spotlight library. Separate from Home.</string>
 
     <!-- Clips settings -->
     <string name="settings_clips">Clips</string>

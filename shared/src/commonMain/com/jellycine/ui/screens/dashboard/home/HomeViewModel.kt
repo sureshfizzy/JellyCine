@@ -157,19 +157,12 @@ class HomeViewModel(
     }
 
     private suspend fun loadFeatured(category: String): List<BaseItemDto>? {
-        val result = mediaRepository.getUserItems(
-            parentId = null,
-            includeItemTypes = when (category) {
+        val result = mediaRepository.getFeaturedItems(
+            when (category) {
                 HomeCategory.MOVIES -> "Movie"
                 HomeCategory.TV_SHOWS -> "Series"
                 else -> "Movie,Series"
-            },
-            sortBy = "Random",
-            sortOrder = null,
-            limit = 10,
-            startIndex = 0,
-            recursive = true,
-            fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview,RemoteTrailers"
+            }
         )
         return result.getOrNull()?.items.orEmpty()
             .filter { it.id != null && !it.name.isNullOrBlank() }

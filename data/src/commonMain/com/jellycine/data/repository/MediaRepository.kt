@@ -31,6 +31,7 @@ class MediaRepository(
         private val SERVER_TYPE_KEY = stringPreferencesKey("server_type")
         private val USER_ID_KEY = stringPreferencesKey("user_id")
         private val PROVIDER_KEYS = listOf("Imdb", "Tmdb", "Tvdb")
+        private const val FEATURED_ITEM_LIMIT = 10
         private const val SMART_ROW_PAGE_SIZE = 1000
         private const val SMART_ROW_HISTORY_LIMIT = 150
         private const val SMART_ROW_CACHE_MILLIS = 6 * 60 * 60 * 1000L
@@ -913,6 +914,18 @@ class MediaRepository(
             startIndex = startIndex,
             filters = "IsFavorite",
             fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,IndexNumber,ParentIndexNumber,ProductionYear,RunTimeTicks,Overview,DateCreated"
+        )
+    }
+
+    suspend fun getFeaturedItems(includeItemTypes: String, parentId: String? = null): Result<QueryResult<BaseItemDto>> {
+        return getUserItems(
+            parentId = parentId,
+            includeItemTypes = includeItemTypes,
+            sortBy = "Random",
+            limit = FEATURED_ITEM_LIMIT,
+            startIndex = 0,
+            recursive = true,
+            fields = "BasicSyncInfo,Genres,CommunityRating,CriticRating,ProductionYear,PremiereDate,OfficialRating,Overview,RemoteTrailers"
         )
     }
 

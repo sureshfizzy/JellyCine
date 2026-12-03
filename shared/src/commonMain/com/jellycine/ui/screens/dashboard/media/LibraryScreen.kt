@@ -3,12 +3,14 @@ package com.jellycine.ui.screens.dashboard.media
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.*
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
@@ -24,9 +27,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.preferences.Preferences
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.*
+import com.jellycine.ui.screens.dashboard.search.PillChip
 import com.jellycine.ui.theme.AppColors
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -37,25 +42,42 @@ private val TabWidth = 72.dp
 private val TabHeight = 40.dp
 private val TabSpacing = 4.dp
 private val SortSize = 52.dp
+private val SpotlightBarHeight = 60.dp
+private val ChipRowHeight = 52.dp
+private const val SpotlightGridColumns = 3
 
 private enum class LibraryTab { FOR_YOU, GENRES, ALL }
 
 private data class LibraryUiState(
     val titles: List<BaseItemDto>? = null,
     val genres: List<Pair<String, List<BaseItemDto>>> = emptyList(),
-    val rows: List<SmartRowUi>? = null
-)
+    val rows: List<SmartRowUi>? = null,
+    val featured: List<BaseItemDto>? = null,
+    val imageHeaders: Map<String, String> = emptyMap()
+) {
+    fun itemsIn(genre: String?): List<BaseItemDto>? = genres.firstOrNull { it.first == genre }?.second
+}
 
 private class LibraryViewModel(
     mediaRepository: MediaRepository,
     libraryId: String,
     movies: Boolean,
-    hideWatched: Boolean
+    hideWatched: Boolean,
+    spotlight: Boolean,
+    carousel: Boolean
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LibraryUiState())
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
 
     init {
+        if (spotlight && carousel) {
+            viewModelScope.launch {
+                val imageHeaders = mediaRepository.getImageAuthHeaders()
+                val featured = mediaRepository.getFeaturedItems(if (movies) "Movie" else "Series", libraryId)
+                    .getOrNull()?.items.orEmpty()
+                _uiState.update { it.copy(featured = featured, imageHeaders = imageHeaders) }
+            }
+        }
         viewModelScope.launch {
             val titles = mediaRepository.getSmartRowCandidates(if (movies) "Movie" else "Series", libraryId)
                 .getOrNull().orEmpty()
@@ -65,10 +87,27 @@ private class LibraryViewModel(
                     .toList()
                     .sortedByDescending { it.second.size }
             }
-            _uiState.value = LibraryUiState(titles, genres)
+            _uiState.update { it.copy(titles = titles, genres = genres) }
             val rows = SmartRowLoader(mediaRepository, null, libraryId) {}.load(if (movies) SmartRowPage.MOVIES else SmartRowPage.TV_SHOWS, hideWatched)
-            _uiState.value = _uiState.value.copy(rows = rows)
+            _uiState.update { it.copy(rows = rows) }
         }
+    }
+}
+
+private fun List<BaseItemDto>.visibleItems(hideWatched: Boolean): List<BaseItemDto> =
+    filterNot { hideWatched && it.userData?.played == true }
+
+@Composable
+private fun rememberGenreRows(
+    libraryId: String,
+    genre: String?,
+    items: List<BaseItemDto>,
+    movies: Boolean,
+    hideWatched: Boolean
+): List<SmartRowUi>? = remember(genre, items) {
+    genre?.let { name ->
+        SmartRowEngine.genreRows(libraryId, name, items, movies, hideWatched)
+            .onEach { SmartRowRegistry.put(it.viewAllId, it.all) }
     }
 }
 
@@ -82,13 +121,16 @@ internal fun LibraryScreen(
     title: String,
     disablePosterEnhancers: Boolean,
     hideWatched: Boolean,
+    spotlight: Boolean,
+    carouselHeight: String,
     onBackPressed: () -> Unit,
     onItemClick: (BaseItemDto) -> Unit,
     onNavigateToViewAll: (String, String?, String) -> Unit
 ) {
     val movies = contentType == ContentType.MOVIES
-    val viewModel = viewModel(key = "library:$libraryId:$hideWatched") {
-        LibraryViewModel(mediaRepository, libraryId, movies, hideWatched)
+    val carousel = carouselHeight != Preferences.LIBRARY_CAROUSEL_OFF
+    val viewModel = viewModel(key = "library:$libraryId:$hideWatched:$spotlight:$carousel") {
+        LibraryViewModel(mediaRepository, libraryId, movies, hideWatched, spotlight, carousel)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable(libraryId) { mutableStateOf(LibraryTab.FOR_YOU) }
@@ -102,6 +144,55 @@ internal fun LibraryScreen(
     val back = { if (openGenre != null) genre = null else onBackPressed() }
     val sortSheetState = remember { SortSheetState() }
     val stateHolder = rememberSaveableStateHolder()
+    val allTitles: @Composable (() -> Unit, SortSheetState?) -> Unit = { onBack, sheetState ->
+        ViewAllScreen(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
+            contentType = contentType,
+            parentId = libraryId,
+            title = title,
+            disablePosterEnhancers = disablePosterEnhancers,
+            onBackPressed = onBack,
+            onItemClick = onItemClick,
+            sortSheetState = sheetState
+        )
+    }
+
+    if (spotlight && !isSmallLibrary) {
+        var showGrid by rememberSaveable(libraryId) { mutableStateOf(false) }
+        val listState = rememberLazyListState()
+        if (showGrid) {
+            BackHandler { showGrid = false }
+            allTitles({ showGrid = false }, null)
+        } else {
+            val spotlightBack = { if (genre != null) genre = null else onBackPressed() }
+            BackHandler { spotlightBack() }
+            val genreItems = state.itemsIn(genre)
+            val genreRows = rememberGenreRows(libraryId, genre, genreItems.orEmpty(), movies, hideWatched)
+            LibrarySpotlight(
+                title = title,
+                libraryId = libraryId,
+                state = state,
+                listState = listState,
+                selectedGenre = genre,
+                rows = if (genre == null) state.rows else genreRows,
+                gridItems = if (genreRows?.isEmpty() == true) {
+                    genreItems.orEmpty().visibleItems(hideWatched)
+                } else {
+                    emptyList()
+                },
+                carouselHeight = carouselHeight,
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                onGenreSelected = { genre = it },
+                onViewAllClick = { showGrid = true },
+                onBackPressed = spotlightBack,
+                onItemClick = onItemClick,
+                onNavigateToViewAll = onNavigateToViewAll
+            )
+        }
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         Crossfade(
@@ -112,21 +203,11 @@ internal fun LibraryScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 if (shownTab == LibraryTab.ALL) {
                     stateHolder.SaveableStateProvider("all") {
-                        ViewAllScreen(
-                            mediaRepository = mediaRepository,
-                            authRepository = authRepository,
-                            contentType = contentType,
-                            parentId = libraryId,
-                            title = title,
-                            disablePosterEnhancers = disablePosterEnhancers,
-                            onBackPressed = onBackPressed,
-                            onItemClick = onItemClick,
-                            sortSheetState = sortSheetState.takeUnless { isSmallLibrary }
-                        )
+                        allTitles(onBackPressed, sortSheetState.takeUnless { isSmallLibrary })
                     }
                 } else {
                     BackHandler { back() }
-                    val genreItems = state.genres.firstOrNull { it.first == shownGenre }?.second
+                    val genreItems = state.itemsIn(shownGenre)
                     val subtitle = (genreItems ?: titles)?.size?.let {
                         pluralStringResource(Res.plurals.my_media_items_count, it, it)
                     }
@@ -143,13 +224,9 @@ internal fun LibraryScreen(
                     }
                     when {
                         shownGenre != null -> {
-                            val rows = remember(shownGenre, titles) {
-                                SmartRowEngine.genreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched)
-                                    .onEach { SmartRowRegistry.put(it.viewAllId, it.all) }
-                            }
+                            val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched).orEmpty()
                             if (rows.isEmpty()) {
-                                val items = genreItems.orEmpty().filterNot { hideWatched && it.userData?.played == true }
-                                LibraryGrid(header, items, mediaRepository, disablePosterEnhancers, onItemClick)
+                                LibraryGrid(header, genreItems.orEmpty().visibleItems(hideWatched), mediaRepository, disablePosterEnhancers, onItemClick)
                             } else {
                                 LibraryRows(header, rows, rememberLazyListState(), mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
                             }
@@ -168,6 +245,171 @@ internal fun LibraryScreen(
                 onSelected = { tab = it },
                 sortSheetState = sortSheetState,
                 modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibrarySpotlight(
+    title: String,
+    libraryId: String,
+    state: LibraryUiState,
+    listState: LazyListState,
+    selectedGenre: String?,
+    rows: List<SmartRowUi>?,
+    gridItems: List<BaseItemDto>,
+    carouselHeight: String,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    onGenreSelected: (String?) -> Unit,
+    onViewAllClick: () -> Unit,
+    onBackPressed: () -> Unit,
+    onItemClick: (BaseItemDto) -> Unit,
+    onNavigateToViewAll: (String, String?, String) -> Unit
+) {
+    val barBottom = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + SpotlightBarHeight
+    val barBottomPx = with(LocalDensity.current) { barBottom.roundToPx() }
+    val chipsTop by remember(listState, barBottomPx) {
+        derivedStateOf {
+            val chips = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "chips" }
+            when {
+                chips != null -> maxOf(chips.offset, barBottomPx)
+                listState.firstVisibleItemIndex > 1 -> barBottomPx
+                else -> null
+            }
+        }
+    }
+    val carousel = carouselHeight != Preferences.LIBRARY_CAROUSEL_OFF
+    val parallaxOffset by remember(listState) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f
+        }
+    }
+    val barColor by animateColorAsState(
+        targetValue = if (!carousel || chipsTop == barBottomPx) Color.Black else Color.Transparent,
+        animationSpec = tween(220),
+        label = "library_spotlight_bar"
+    )
+    val chipsScroll = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    val isTablet = isTabletLayout(containerWidthDp())
+
+    PreloadSmartRowImages(rows.orEmpty(), mediaRepository)
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            item(key = "feature") {
+                if (carousel) {
+                    FeatureTab(
+                        mediaRepository = mediaRepository,
+                        imageHeaders = state.imageHeaders,
+                        featuredItems = state.featured.orEmpty(),
+                        isLoading = state.featured == null,
+                        selectedCategory = libraryId,
+                        carouselHeight = carouselHeight,
+                        verticalParallaxOffsetPx = parallaxOffset,
+                        onItemClick = onItemClick
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(barBottom - 12.dp))
+                }
+            }
+            item(key = "chips") { Spacer(modifier = Modifier.height(ChipRowHeight)) }
+            if (gridItems.isEmpty()) {
+                smartRowItems(
+                    rows = rows,
+                    mediaRepository = mediaRepository,
+                    disablePosterEnhancers = disablePosterEnhancers,
+                    onItemClick = onItemClick,
+                    onNavigateToViewAll = onNavigateToViewAll
+                )
+            } else {
+                items(gridItems.chunked(SpotlightGridColumns)) { line ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        line.forEach { item ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                PosterCard(
+                                    item = item,
+                                    isTablet = isTablet,
+                                    mediaRepository = mediaRepository,
+                                    disablePosterEnhancers = disablePosterEnhancers,
+                                    onClick = { onItemClick(item) }
+                                )
+                            }
+                        }
+                        repeat(SpotlightGridColumns - line.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        chipsTop?.let { top ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .offset { IntOffset(0, top) }
+                    .fillMaxWidth()
+                    .height(ChipRowHeight)
+                    .background(Color.Black)
+                    .scrollable(listState, Orientation.Vertical, reverseDirection = true)
+                    .horizontalScroll(chipsScroll)
+                    .padding(horizontal = 16.dp)
+            ) {
+                (listOf<String?>(null) + state.genres.map { it.first }).forEach { name ->
+                    PillChip(
+                        label = name ?: stringResource(Res.string.library_for_you),
+                        selected = name == selectedGenre,
+                        onClick = {
+                            onGenreSelected(name)
+                            if (top == barBottomPx) {
+                                coroutineScope.launch { listState.scrollToItem(1, -barBottomPx) }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(barBottom)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent)))
+                .background(barColor)
+        ) {
+            BackButton(onClick = onBackPressed, modifier = Modifier.align(Alignment.TopStart))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 64.dp, top = 10.dp, end = 64.dp)
+                    .height(40.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White.copy(alpha = barColor.alpha),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            OverlayButton(
+                icon = Icons.Rounded.GridView,
+                contentDescription = stringResource(Res.string.dashboard_view_all),
+                onClick = onViewAllClick,
+                modifier = Modifier.align(Alignment.TopEnd),
+                padding = PaddingValues(top = 10.dp, end = 14.dp)
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ fun InterfaceSettingsScreen(
     preferences: Preferences,
     authRepository: AuthRepository,
     onNavigateToHomeLayout: () -> Unit = {},
+    onNavigateToLibraryLayout: () -> Unit = {},
     onBackPressed: () -> Unit = {}
 ) {
     val currentServerType by authRepository.getServerType().collectAsStateWithLifecycle(initialValue = null)
@@ -127,6 +129,18 @@ fun InterfaceSettingsScreen(
                         title = stringResource(Res.string.settings_home_layout),
                         subtitle = stringResource(Res.string.settings_home_layout_subtitle),
                         onClick = onNavigateToHomeLayout,
+                        accentColor = AppColors.Purple,
+                        showIconBackground = false
+                    )
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    ClickableSettingsItem(
+                        icon = Icons.Rounded.VideoLibrary,
+                        title = stringResource(Res.string.settings_library_layout),
+                        subtitle = stringResource(Res.string.settings_library_layout_subtitle),
+                        onClick = onNavigateToLibraryLayout,
                         accentColor = AppColors.Purple,
                         showIconBackground = false
                     )
@@ -252,7 +266,6 @@ fun InterfaceSettingsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun HomeLayoutSettingsScreen(
     preferences: Preferences,
@@ -263,6 +276,109 @@ fun HomeLayoutSettingsScreen(
     val hideWatchedEnabled by preferences.HideWatchedEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isHideWatchedEnabled())
 
+    SettingsSubPage(title = stringResource(Res.string.settings_home_layout), onBackPressed = onBackPressed) {
+        item {
+            SelectorSection(
+                label = stringResource(Res.string.home_layout_recently_added),
+                subtitle = stringResource(Res.string.home_layout_recently_added_subtitle),
+                options = listOf(
+                    Preferences.RECENTLY_ADDED_LIBRARIES to stringResource(Res.string.home_layout_libraries),
+                    Preferences.RECENTLY_ADDED_MIXED to stringResource(Res.string.home_layout_mixed),
+                    Preferences.RECENTLY_ADDED_TABS to stringResource(Res.string.home_layout_tabs),
+                    Preferences.RECENTLY_ADDED_DATE to stringResource(Res.string.home_layout_by_date)
+                ),
+                selected = recentlyAddedLayout,
+                onSelected = preferences::setRecentlyAddedLayout
+            )
+        }
+        item {
+            SettingsLabel(text = stringResource(Res.string.home_layout_extras))
+            SettingsSection {
+                InterfaceSwitchItem(
+                    icon = Icons.Rounded.VisibilityOff,
+                    title = stringResource(Res.string.home_layout_hide_watched),
+                    subtitle = stringResource(Res.string.home_layout_hide_watched_subtitle),
+                    checked = hideWatchedEnabled,
+                    onCheckedChange = preferences::setHideWatchedEnabled,
+                    accentColor = AppColors.SkyLight
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LibraryLayoutSettingsScreen(
+    preferences: Preferences,
+    onBackPressed: () -> Unit = {}
+) {
+    val libraryLayout by preferences.LibraryLayout()
+        .collectAsStateWithLifecycle(initialValue = preferences.getLibraryLayout())
+    val libraryCarousel by preferences.LibraryCarousel()
+        .collectAsStateWithLifecycle(initialValue = preferences.getLibraryCarousel())
+
+    SettingsSubPage(title = stringResource(Res.string.settings_library_layout), onBackPressed = onBackPressed) {
+        item {
+            SelectorSection(
+                label = stringResource(Res.string.library_layout_style),
+                subtitle = stringResource(Res.string.settings_library_layout_subtitle),
+                options = listOf(
+                    Preferences.LIBRARY_LAYOUT_TABS to stringResource(Res.string.home_layout_tabs),
+                    Preferences.LIBRARY_LAYOUT_SPOTLIGHT to stringResource(Res.string.library_layout_spotlight)
+                ),
+                selected = libraryLayout,
+                onSelected = preferences::setLibraryLayout
+            )
+        }
+        if (libraryLayout == Preferences.LIBRARY_LAYOUT_SPOTLIGHT) {
+            item {
+                SelectorSection(
+                    label = stringResource(Res.string.library_layout_carousel),
+                    subtitle = stringResource(Res.string.library_layout_carousel_subtitle),
+                    options = listOf(Preferences.LIBRARY_CAROUSEL_OFF to stringResource(Res.string.library_carousel_off)) +
+                        carouselHeightOptions(),
+                    selected = libraryCarousel,
+                    onSelected = preferences::setLibraryCarousel
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectorSection(
+    label: String,
+    subtitle: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelected: (String) -> Unit
+) {
+    SettingsLabel(text = label)
+    SettingsSection {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.72f),
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            SegmentedSelector(
+                options = options,
+                selected = selected,
+                onSelected = onSelected,
+                accentColor = AppColors.Purple
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun SettingsSubPage(
+    title: String,
+    onBackPressed: () -> Unit,
+    content: LazyListScope.() -> Unit
+) {
     BackHandler { onBackPressed() }
 
     Scaffold(
@@ -271,7 +387,7 @@ fun HomeLayoutSettingsScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(Res.string.settings_home_layout),
+                        title,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -300,46 +416,9 @@ fun HomeLayoutSettingsScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 96.dp)
-        ) {
-            item {
-                SettingsLabel(text = stringResource(Res.string.home_layout_recently_added))
-                SettingsSection {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            text = stringResource(Res.string.home_layout_recently_added_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                        SegmentedSelector(
-                            options = listOf(
-                                Preferences.RECENTLY_ADDED_LIBRARIES to stringResource(Res.string.home_layout_libraries),
-                                Preferences.RECENTLY_ADDED_MIXED to stringResource(Res.string.home_layout_mixed),
-                                Preferences.RECENTLY_ADDED_TABS to stringResource(Res.string.home_layout_tabs),
-                                Preferences.RECENTLY_ADDED_DATE to stringResource(Res.string.home_layout_by_date)
-                            ),
-                            selected = recentlyAddedLayout,
-                            onSelected = preferences::setRecentlyAddedLayout,
-                            accentColor = AppColors.Purple
-                        )
-                    }
-                }
-            }
-            item {
-                SettingsLabel(text = stringResource(Res.string.home_layout_extras))
-                SettingsSection {
-                    InterfaceSwitchItem(
-                        icon = Icons.Rounded.VisibilityOff,
-                        title = stringResource(Res.string.home_layout_hide_watched),
-                        subtitle = stringResource(Res.string.home_layout_hide_watched_subtitle),
-                        checked = hideWatchedEnabled,
-                        onCheckedChange = preferences::setHideWatchedEnabled,
-                        accentColor = AppColors.SkyLight
-                    )
-                }
-            }
-        }
+            contentPadding = PaddingValues(bottom = 96.dp),
+            content = content
+        )
     }
 }
 
@@ -449,16 +528,19 @@ private fun CarouselHeightSelector(
     accentColor: Color
 ) {
     SegmentedSelector(
-        options = listOf(
-            Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE to stringResource(Res.string.interface_feature_carousel_height_large),
-            Preferences.FEATURE_CAROUSEL_HEIGHT_MEDIUM to stringResource(Res.string.interface_feature_carousel_height_medium),
-            Preferences.FEATURE_CAROUSEL_HEIGHT_SMALL to stringResource(Res.string.interface_feature_carousel_height_small)
-        ),
+        options = carouselHeightOptions(),
         selected = selectedHeight,
         onSelected = onHeightSelected,
         accentColor = accentColor
     )
 }
+
+@Composable
+private fun carouselHeightOptions(): List<Pair<String, String>> = listOf(
+    Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE to stringResource(Res.string.interface_feature_carousel_height_large),
+    Preferences.FEATURE_CAROUSEL_HEIGHT_MEDIUM to stringResource(Res.string.interface_feature_carousel_height_medium),
+    Preferences.FEATURE_CAROUSEL_HEIGHT_SMALL to stringResource(Res.string.interface_feature_carousel_height_small)
+)
 
 @Composable
 private fun SegmentedSelector(

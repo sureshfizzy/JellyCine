@@ -31,6 +31,7 @@ import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.playback.UserDataRefreshSignals
+import com.jellycine.preferences.Preferences
 import com.jellycine.util.image.WarmImageUrl
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
@@ -57,6 +58,8 @@ fun ViewAllScreen(
     seerr: ViewAllSeerrSource? = null,
     hideWatched: Boolean = false,
     sortSheetState: SortSheetState? = null,
+    libraryLayout: String = Preferences.LIBRARY_LAYOUT_TABS,
+    carouselHeight: String = Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE,
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
 ) {
     if (parentId?.startsWith(LIBRARY_VIEW_ALL_PREFIX) == true) {
@@ -68,6 +71,8 @@ fun ViewAllScreen(
             title = title,
             disablePosterEnhancers = disablePosterEnhancers,
             hideWatched = hideWatched,
+            spotlight = libraryLayout == Preferences.LIBRARY_LAYOUT_SPOTLIGHT,
+            carouselHeight = carouselHeight,
             onBackPressed = onBackPressed,
             onItemClick = onItemClick,
             onNavigateToViewAll = onNavigateToViewAll

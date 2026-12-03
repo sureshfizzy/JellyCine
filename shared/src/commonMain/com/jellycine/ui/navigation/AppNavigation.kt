@@ -113,7 +113,7 @@ private data class ViewAllRoute(
     val title: String
 )
 
-private enum class SettingsPage { ABOUT, INTERFACE, HOME_LAYOUT, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
+private enum class SettingsPage { ABOUT, INTERFACE, HOME_LAYOUT, LIBRARY_LAYOUT, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
 
 @Composable
 private fun Dashboard(
@@ -243,6 +243,8 @@ private fun Dashboard(
                         onBackPressed = { viewAllStack = viewAllStack.dropLast(1) },
                         onItemClick = openDetail,
                         hideWatched = preferences?.isHideWatchedEnabled() == true,
+                        libraryLayout = preferences?.getLibraryLayout() ?: Preferences.LIBRARY_LAYOUT_TABS,
+                        carouselHeight = preferences?.getLibraryCarousel() ?: Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE,
                         onNavigateToViewAll = { type, parentId, title ->
                             openViewAll(ContentType.valueOf(type), parentId, title)
                         }
@@ -307,7 +309,12 @@ private fun Dashboard(
                         preferences = preferences,
                         authRepository = authRepository,
                         onNavigateToHomeLayout = { settingsPage = SettingsPage.HOME_LAYOUT },
+                        onNavigateToLibraryLayout = { settingsPage = SettingsPage.LIBRARY_LAYOUT },
                         onBackPressed = closePage
+                    )
+                    SettingsPage.LIBRARY_LAYOUT -> LibraryLayoutSettingsScreen(
+                        preferences = preferences,
+                        onBackPressed = { settingsPage = SettingsPage.INTERFACE }
                     )
                     SettingsPage.HOME_LAYOUT -> HomeLayoutSettingsScreen(
                         preferences = preferences,

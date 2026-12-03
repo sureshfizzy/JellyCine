@@ -491,6 +491,21 @@ fun AppNavigation() {
                     onNavigateToHomeLayout = {
                         navController.navigate("home_layout_settings")
                     },
+                    onNavigateToLibraryLayout = {
+                        navController.navigate("library_layout_settings")
+                    },
+                    onBackPressed = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                "library_layout_settings",
+                enterTransition = { textTransition(500) },
+                exitTransition = { textExitTransition(400) }
+            ) {
+                LibraryLayoutSettingsScreen(
                     onBackPressed = {
                         navController.popBackStack()
                     }

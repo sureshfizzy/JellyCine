@@ -258,6 +258,16 @@ fun DiscoveryTabChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    PillChip(label = tab.label(), selected = selected, onClick = onClick, modifier = modifier)
+}
+
+@Composable
+fun PillChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         modifier = modifier.selectable(
             selected = selected,
@@ -268,7 +278,7 @@ fun DiscoveryTabChip(
         shape = MaterialTheme.shapes.extraLarge
     ) {
         Text(
-            text = tab.label(),
+            text = label,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)

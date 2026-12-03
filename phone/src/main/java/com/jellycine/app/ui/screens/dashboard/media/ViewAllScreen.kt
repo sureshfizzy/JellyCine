@@ -21,6 +21,7 @@ fun ViewAllScreen(
     onNavigateToViewAll: (String, String?, String) -> Unit
 ) {
     val context = LocalContext.current
+    val preferences = remember { Preferences(context) }
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     val awardsRepository = remember { AwardsRepositoryProvider.getInstance(context) }
@@ -38,7 +39,9 @@ fun ViewAllScreen(
         seerr = seerr,
         onBackPressed = onBackPressed,
         onItemClick = onItemClick,
-        hideWatched = remember { Preferences(context).isHideWatchedEnabled() },
+        hideWatched = remember { preferences.isHideWatchedEnabled() },
+        libraryLayout = remember { preferences.getLibraryLayout() },
+        carouselHeight = remember { preferences.getLibraryCarousel() },
         onNavigateToViewAll = onNavigateToViewAll
     )
 }
