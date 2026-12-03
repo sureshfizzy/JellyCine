@@ -1,15 +1,10 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.ContentType
-import com.jellycine.data.model.QueryResult
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.AwardsRepositoryProvider
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.data.repository.SeerrRepository
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
+import com.jellycine.preferences.Preferences
 import com.jellycine.ui.screens.dashboard.media.ViewAllSeerrSource
 import com.jellycine.util.image.disableEmbyPosterEnhancers
 import com.jellycine.ui.screens.dashboard.media.ViewAllScreen as SharedViewAllScreen
@@ -22,7 +17,8 @@ fun ViewAllScreen(
     title: String = "",
     genreId: String? = null,
     onBackPressed: () -> Unit,
-    onItemClick: (BaseItemDto) -> Unit
+    onItemClick: (BaseItemDto) -> Unit,
+    onNavigateToViewAll: (String, String?, String) -> Unit
 ) {
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
@@ -41,7 +37,9 @@ fun ViewAllScreen(
         awardsRepository = awardsRepository,
         seerr = seerr,
         onBackPressed = onBackPressed,
-        onItemClick = onItemClick
+        onItemClick = onItemClick,
+        hideWatched = remember { Preferences(context).isHideWatchedEnabled() },
+        onNavigateToViewAll = onNavigateToViewAll
     )
 }
 

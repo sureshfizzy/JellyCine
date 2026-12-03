@@ -241,7 +241,11 @@ private fun Dashboard(
                         parentId = viewAllRoute.parentId,
                         title = viewAllRoute.title,
                         onBackPressed = { viewAllStack = viewAllStack.dropLast(1) },
-                        onItemClick = openDetail
+                        onItemClick = openDetail,
+                        hideWatched = preferences?.isHideWatchedEnabled() == true,
+                        onNavigateToViewAll = { type, parentId, title ->
+                            openViewAll(ContentType.valueOf(type), parentId, title)
+                        }
                     )
                 }
             }

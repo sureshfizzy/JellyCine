@@ -15,8 +15,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
+import androidx.navigation.*
 import com.jellycine.app.ui.screens.dashboard.DashboardContainer
 import com.jellycine.app.ui.screens.auth.AuthScreen
 import com.jellycine.data.model.isSeerrCatalog
@@ -261,21 +260,7 @@ fun AppNavigation() {
                             navController.navigate("detail/$itemId?mergeVersions=true")
                         }
                     },
-                    onNavigateToViewAll = { contentType, parentId, title ->
-                        val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
-                        val route = when {
-                            contentType.contains("GENRE") && parentId != null -> {
-                                "viewall/$contentType?genreId=$parentId&title=$encodedTitle"
-                            }
-                            parentId != null -> {
-                                "viewall/$contentType?parentId=$parentId&title=$encodedTitle"
-                            }
-                            else -> {
-                                "viewall/$contentType?title=$encodedTitle"
-                            }
-                        }
-                        navController.navigate(route)
-                    },
+                    onNavigateToViewAll = navController::navigateToViewAll,
                     onNavigateToPlayer = { itemId ->
                         navController.navigate("player/$itemId")
                     }
@@ -453,7 +438,8 @@ fun AppNavigation() {
                                 contentType.isSeerrCatalog()
                             navController.navigate("detail/$itemId${if (mergeVersions) "?mergeVersions=true" else ""}")
                         }
-                    }
+                    },
+                    onNavigateToViewAll = navController::navigateToViewAll
                 )
             }
 
@@ -598,4 +584,20 @@ fun AppNavigation() {
                 )
             }
         }
+}
+
+private fun NavController.navigateToViewAll(contentType: String, parentId: String?, title: String) {
+    val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
+    val route = when {
+        contentType.contains("GENRE") && parentId != null -> {
+            "viewall/$contentType?genreId=$parentId&title=$encodedTitle"
+        }
+        parentId != null -> {
+            "viewall/$contentType?parentId=$parentId&title=$encodedTitle"
+        }
+        else -> {
+            "viewall/$contentType?title=$encodedTitle"
+        }
+    }
+    navigate(route)
 }

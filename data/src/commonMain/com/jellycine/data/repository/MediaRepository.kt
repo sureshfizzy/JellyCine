@@ -916,18 +916,18 @@ class MediaRepository(
         )
     }
 
-    suspend fun getSmartRowCandidates(includeItemType: String): Result<List<BaseItemDto>> {
-        val cacheKey = "${getUserId()}:$includeItemType"
+    suspend fun getSmartRowCandidates(includeItemType: String, parentId: String? = null): Result<List<BaseItemDto>> {
+        val cacheKey = "${getUserId()}:$includeItemType:$parentId"
         smartRowCache[cacheKey]
             ?.takeIf { currentTimeMillis() - it.first < SMART_ROW_CACHE_MILLIS }
             ?.let { return Result.success(it.second) }
-        val first = getSmartRowPage(includeItemType, 0)
+        val first = getSmartRowPage(includeItemType, parentId, 0)
         val firstPage = first.getOrNull()
             ?: return Result.failure(first.exceptionOrNull() ?: Exception())
         val total = firstPage.totalRecordCount ?: 0
         val rest = coroutineScope {
             (SMART_ROW_PAGE_SIZE until total step SMART_ROW_PAGE_SIZE)
-                .map { startIndex -> async { getSmartRowPage(includeItemType, startIndex).getOrNull()?.items.orEmpty() } }
+                .map { startIndex -> async { getSmartRowPage(includeItemType, parentId, startIndex).getOrNull()?.items.orEmpty() } }
                 .awaitAll()
         }
         val items = firstPage.items.orEmpty() + rest.flatten()
@@ -935,8 +935,9 @@ class MediaRepository(
         return Result.success(items)
     }
 
-    private suspend fun getSmartRowPage(includeItemType: String, startIndex: Int): Result<QueryResult<BaseItemDto>> {
+    private suspend fun getSmartRowPage(includeItemType: String, parentId: String?, startIndex: Int): Result<QueryResult<BaseItemDto>> {
         return getUserItems(
+            parentId = parentId,
             includeItemTypes = includeItemType,
             recursive = true,
             sortBy = "CommunityRating",

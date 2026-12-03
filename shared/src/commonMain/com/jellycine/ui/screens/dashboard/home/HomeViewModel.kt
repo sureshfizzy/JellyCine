@@ -31,7 +31,7 @@ class HomeViewModel(
     saveSmartRowStats: (String) -> Unit = {}
 ) : ViewModel() {
 
-    private val smartRowLoader = SmartRowLoader(mediaRepository, smartRowStats, saveSmartRowStats)
+    private val smartRowLoader = SmartRowLoader(mediaRepository, smartRowStats, saveStats = saveSmartRowStats)
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 

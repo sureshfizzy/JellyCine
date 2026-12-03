@@ -148,6 +148,8 @@
     <string name="dashboard_view_all">View All</string>
     <string name="recently_added">Recently Added</string>
     <string name="recently_added_all">All</string>
+    <string name="library_for_you">For You</string>
+    <string name="smart_row_library_top_rated">Top Rated</string>
     <string name="recently_added_today">Added Today</string>
     <string name="recently_added_this_week">This Week</string>
     <string name="recently_added_earlier">Earlier</string>

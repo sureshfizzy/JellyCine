@@ -36,6 +36,7 @@ import com.jellycine.ui.screens.dashboard.home.StableBaseItem
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
 
+const val LIBRARY_VIEW_ALL_PREFIX = "library:"
 private const val RecentItemMaxAgeDays = 7L
 private const val MinDateRowItems = 3
 internal const val MillisPerDay = 86_400_000L
@@ -54,6 +55,11 @@ fun viewAllContentType(collectionType: String?): String = when (collectionType) 
     "tvshows" -> "SERIES"
     "smart_row" -> "SMART_ROW"
     else -> "ALL"
+}
+
+fun libraryViewAllParentId(library: BaseItemDto): String? = when (library.collectionType) {
+    "movies", "tvshows" -> library.id?.let { LIBRARY_VIEW_ALL_PREFIX + it }
+    else -> library.id
 }
 
 fun HomeLibrarySectionUi.toPersistedSection(): HomeLibrarySectionData {

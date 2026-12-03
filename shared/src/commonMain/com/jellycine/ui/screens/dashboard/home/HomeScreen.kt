@@ -159,7 +159,7 @@ fun HomeScreen(
                         onLibraryClick = { library ->
                             openViewAll(
                                 viewAllContentType(library.collectionType),
-                                library.id,
+                                libraryViewAllParentId(library),
                                 library.name ?: "Library"
                             )
                         }

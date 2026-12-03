@@ -29,12 +29,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
-import com.jellycine.ui.screens.dashboard.home.LibraryItemCard
+import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.util.image.WarmImageUrl
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
 import com.jellycine.ui.theme.AppColors
+
+class SortSheetState {
+    var sheetOpen by mutableStateOf(false)
+    var hasActiveFilters by mutableStateOf(false)
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -50,10 +55,28 @@ fun ViewAllScreen(
     disablePosterEnhancers: Boolean = false,
     awardsRepository: AwardsRepository? = null,
     seerr: ViewAllSeerrSource? = null,
-    viewModel: ViewAllViewModel = viewModel(
+    hideWatched: Boolean = false,
+    sortSheetState: SortSheetState? = null,
+    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
+) {
+    if (parentId?.startsWith(LIBRARY_VIEW_ALL_PREFIX) == true) {
+        LibraryScreen(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
+            contentType = contentType,
+            libraryId = parentId.removePrefix(LIBRARY_VIEW_ALL_PREFIX),
+            title = title,
+            disablePosterEnhancers = disablePosterEnhancers,
+            hideWatched = hideWatched,
+            onBackPressed = onBackPressed,
+            onItemClick = onItemClick,
+            onNavigateToViewAll = onNavigateToViewAll
+        )
+        return
+    }
+    val viewModel = viewModel(
         key = "view_all:$contentType:${parentId.orEmpty()}:${genreId.orEmpty()}"
     ) { ViewAllViewModel(mediaRepository, authRepository, awardsRepository, seerr, contentType, parentId, genreId) }
-) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val displayItems by viewModel.displayItems.collectAsStateWithLifecycle()
@@ -94,7 +117,7 @@ fun ViewAllScreen(
     val verticalSpacing = if (isTablet) 20.dp else 16.dp
     val horizontalSpacing = if (isTablet) 16.dp else 12.dp
 
-    var showSortSheet by remember { mutableStateOf(false) }
+    val activeSortSheet = sortSheetState ?: remember { SortSheetState() }
     val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
     val resolvedTitle = title.takeIf { it.isNotBlank() } ?: stringResource(Res.string.view_all_title)
@@ -486,15 +509,19 @@ fun ViewAllScreen(
             }
             val hasActiveFilters = uiState.selectedGenres.isNotEmpty() ||
                 uiState.sortBy != "DateCreated" || uiState.sortOrder != "Descending"
-            SortFAB(
-                onClick = { showSortSheet = true },
-                expanded = expanded,
-                hasActiveFilters = hasActiveFilters,
-                modifier = Modifier.align(Alignment.BottomEnd)
-            )
+            if (sortSheetState != null) {
+                SideEffect { sortSheetState.hasActiveFilters = hasActiveFilters }
+            } else {
+                SortFAB(
+                    onClick = { activeSortSheet.sheetOpen = true },
+                    expanded = expanded,
+                    hasActiveFilters = hasActiveFilters,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
+            }
         }
 
-        if (showSortSheet && !isSeerrCatalog && !isWatchedEpisodeViewAll && !isFixedList) {
+        if (activeSortSheet.sheetOpen && !isSeerrCatalog && !isWatchedEpisodeViewAll && !isFixedList) {
             SortBottomSheet(
                 currentSortBy = uiState.sortBy,
                 currentSortOrder = uiState.sortOrder,
@@ -503,7 +530,7 @@ fun ViewAllScreen(
                 onSortSelected = viewModel::setSort,
                 onGenreToggle = viewModel::toggleGenreFilter,
                 onClearFilters = viewModel::clearFilters,
-                onDismiss = { showSortSheet = false }
+                onDismiss = { activeSortSheet.sheetOpen = false }
             )
         }
     }

@@ -45,9 +45,10 @@ data class SmartRowUi(
     val titleId: String,
     val items: List<BaseItemDto>,
     val all: List<BaseItemDto> = items,
-    val argument: String? = null
+    val argument: String? = null,
+    val idPrefix: String = ""
 ) {
-    val viewAllId: String get() = key.hashCode().toString()
+    val viewAllId: String get() = (idPrefix + key).hashCode().toString()
 }
 
 class SmartRowEntry(val spec: SmartRowSpec, val items: List<BaseItemDto>) {
@@ -62,22 +63,21 @@ class SmartRowIndex(movies: List<BaseItemDto>, series: List<BaseItemDto>) {
     val entries: List<SmartRowEntry>
 
     init {
-        val clean = mapOf(true to clean(movies), false to clean(series))
+        val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
         entries = SmartRowCatalog.rows.mapNotNull { spec ->
             val hits = clean.getValue(spec.movies).filter { spec.matches(it) }
             if (hits.size >= MinTitlesPerRow) SmartRowEntry(spec, hits) else null
         }
     }
+}
 
-    private fun clean(items: List<BaseItemDto>): List<BaseItemDto> {
-        return items
-            .filter { !it.id.isNullOrBlank() && !it.name.isNullOrBlank() && (it.communityRating ?: 0f) > 0f }
-            .filterNot { SmartRowCatalog.junkTitle.containsMatchIn(it.name.orEmpty()) }
-            .groupBy { it.name.orEmpty().trim().lowercase() to it.productionYear }
-            .values
-            .map { versions -> versions.maxBy { it.communityRating ?: 0f } }
-            .sortedByDescending { it.communityRating ?: 0f }
-    }
+internal fun List<BaseItemDto>.smartRowTitles(): List<BaseItemDto> {
+    return filter { !it.id.isNullOrBlank() && !it.name.isNullOrBlank() && (it.communityRating ?: 0f) > 0f }
+        .filterNot { SmartRowCatalog.junkTitle.containsMatchIn(it.name.orEmpty()) }
+        .groupBy { it.name.orEmpty().trim().lowercase() to it.productionYear }
+        .values
+        .map { versions -> versions.maxBy { it.communityRating ?: 0f } }
+        .sortedByDescending { it.communityRating ?: 0f }
 }
 
 class SmartRowTaste(
@@ -277,6 +277,29 @@ object SmartRowEngine {
         val dayOfYear = dayOfEra - (365L * yearOfEra + yearOfEra / 4L - yearOfEra / 100L)
         val monthIndex = (5L * dayOfYear + 2L) / 153L
         return (if (monthIndex < 10L) monthIndex + 3L else monthIndex - 9L).toInt()
+    }
+
+    fun genreRows(
+        libraryId: String,
+        genre: String,
+        titles: List<BaseItemDto>,
+        movies: Boolean,
+        hideWatched: Boolean
+    ): List<SmartRowUi> {
+        val visible = titles.smartRowTitles().filterNot { hideWatched && it.userData?.played == true }
+        val idPrefix = "$libraryId:$genre"
+        val shownIds = mutableSetOf<String?>()
+        fun row(key: String, titleId: String, hits: List<BaseItemDto>): SmartRowUi? {
+            val items = hits.filter { it.id !in shownIds }.take(ItemsPerRow)
+            if (items.size < MinTitlesShown) return null
+            shownIds += items.map { it.id }
+            return SmartRowUi(key, titleId, items, hits, idPrefix = idPrefix)
+        }
+        val topRated = row("genre:top", "library_top_rated", visible)
+        val catalog = SmartRowCatalog.rows
+            .filter { spec -> spec.movies == movies && listOf(genre) in spec.groups }
+            .mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }) }
+        return listOfNotNull(topRated) + catalog
     }
 }
 

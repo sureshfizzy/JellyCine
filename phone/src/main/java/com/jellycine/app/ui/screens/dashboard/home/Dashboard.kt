@@ -770,7 +770,7 @@ fun Dashboard(
                             onLibraryClick = { library ->
                                 onNavigateToViewAll(
                                     viewAllContentType(library.collectionType),
-                                    library.id,
+                                    libraryViewAllParentId(library),
                                     library.name ?: "Library"
                                 )
                             }

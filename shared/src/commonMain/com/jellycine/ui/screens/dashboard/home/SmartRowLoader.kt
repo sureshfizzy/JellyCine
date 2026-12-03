@@ -8,6 +8,7 @@ import kotlinx.coroutines.*
 class SmartRowLoader(
     private val mediaRepository: MediaRepository,
     savedStats: String?,
+    private val libraryId: String? = null,
     private val saveStats: (String) -> Unit
 ) {
     private val stats = SmartRowStats.decode(savedStats)
@@ -22,7 +23,7 @@ class SmartRowLoader(
             val played = readyIndex.entries.flatMap { it.items }.filter { it.userData?.played == true }.mapNotNull { it.id }.toSet()
             SmartRowTaste.from(history.await(), favorites.await(), played)
         }.also { taste = it }
-        val rows = withContext(Dispatchers.Default) {
+        val pageRows = withContext(Dispatchers.Default) {
             SmartRowEngine.page(
                 index = readyIndex,
                 page = page,
@@ -32,20 +33,23 @@ class SmartRowLoader(
                 hideWatched = hideWatched
             )
         }
+        val rows = libraryId?.let { id -> pageRows.map { it.copy(idPrefix = id) } } ?: pageRows
         rows.forEach { SmartRowRegistry.put(it.viewAllId, it.all) }
-        SmartRowRegistry.putPage(page, rows)
-        if (rows.isNotEmpty()) {
-            mediaRepository.persistHomeSnapshot(
-                smartRows = mapOf(page.name to rows.map { SmartRowData(it.key, it.titleId, it.items, it.argument) })
-            )
+        if (libraryId == null) {
+            SmartRowRegistry.putPage(page, rows)
+            if (rows.isNotEmpty()) {
+                mediaRepository.persistHomeSnapshot(
+                    smartRows = mapOf(page.name to rows.map { SmartRowData(it.key, it.titleId, it.items, it.argument) })
+                )
+            }
         }
         if (stats.changed) saveStats(stats.encode())
         return rows
     }
 
     private suspend fun loadIndex(): SmartRowIndex? = coroutineScope {
-        val movies = async { mediaRepository.getSmartRowCandidates("Movie").getOrNull().orEmpty() }
-        val series = async { mediaRepository.getSmartRowCandidates("Series").getOrNull().orEmpty() }
+        val movies = async { mediaRepository.getSmartRowCandidates("Movie", libraryId).getOrNull().orEmpty() }
+        val series = async { mediaRepository.getSmartRowCandidates("Series", libraryId).getOrNull().orEmpty() }
         val loaded = movies.await() to series.await()
         if (loaded.first.isEmpty() && loaded.second.isEmpty()) {
             null
