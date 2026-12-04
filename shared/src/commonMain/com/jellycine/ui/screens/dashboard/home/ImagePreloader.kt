@@ -16,9 +16,6 @@ object ImagePreloader {
     private val preferredImageTypeCache = ConcurrentCache<String, String>()
     private val lastRenderedImageUrlCache = ConcurrentCache<String, String>()
     private val prefetchSemaphore = Semaphore(64)
-    private const val posterWidth = 240
-    private const val posterHeight = 360
-    private const val posterQuality = 80
     private const val continueWatchingWidth = 640
     private const val continueWatchingHeight = 360
     private const val continueWatchingQuality = 92
@@ -171,84 +168,6 @@ object ImagePreloader {
                 fallbackImageType = fallbackImageType
             )
         ] = preferredImageType
-    }
-
-    suspend fun preloadCriticalImages(
-        items: List<BaseItemDto>,
-        mediaRepository: MediaRepository,
-        context: PlatformContext,
-        maxItems: Int = 8
-    ) = coroutineScope {
-        val imageLoader = SingletonImageLoader.get(context)
-        items
-            .asSequence()
-            .mapNotNull { it.id }
-            .distinct()
-            .take(maxItems)
-            .map { itemId ->
-                async(ioDispatcher) {
-                    prefetchSemaphore.withPermit {
-                        val key = "preload_$itemId"
-                        if (preloadedUrls.putIfAbsent(key, true) != null) return@withPermit
-
-                        try {
-                            val imageUrl = mediaRepository.getImageUrlString(
-                                itemId = itemId,
-                                imageType = "Primary",
-                                width = posterWidth,
-                                height = posterHeight,
-                                quality = posterQuality
-                            )
-                            if (!imageUrl.isNullOrBlank()) {
-                                imageUrlCache[
-                                    imageCacheKey(
-                                        itemId = itemId,
-                                        imageType = "Primary",
-                                        width = posterWidth,
-                                        height = posterHeight,
-                                        quality = posterQuality
-                                    )
-                                ] = imageUrl
-                                imageLoader.enqueue(
-                                    ImageRequest.Builder(context)
-                                        .data(imageUrl)
-                                        .memoryCachePolicy(CachePolicy.ENABLED)
-                                        .diskCachePolicy(CachePolicy.ENABLED)
-                                        .networkCachePolicy(CachePolicy.ENABLED)
-                                        .precision(Precision.INEXACT)
-                                        .platformBitmapConfig(true)
-                                        .crossfade(false)
-                                        .build()
-                                )
-                            }
-                        } catch (e: Exception) {
-                            preloadedUrls.remove(key)
-                        }
-                    }
-                }
-            }
-            .toList()
-            .awaitAll()
-    }
-
-    fun preloadRemainingImages(
-        items: List<BaseItemDto>,
-        mediaRepository: MediaRepository,
-        context: PlatformContext,
-        scope: CoroutineScope,
-        skipFirst: Int = 8,
-        maxItems: Int = 20
-    ) {
-        val remainingItems = items.drop(skipFirst).take(maxItems)
-        if (remainingItems.isEmpty()) return
-        scope.launch(ioDispatcher) {
-            preloadCriticalImages(
-                items = remainingItems,
-                mediaRepository = mediaRepository,
-                context = context,
-                maxItems = remainingItems.size
-            )
-        }
     }
 
     suspend fun continueWatchingImages(

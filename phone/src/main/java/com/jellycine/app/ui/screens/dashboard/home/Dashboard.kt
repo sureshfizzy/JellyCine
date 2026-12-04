@@ -157,7 +157,6 @@ fun Dashboard(
         value = category to loaded.ifEmpty { saved.orEmpty() }
     }
     val smartRows = smartRowsState.second.takeIf { smartRowsState.first == selectedCategory }
-    PreloadSmartRowImages(smartRows.orEmpty(), mediaRepository)
     val sessionSnapshot by authRepository.observeActiveSession().collectAsState(
         initial = authRepository.getActiveSessionSnapshot()
     )
@@ -605,18 +604,6 @@ fun Dashboard(
             if (sections.isEmpty()) return@LaunchedEffect
             mediaRepository.persistHomeSnapshot(
                 homeLibrarySections = sections.map { it.toPersistedSection() }
-            )
-
-            val orderedItems = sections
-                .flatMap { section -> section.items }
-                .distinctBy { it.id }
-            if (orderedItems.isEmpty()) return@LaunchedEffect
-
-            ImagePreloader.preloadCriticalImages(
-                items = orderedItems,
-                mediaRepository = mediaRepository,
-                context = context,
-                maxItems = orderedItems.size
             )
         }
 

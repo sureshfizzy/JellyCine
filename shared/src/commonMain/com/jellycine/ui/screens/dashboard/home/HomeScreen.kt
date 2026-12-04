@@ -51,7 +51,6 @@ fun HomeScreen(
     LaunchedEffect(hideWatchedEnabled, state.selectedCategory, userDataRefreshEvent) {
         viewModel.loadSmartRows()
     }
-    PreloadSmartRowImages(state.smartRows.orEmpty(), mediaRepository)
     var appliedHideWatched by remember { mutableStateOf(hideWatchedEnabled) }
     LaunchedEffect(hideWatchedEnabled) {
         if (hideWatchedEnabled != appliedHideWatched) {

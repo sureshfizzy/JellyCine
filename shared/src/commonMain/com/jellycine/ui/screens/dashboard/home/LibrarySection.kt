@@ -37,7 +37,6 @@ import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
 
 const val LIBRARY_VIEW_ALL_PREFIX = "library:"
-private const val PreloadItemsPerRow = 12
 private const val RecentItemMaxAgeDays = 7L
 private const val MinDateRowItems = 3
 internal const val MillisPerDay = 86_400_000L
@@ -319,22 +318,6 @@ fun LazyListScope.mergedRecentlyAddedItems(
             onItemClick = onItemClick,
             onNavigateToViewAll = onNavigateToViewAll
         )
-    }
-}
-
-@Composable
-fun PreloadSmartRowImages(rows: List<SmartRowUi>, mediaRepository: MediaRepository) {
-    val context = LocalPlatformContext.current
-    LaunchedEffect(rows) {
-        val items = rows.flatMap { it.items.take(PreloadItemsPerRow) }.distinctBy { it.id }
-        if (items.isNotEmpty()) {
-            ImagePreloader.preloadCriticalImages(
-                items = items,
-                mediaRepository = mediaRepository,
-                context = context,
-                maxItems = items.size
-            )
-        }
     }
 }
 

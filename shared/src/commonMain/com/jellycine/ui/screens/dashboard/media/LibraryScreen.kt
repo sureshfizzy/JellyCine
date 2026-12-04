@@ -302,7 +302,6 @@ private fun LibrarySpotlight(
     val coroutineScope = rememberCoroutineScope()
     val isTablet = isTabletLayout(containerWidthDp())
 
-    PreloadSmartRowImages(rows.orEmpty(), mediaRepository)
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         LazyColumn(
             state = listState,
@@ -432,7 +431,6 @@ private fun LibraryRows(
     onItemClick: (BaseItemDto) -> Unit,
     onNavigateToViewAll: (String, String?, String) -> Unit
 ) {
-    PreloadSmartRowImages(rows.orEmpty(), mediaRepository)
     LazyColumn(
         state = state,
         contentPadding = PaddingValues(bottom = 120.dp),
