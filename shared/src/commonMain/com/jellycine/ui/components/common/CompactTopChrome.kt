@@ -87,6 +87,7 @@ fun CompactPageHeader(
     includeStatusBarsPadding: Boolean = true,
     horizontalPadding: Dp = 16.dp,
     verticalPadding: Dp = 16.dp,
+    bottomPadding: Dp = verticalPadding,
     titleFontSize: TextUnit = 24.sp,
     titleFontWeight: FontWeight = FontWeight.SemiBold,
     subtitleFontSize: TextUnit = 14.sp,
@@ -102,7 +103,12 @@ fun CompactPageHeader(
         color = Color.Black
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            modifier = Modifier.padding(
+                start = horizontalPadding,
+                top = verticalPadding,
+                end = horizontalPadding,
+                bottom = bottomPadding
+            ),
             horizontalAlignment = horizontalAlignment
         ) {
             Text(
@@ -216,6 +222,39 @@ fun CompactTopText(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = if (isTablet) 16.dp else 12.dp)
+        )
+    }
+}
+
+@Composable
+fun BoxScope.CompactTitleChips(
+    title: String?,
+    count: String?,
+    progress: Float,
+    isTablet: Boolean,
+    onTitleClick: () -> Unit
+) {
+    if (title != null) {
+        CompactTopText(
+            text = title,
+            progress = progress,
+            isTablet = isTablet,
+            onClick = onTitleClick,
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 48.dp)
+        )
+    }
+    if (count != null) {
+        CompactTopText(
+            text = count,
+            progress = progress,
+            isTablet = isTablet,
+            alignEnd = true,
+            fontSize = if (isTablet) 13.sp else 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.TopEnd)
         )
     }
 }

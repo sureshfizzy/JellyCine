@@ -215,7 +215,7 @@ internal fun LibraryScreen(
                 } else {
                     BackHandler { back() }
                     val genreItems = state.itemsIn(shownGenre)
-                    val subtitle = (genreItems ?: titles)?.size?.let {
+                    val subtitle = (genreItems ?: titles)?.size?.takeUnless { shownTab == LibraryTab.FOR_YOU }?.let {
                         pluralStringResource(Res.plurals.my_media_items_count, it, it)
                     }
                     val header: @Composable () -> Unit = {
@@ -224,24 +224,55 @@ internal fun LibraryScreen(
                             subtitle = subtitle,
                             horizontalPadding = 60.dp,
                             verticalPadding = 18.dp,
+                            bottomPadding = 4.dp,
                             titleFontWeight = FontWeight.Bold,
                             subtitleFontSize = 13.sp,
                             centered = true
                         )
                     }
+                    val genreListState = rememberLazyListState()
+                    val genreGridState = rememberLazyGridState()
+                    var listState: LazyListState? = null
+                    var gridState: LazyGridState? = null
                     when {
                         shownGenre != null -> {
                             val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched).orEmpty()
                             if (rows.isEmpty()) {
-                                LibraryGrid(header, genreItems.orEmpty().visibleItems(hideWatched), mediaRepository, disablePosterEnhancers, onItemClick)
+                                gridState = genreGridState
+                                LibraryGrid(header, genreItems.orEmpty().visibleItems(hideWatched), genreGridState, mediaRepository, disablePosterEnhancers, onItemClick)
                             } else {
-                                LibraryRows(header, rows, rememberLazyListState(), mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
+                                listState = genreListState
+                                LibraryRows(header, rows, genreListState, mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
                             }
                         }
-                        shownTab == LibraryTab.GENRES -> LibraryGenres(header, state.genres, genresState, mediaRepository, disablePosterEnhancers) { genre = it }
-                        else -> LibraryRows(header, state.rows, forYouState, mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
+                        shownTab == LibraryTab.GENRES -> {
+                            gridState = genresState
+                            LibraryGenres(header, state.genres, genresState, mediaRepository, disablePosterEnhancers) { genre = it }
+                        }
+                        else -> {
+                            listState = forYouState
+                            LibraryRows(header, state.rows, forYouState, mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
+                        }
                     }
                     BackButton(onClick = back, modifier = Modifier.align(Alignment.TopStart))
+                    val isTablet = isTabletLayout(containerWidthDp())
+                    val compactDistance = if (isTablet) 132.dp else 92.dp
+                    val compactProgress = listState?.let { rememberCompactProgress(it, compactDistance) }
+                        ?: gridState?.let { rememberCompactProgress(it, compactDistance) }
+                        ?: 0f
+                    val scope = rememberCoroutineScope()
+                    CompactTitleChips(
+                        title = shownGenre ?: title,
+                        count = subtitle,
+                        progress = compactProgress,
+                        isTablet = isTablet,
+                        onTitleClick = {
+                            scope.launch {
+                                listState?.animateScrollToItem(0)
+                                gridState?.animateScrollToItem(0)
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -452,6 +483,7 @@ private fun LibraryRows(
 private fun LibraryGrid(
     header: @Composable () -> Unit,
     items: List<BaseItemDto>,
+    state: LazyGridState,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
     onItemClick: (BaseItemDto) -> Unit
@@ -459,6 +491,7 @@ private fun LibraryGrid(
     val isTablet = isTabletLayout(containerWidthDp())
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = if (isTablet) 140.dp else 100.dp),
+        state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

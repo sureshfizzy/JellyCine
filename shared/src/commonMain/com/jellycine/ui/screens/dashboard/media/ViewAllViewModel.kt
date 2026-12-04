@@ -159,7 +159,7 @@ class ViewAllViewModel(
                                 .matchingAllGenres(_uiState.value.selectedGenres)
                             totalItems = queryResult.totalRecordCount ?: 0
                             hasMorePages = !isWatchedRequest &&
-                                !contentType.isFixedList() &&
+                                (!contentType.isFixedList() || contentType == ContentType.SMART_ROW) &&
                                 (currentPage + 1) * pageSize < totalItems
 
                             withContext(Dispatchers.Main) {
@@ -198,7 +198,10 @@ class ViewAllViewModel(
 
     private fun loadSmartRowItems(parentId: String?): Result<QueryResult<BaseItemDto>> {
         val items = SmartRowRegistry.items(parentId.orEmpty())
-        return Result.success(QueryResult(items = items, totalRecordCount = items.size, startIndex = 0))
+        val startIndex = currentPage * pageSize
+        return Result.success(
+            QueryResult(items = items.drop(startIndex).take(pageSize), totalRecordCount = items.size, startIndex = startIndex)
+        )
     }
 
     private suspend fun loadAwardItems(parentId: String?): Result<QueryResult<BaseItemDto>> {

@@ -479,34 +479,17 @@ fun ViewAllScreen(
             )
         }
 
-        if (isLibraryCatalog || isGenreCatalog || isFixedList) {
-            CompactTopText(
-                text = resolvedTitle,
-                progress = compactHeader,
-                isTablet = isTablet,
-                onClick = {
-                    coroutineScope.launch {
-                        gridState.animateScrollToItem(0)
-                    }
-                },
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 48.dp)
-            )
-        }
-
-        if (usesCompactHeader && headerCountText != null) {
-            CompactTopText(
-                text = headerCountText,
-                progress = compactHeader,
-                isTablet = isTablet,
-                alignEnd = true,
-                fontSize = if (isTablet) 13.sp else 11.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.align(Alignment.TopEnd)
-            )
-        }
+        CompactTitleChips(
+            title = resolvedTitle.takeIf { isLibraryCatalog || isGenreCatalog || isFixedList },
+            count = headerCountText.takeIf { usesCompactHeader },
+            progress = compactHeader,
+            isTablet = isTablet,
+            onTitleClick = {
+                coroutineScope.launch {
+                    gridState.animateScrollToItem(0)
+                }
+            }
+        )
 
         if (!isSeerrCatalog && !isWatchedEpisodeViewAll && !isFixedList) {
             val expanded by remember {

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.request.*
-import coil3.compose.LocalPlatformContext
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.data.util.*
