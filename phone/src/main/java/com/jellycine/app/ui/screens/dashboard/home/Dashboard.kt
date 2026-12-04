@@ -466,7 +466,8 @@ fun Dashboard(
         ) {
             mediaRepository.getAvailableStudioNames()
         }
-        val localStudioNames = localStudioNamesQuery.data
+        val localStudioNames = localStudioNamesQuery.data?.takeIf { it.isNotEmpty() }
+            ?: persistedHomeSnapshot?.studioNames?.takeIf { isNetworkAvailable }
 
         val persistedFeaturedItems = if (selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
             persistedHomeSnapshot?.featuredHomeItems.orEmpty()

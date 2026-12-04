@@ -58,7 +58,8 @@ class HomeSnapshotStore(
         isSyncTranscodingAllowed: Boolean? = null,
         canManageSubtitles: Boolean? = null,
         subtitleLanguagePreference: String? = null,
-        smartRows: Map<String, List<SmartRowData>>? = null
+        smartRows: Map<String, List<SmartRowData>>? = null,
+        studioNames: Set<String>? = null
     ) {
         withContext(ioDispatcher) {
             homeSnapshotMutex.withLock {
@@ -89,7 +90,8 @@ class HomeSnapshotStore(
                             ?: sameSessionSnapshot?.canManageSubtitles,
                         subtitleLanguagePreference = subtitleLanguagePreference
                             ?: sameSessionSnapshot?.subtitleLanguagePreference,
-                        smartRows = sameSessionSnapshot?.smartRows.orEmpty() + smartRows.orEmpty()
+                        smartRows = sameSessionSnapshot?.smartRows.orEmpty() + smartRows.orEmpty(),
+                        studioNames = studioNames ?: sameSessionSnapshot?.studioNames
                     )
                     writeSnapshotAtomically(file, next)
                 }

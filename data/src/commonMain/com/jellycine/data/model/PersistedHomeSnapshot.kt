@@ -35,5 +35,6 @@ data class PersistedHomeSnapshot(
     val isSyncTranscodingAllowed: Boolean? = null,
     val canManageSubtitles: Boolean? = null,
     val subtitleLanguagePreference: String? = null,
-    val smartRows: Map<String, List<SmartRowData>>? = null
+    val smartRows: Map<String, List<SmartRowData>>? = null,
+    val studioNames: Set<String>? = null
 )

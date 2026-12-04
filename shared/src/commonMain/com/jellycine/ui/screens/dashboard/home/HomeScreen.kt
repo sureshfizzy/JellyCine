@@ -74,10 +74,10 @@ fun HomeScreen(
             viewModel.selectCategory(HomeCategory.HOME)
         }
     }
-    var localStudioNames by remember { mutableStateOf<Set<String>?>(null) }
+    var localStudioNames by remember { mutableStateOf(mediaRepository.getPersistedHomeSnapshot()?.studioNames) }
     LaunchedEffect(seerrStudiosEnabled, seerrNetworksEnabled) {
-        if ((seerrStudiosEnabled || seerrNetworksEnabled) && localStudioNames == null) {
-            localStudioNames = mediaRepository.getAvailableStudioNames()
+        if (seerrStudiosEnabled || seerrNetworksEnabled) {
+            mediaRepository.getAvailableStudioNames().takeIf { it.isNotEmpty() }?.let { localStudioNames = it }
         }
     }
     val seerrStudios = remember(seerrStudiosEnabled, localStudioNames) {

@@ -260,7 +260,8 @@ class MediaRepository(
         isSyncTranscodingAllowed: Boolean? = null,
         canManageSubtitles: Boolean? = null,
         subtitleLanguagePreference: String? = null,
-        smartRows: Map<String, List<SmartRowData>>? = null
+        smartRows: Map<String, List<SmartRowData>>? = null,
+        studioNames: Set<String>? = null
     ) {
         val config = getSessionConfig() ?: return
         homeSnapshotStore.persistHomeSnapshot(
@@ -280,7 +281,8 @@ class MediaRepository(
             isSyncTranscodingAllowed = isSyncTranscodingAllowed,
             canManageSubtitles = canManageSubtitles,
             subtitleLanguagePreference = subtitleLanguagePreference,
-            smartRows = smartRows
+            smartRows = smartRows,
+            studioNames = studioNames
         )
     }
 
@@ -783,6 +785,7 @@ class MediaRepository(
             response.body()?.items.orEmpty()
                 .mapNotNull { it.name?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }
                 .toSet()
+                .also { names -> if (names.isNotEmpty()) persistHomeSnapshot(studioNames = names) }
         } catch (_: Exception) {
             emptySet()
         }
