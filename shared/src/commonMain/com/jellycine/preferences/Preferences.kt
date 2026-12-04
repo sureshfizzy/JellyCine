@@ -131,7 +131,7 @@ class Preferences(private val prefs: KeyValueStore) {
     }.distinctUntilChanged()
 
     fun isPosterEnhancersEnabled(): Boolean {
-        return prefs.getBoolean(KEY_POSTER_ENHANCERS_ENABLED, false)
+        return prefs.getBoolean(KEY_POSTER_ENHANCERS_ENABLED, true)
     }
 
     fun setPosterEnhancersEnabled(enabled: Boolean) {
