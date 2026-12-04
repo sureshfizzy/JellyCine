@@ -422,7 +422,10 @@ object SmartRowEngine {
             .partition { it.id.startsWith("recent_") }
         val newest = visible.sortedWith(compareByDescending<BaseItemDto> { it.productionYear }.thenByDescending { it.premiereDate })
         val recentRows = recent.mapNotNull { spec -> row(spec.key, spec.id, newest.filter { spec.matches(it) }) }
-        val otherRows = others.mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }, rotate = true) }
+        val (themed, plain) = others.partition { it.theme != null }
+        val otherRows = (0 until maxOf(themed.size, plain.size))
+            .flatMap { listOfNotNull(plain.getOrNull(it), themed.getOrNull(it)) }
+            .mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }, rotate = true) }
         return listOfNotNull(topRated) + recentRows + otherRows
     }
 }
@@ -468,6 +471,7 @@ internal fun SmartRowSpec.matches(item: BaseItemDto): Boolean {
     if (groups.any { group -> genres.none { it in group } }) return false
     if (atLeastCount > 0 && genres.count { it in atLeast } < atLeastCount) return false
     if (nameMatcher?.containsMatchIn(item.name.orEmpty().lowercase()) == false) return false
+    if (themeMatcher?.containsMatchIn("${item.overview.orEmpty()} ${item.tags.orEmpty().joinToString()}".lowercase()) == false) return false
     if (rating?.let { official !in SmartRowCatalog.ratingSets.getValue(it) } == true) return false
     if (ratingNot?.let { official in SmartRowCatalog.ratingSets.getValue(it) } == true) return false
     return true

@@ -142,7 +142,7 @@ internal fun LibraryScreen(
 
                 when {
                     openGenre != null -> {
-                        val rows = rememberGenreRows(libraryId, openGenre, genreItems.orEmpty(), movies, hideWatched).orEmpty()
+                        val rows = rememberGenreRows(libraryId, openGenre, genreItems.orEmpty(), movies, hideWatched, mediaRepository).orEmpty()
                         val firstFocus = remember { FocusRequester() }
                         LaunchedEffect(openGenre) {
                             if (returnKey.value == "genre:$openGenre") {

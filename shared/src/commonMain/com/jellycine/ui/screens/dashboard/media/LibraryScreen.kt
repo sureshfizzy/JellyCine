@@ -110,11 +110,23 @@ fun rememberGenreRows(
     genre: String?,
     items: List<BaseItemDto>,
     movies: Boolean,
-    hideWatched: Boolean
-): List<SmartRowUi>? = remember(genre, items) {
-    genre?.let { name ->
-        SmartRowEngine.genreRows(libraryId, name, items, movies, hideWatched)
-            .onEach { SmartRowRegistry.put(it.viewAllId, it.all) }
+    hideWatched: Boolean,
+    mediaRepository: MediaRepository
+): List<SmartRowUi>? {
+    val themes by produceState(emptyMap<String?, BaseItemDto>(), genre) {
+        value = emptyMap()
+        val name = genre ?: return@produceState
+        value = mediaRepository.getSmartRowCandidates(if (movies) "Movie" else "Series", libraryId, name)
+            .getOrNull().orEmpty().associateBy { it.id }
+    }
+    return remember(genre, items, themes) {
+        genre?.let { name ->
+            val titles = items.map { item ->
+                themes[item.id]?.let { item.copy(overview = it.overview, tags = it.tags) } ?: item
+            }
+            SmartRowEngine.genreRows(libraryId, name, titles, movies, hideWatched)
+                .onEach { SmartRowRegistry.put(it.viewAllId, it.all) }
+        }
     }
 }
 
@@ -175,7 +187,7 @@ internal fun LibraryScreen(
             val spotlightBack = { if (genre != null) genre = null else onBackPressed() }
             BackHandler { spotlightBack() }
             val genreItems = state.itemsIn(genre)
-            val genreRows = rememberGenreRows(libraryId, genre, genreItems.orEmpty(), movies, hideWatched)
+            val genreRows = rememberGenreRows(libraryId, genre, genreItems.orEmpty(), movies, hideWatched, mediaRepository)
             LibrarySpotlight(
                 title = title,
                 libraryId = libraryId,
@@ -236,7 +248,7 @@ internal fun LibraryScreen(
                     var gridState: LazyGridState? = null
                     when {
                         shownGenre != null -> {
-                            val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched).orEmpty()
+                            val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched, mediaRepository).orEmpty()
                             if (rows.isEmpty()) {
                                 gridState = genreGridState
                                 LibraryGrid(header, genreItems.orEmpty().visibleItems(hideWatched), genreGridState, mediaRepository, disablePosterEnhancers, onItemClick)
