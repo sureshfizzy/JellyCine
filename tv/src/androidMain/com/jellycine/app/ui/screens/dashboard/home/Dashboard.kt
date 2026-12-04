@@ -659,7 +659,11 @@ fun Dashboard(
                                     }
                                     onNavigateToViewAll(
                                         contentType,
-                                        library.id,
+                                        if (preferences.getLibraryLayout() == Preferences.LIBRARY_LAYOUT_TABS) {
+                                            libraryViewAllParentId(library)
+                                        } else {
+                                            library.id
+                                        },
                                         library.name ?: "Library"
                                     )
                                 }
@@ -1053,16 +1057,16 @@ private fun LazyListScope.mergedRecentlyAddedRows(
     }
 }
 
-private fun LazyListScope.smartRowSections(
+internal fun LazyListScope.smartRowSections(
     rows: List<SmartRowUi>?,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester?,
-    returnFocusRequester: FocusRequester?,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)?,
+    initialFocusRequester: FocusRequester? = null,
+    returnFocusRequester: FocusRequester? = null,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
     onItemClick: (BaseItemDto) -> Unit,
     onNavigateToViewAll: (String, String?, String) -> Unit,
-    onRowTap: (String) -> Unit
+    onRowTap: (String) -> Unit = {}
 ) {
     if (rows == null) {
         item(key = "smart_rows_loading") {

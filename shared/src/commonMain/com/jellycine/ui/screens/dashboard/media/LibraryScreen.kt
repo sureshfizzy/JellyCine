@@ -37,7 +37,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.jetbrains.compose.resources.*
 
-private const val MinTitlesForTabs = 12
+const val MinTitlesForTabs = 12
 private val TabWidth = 72.dp
 private val TabHeight = 40.dp
 private val TabSpacing = 4.dp
@@ -46,9 +46,16 @@ private val SpotlightBarHeight = 60.dp
 private val ChipRowHeight = 52.dp
 private const val SpotlightGridColumns = 3
 
-private enum class LibraryTab { FOR_YOU, GENRES, ALL }
+enum class LibraryTab { FOR_YOU, GENRES, ALL }
 
-private data class LibraryUiState(
+val LibraryGenreShape = RoundedCornerShape(16.dp)
+
+val LibraryGenreColors = listOf(
+    AppColors.Blue, AppColors.Orange, AppColors.Amber, AppColors.Purple, AppColors.Red,
+    AppColors.Teal, AppColors.Green, AppColors.Indigo, AppColors.Pink, AppColors.Cyan
+)
+
+data class LibraryUiState(
     val titles: List<BaseItemDto>? = null,
     val genres: List<Pair<String, List<BaseItemDto>>> = emptyList(),
     val rows: List<SmartRowUi>? = null,
@@ -58,7 +65,7 @@ private data class LibraryUiState(
     fun itemsIn(genre: String?): List<BaseItemDto>? = genres.firstOrNull { it.first == genre }?.second
 }
 
-private class LibraryViewModel(
+class LibraryViewModel(
     mediaRepository: MediaRepository,
     libraryId: String,
     movies: Boolean,
@@ -94,11 +101,11 @@ private class LibraryViewModel(
     }
 }
 
-private fun List<BaseItemDto>.visibleItems(hideWatched: Boolean): List<BaseItemDto> =
+fun List<BaseItemDto>.visibleItems(hideWatched: Boolean): List<BaseItemDto> =
     filterNot { hideWatched && it.userData?.played == true }
 
 @Composable
-private fun rememberGenreRows(
+fun rememberGenreRows(
     libraryId: String,
     genre: String?,
     items: List<BaseItemDto>,
@@ -481,10 +488,6 @@ private fun LibraryGenres(
     disablePosterEnhancers: Boolean,
     onGenreClick: (String) -> Unit
 ) {
-    val colors = listOf(
-        AppColors.Blue, AppColors.Orange, AppColors.Amber, AppColors.Purple, AppColors.Red,
-        AppColors.Teal, AppColors.Green, AppColors.Indigo, AppColors.Pink, AppColors.Cyan
-    )
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
         state = state,
@@ -499,57 +502,77 @@ private fun LibraryGenres(
             key = { _, entry -> entry.first },
             span = { index, _ -> GridItemSpan(if (index == 0) maxLineSpan else 1) }
         ) { index, (name, items) ->
-            val big = index == 0
-            val color = colors[index % colors.size]
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (big) 138.dp else 108.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(color.copy(alpha = 0.65f), color.copy(alpha = 0.18f))))
-                    .clickable { onGenreClick(name) }
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy((-12).dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 6.dp, y = 14.dp)
-                        .rotate(8f)
-                ) {
-                    items.asSequence()
-                        .filterNot { SmartRowCatalog.junkTitle.containsMatchIn(it.name.orEmpty()) }
-                        .take(3)
-                        .forEach { item ->
-                            ImageLoader(
-                                itemId = item.id,
-                                imageMetadata = item,
-                                contentDescription = null,
-                                mediaRepository = mediaRepository,
-                                hasImageEnhancers = !disablePosterEnhancers,
-                                cornerRadius = 7,
-                                modifier = Modifier
-                                    .size(width = if (big) 66.dp else 42.dp, height = if (big) 98.dp else 62.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(AppColors.Surface)
-                            )
-                        }
-                }
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text(
-                        text = name,
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+            LibraryGenreCard(
+                name = name,
+                items = items,
+                color = LibraryGenreColors[index % LibraryGenreColors.size],
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                big = index == 0,
+                onClick = { onGenreClick(name) }
+            )
+        }
+    }
+}
+
+@Composable
+fun LibraryGenreCard(
+    name: String,
+    items: List<BaseItemDto>,
+    color: Color,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    big: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(if (big) 138.dp else 108.dp)
+            .clip(LibraryGenreShape)
+            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.65f), color.copy(alpha = 0.18f))))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((-12).dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 6.dp, y = 14.dp)
+                .rotate(8f)
+        ) {
+            items.asSequence()
+                .filterNot { SmartRowCatalog.junkTitle.containsMatchIn(it.name.orEmpty()) }
+                .take(3)
+                .forEach { item ->
+                    ImageLoader(
+                        itemId = item.id,
+                        imageMetadata = item,
+                        contentDescription = null,
+                        mediaRepository = mediaRepository,
+                        hasImageEnhancers = !disablePosterEnhancers,
+                        cornerRadius = 7,
+                        modifier = Modifier
+                            .size(width = if (big) 66.dp else 42.dp, height = if (big) 98.dp else 62.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(AppColors.Surface)
                     )
-                    Text(
-                        text = pluralStringResource(Res.plurals.my_media_items_count, items.size, items.size),
-                        color = AppColors.SecondaryText,
-                        fontSize = 12.sp
-                    )
                 }
-            }
+        }
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = name,
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = pluralStringResource(Res.plurals.my_media_items_count, items.size, items.size),
+                color = AppColors.SecondaryText,
+                fontSize = 12.sp
+            )
         }
     }
 }

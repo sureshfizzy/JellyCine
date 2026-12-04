@@ -29,6 +29,7 @@ import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.shared.R
+import com.jellycine.ui.screens.dashboard.home.LIBRARY_VIEW_ALL_PREFIX
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.media.*
 import com.jellycine.util.image.*
@@ -43,10 +44,25 @@ internal fun ViewAllScreen(
     contentType: ContentType,
     parentId: String? = null,
     title: String = "",
+    embedded: Boolean = false,
+    onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> },
     onDestinationSelected: (DashboardDestination) -> Unit = {},
     onItemClick: (BaseItemDto) -> Unit
 ) {
+    if (parentId?.startsWith(LIBRARY_VIEW_ALL_PREFIX) == true) {
+        LibraryScreen(
+            contentType = contentType,
+            libraryId = parentId.removePrefix(LIBRARY_VIEW_ALL_PREFIX),
+            title = title,
+            onNavigateToViewAll = onNavigateToViewAll,
+            onDestinationSelected = onDestinationSelected,
+            onItemClick = onItemClick
+        )
+        return
+    }
+
     val context = LocalContext.current
+    val returnKey = LocalTvReturnFocus.current
     val viewModel: ViewAllViewModel = viewModel { ViewAllViewModel(context.applicationContext) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
@@ -75,7 +91,7 @@ internal fun ViewAllScreen(
     var focusedItemIndex by rememberSaveable(contentType, parentId) {
         mutableIntStateOf(0)
     }
-    var pendingFocus by remember { mutableStateOf(true) }
+    var pendingFocus by remember { mutableStateOf(!embedded || returnKey?.value == "all") }
     var posterHadFocus by remember { mutableStateOf(false) }
     val keyIndex = remember(displayItems, focusedItemKey) {
         displayItems.indexOfFirst { viewAllItemKey(it) == focusedItemKey }
@@ -165,11 +181,13 @@ internal fun ViewAllScreen(
                 } else {
                     resolvedTitle
                 }
-                SpotlightHero(
-                    item = focusedItem,
-                    position = position,
-                    mediaRepository = mediaRepository
-                )
+                if (!embedded) {
+                    SpotlightHero(
+                        item = focusedItem,
+                        position = position,
+                        mediaRepository = mediaRepository
+                    )
+                }
 
                 if (showsBrowseControls) {
                     ViewAllToolbar(
@@ -312,7 +330,10 @@ internal fun ViewAllScreen(
                                             mediaRepository = mediaRepository,
                                             modifier = focusModifier,
                                             watchedViewAll = isWatchedViewAll,
-                                            onClick = { onItemClick(item) }
+                                            onClick = {
+                                                if (embedded) returnKey?.value = "all"
+                                                onItemClick(item)
+                                            }
                                         )
                                     }
 
@@ -320,6 +341,7 @@ internal fun ViewAllScreen(
                                         LaunchedEffect(Unit) {
                                             restoreFocusRequester.requestFocus()
                                             pendingFocus = false
+                                            if (embedded) returnKey?.value = null
                                         }
                                     }
                                 }
@@ -363,20 +385,22 @@ internal fun ViewAllScreen(
             }
         }
 
-        TvSidebarRail(
-            destinations = remember { onlineDestinations() },
-            currentRoute = if (isWatchedViewAll) {
-                DashboardDestination.Library.route
-            } else {
-                DashboardDestination.Home.route
-            },
-            onMoveRight = { runCatching { contentFocus.requestFocus() } },
-            onDestinationSelected = onDestinationSelected,
-            onRailFocusChanged = {
-                if (it) posterHadFocus = false
-            },
-            modifier = Modifier.align(Alignment.CenterStart)
-        )
+        if (!embedded) {
+            TvSidebarRail(
+                destinations = remember { onlineDestinations() },
+                currentRoute = if (isWatchedViewAll) {
+                    DashboardDestination.Library.route
+                } else {
+                    DashboardDestination.Home.route
+                },
+                onMoveRight = { runCatching { contentFocus.requestFocus() } },
+                onDestinationSelected = onDestinationSelected,
+                onRailFocusChanged = {
+                    if (it) posterHadFocus = false
+                },
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
+        }
     }
 
     openPanel?.let { panel ->
@@ -395,7 +419,7 @@ internal fun ViewAllScreen(
 }
 
 @Composable
-private fun PosterCard(
+internal fun PosterCard(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
     modifier: Modifier = Modifier,

@@ -254,7 +254,7 @@ internal fun ViewAllToolbar(
 }
 
 @Composable
-private fun ToolbarChip(
+internal fun ToolbarChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
@@ -285,7 +285,7 @@ private fun ToolbarChip(
 }
 
 @Composable
-private fun ChipText(text: String, color: Color) {
+internal fun ChipText(text: String, color: Color) {
     Text(text = text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }
 

@@ -20,6 +20,11 @@ private val RecentlyAddedLabels = mapOf(
     Preferences.RECENTLY_ADDED_DATE to R.string.home_layout_by_date
 )
 
+private val LibraryLayoutLabels = mapOf(
+    Preferences.LIBRARY_LAYOUT_TABS to R.string.home_layout_tabs,
+    Preferences.LIBRARY_LAYOUT_SPOTLIGHT to R.string.library_layout_spotlight
+)
+
 @Composable
 fun InterfaceSettingsScreen() {
     val context = LocalContext.current
@@ -41,6 +46,8 @@ fun InterfaceSettingsScreen() {
         .collectAsStateWithLifecycle(initialValue = preferences.getRecentlyAddedLayout())
     val hideWatchedEnabled by preferences.HideWatchedEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isHideWatchedEnabled())
+    val libraryLayout by preferences.LibraryLayout()
+        .collectAsStateWithLifecycle(initialValue = preferences.getLibraryLayout())
     val mergeVersionsEnabled by preferences.MergeVersionsEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isMergeVersionsEnabled())
     val themeMusicMode by preferences.themeMusicMode()
@@ -124,6 +131,26 @@ fun InterfaceSettingsScreen() {
         )
     )
 
+    val libraryLayoutGroup = SettingsGroup(
+        key = "library_layout",
+        icon = Icons.Rounded.GridView,
+        title = stringResource(R.string.settings_library_layout),
+        rows = listOf(
+            SettingsRow(
+                key = "library_layout_style",
+                icon = Icons.Rounded.GridView,
+                accentColor = AppColors.Teal,
+                title = stringResource(R.string.library_layout_style),
+                summary = stringResource(R.string.settings_library_layout_subtitle),
+                value = stringResource(LibraryLayoutLabels.getValue(libraryLayout)),
+                control = SettingsControl.Cycle,
+                onClick = {
+                    preferences.setLibraryLayout(LibraryLayoutLabels.keys.toList().after(libraryLayout))
+                }
+            )
+        )
+    )
+
     val detailsGroup = SettingsGroup(
         key = "details",
         icon = Icons.Rounded.Movie,
@@ -177,7 +204,7 @@ fun InterfaceSettingsScreen() {
 
     SettingsPage(
         title = stringResource(R.string.settings_interface),
-        groups = listOf(homeGroup, homeLayoutGroup, detailsGroup)
+        groups = listOf(homeGroup, homeLayoutGroup, libraryLayoutGroup, detailsGroup)
     )
 
     if (showVolumeDrawer) {

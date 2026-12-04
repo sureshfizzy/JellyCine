@@ -419,6 +419,10 @@ fun AppNavigation() {
                     contentType = contentType,
                     parentId = parentId,
                     title = title,
+                    onNavigateToViewAll = { rowType, rowId, rowTitle ->
+                        val encodedTitle = java.net.URLEncoder.encode(rowTitle, "UTF-8")
+                        navController.navigate("viewall/$rowType?parentId=${rowId.orEmpty()}&title=$encodedTitle")
+                    },
                     onDestinationSelected = { destination ->
                         navController.getBackStackEntry("dashboard")
                             .savedStateHandle[DASHBOARD_ROUTE_KEY] = destination.route
