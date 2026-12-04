@@ -29,7 +29,6 @@ private val offlineAllowedRoutes = setOf(
 @Composable
 fun DashboardShell(
     isNetworkAvailable: Boolean,
-    isOnline: Boolean,
     modifier: Modifier = Modifier,
     overlay: @Composable DashboardShellScope.() -> Unit = {},
     content: @Composable DashboardShellScope.(route: String) -> Unit
@@ -100,7 +99,7 @@ fun DashboardShell(
         }
     }
 
-    LaunchedEffect(currentRoute, isOnline) {
+    LaunchedEffect(currentRoute) {
         isBottomBarVisible = true
         accumulatedScrollPx = 0f
     }
@@ -208,7 +207,6 @@ fun DashboardShell(
             DashboardNavigationBar(
                 currentRoute = currentRoute,
                 isNetworkAvailable = isNetworkAvailable,
-                isOnline = isOnline,
                 onNavigate = navigateTo,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

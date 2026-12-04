@@ -75,7 +75,6 @@ fun DashboardContainer(
         }
     )
     val isNetworkAvailable = networkStatus.isAvailable
-    val isOnline = networkStatus == NetworkStatus.Online
     LaunchedEffect(authRepository, seerrRepository, isNetworkAvailable) {
         if (!isNetworkAvailable) return@LaunchedEffect
 
@@ -166,7 +165,6 @@ fun DashboardContainer(
 
     DashboardShell(
         isNetworkAvailable = isNetworkAvailable,
-        isOnline = isOnline,
         overlay = {
             BackHandler(enabled = currentRoute != DashboardDestination.Home.route) {
                 navigateTo(DashboardDestination.Home)
@@ -212,21 +210,13 @@ fun DashboardContainer(
             }
             DashboardDestination.Favorites.route -> {
                 ContentWrapper {
-                    if (isOnline) {
-                        MemoryScreen(
-                            mediaRepository = mediaRepository,
-                            authRepository = authRepository,
-                            modifier = Modifier.fillMaxSize(),
-                            onOpenScreenTime = { onNavigateToScreenTime() },
-                            onItemClick = onNavigateToMergedDetail
-                        )
-                    } else {
-                        MyMedia(
-                            onLibraryClick = { contentType, parentId, title ->
-                                onNavigateToViewAll(contentType.name, parentId, title)
-                            }
-                        )
-                    }
+                    MemoryScreen(
+                        mediaRepository = mediaRepository,
+                        authRepository = authRepository,
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenScreenTime = { onNavigateToScreenTime() },
+                        onItemClick = onNavigateToMergedDetail
+                    )
                 }
             }
             DashboardDestination.Settings.route -> {

@@ -32,7 +32,6 @@ val DashboardNavigationBarHeight = 68.dp
 fun DashboardNavigationBar(
     currentRoute: String?,
     isNetworkAvailable: Boolean,
-    isOnline: Boolean,
     onNavigate: (DashboardDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -140,7 +139,6 @@ fun DashboardNavigationBar(
                                 else -> Modifier.offset(x = -outerItemOffset)
                             },
                             destination = destination,
-                            isOnline = isOnline,
                             isSelected = currentRoute == destination.route,
                             onClick = { onNavigate(destination) }
                         )
@@ -158,7 +156,6 @@ fun DashboardNavigationBar(
                                 else -> Modifier.offset(x = outerItemOffset)
                             },
                             destination = destination,
-                            isOnline = isOnline,
                             isSelected = currentRoute == destination.route,
                             onClick = { onNavigate(destination) }
                         )
@@ -191,7 +188,6 @@ fun DashboardNavigationBar(
                     NavigationItem(
                         modifier = Modifier.width(offlineItemSlotWidth),
                         destination = destination,
-                        isOnline = true,
                         isSelected = currentRoute == destination.route,
                         itemWidth = 56.dp,
                         onClick = { onNavigate(destination) }
@@ -407,15 +403,11 @@ private fun FloatingSearchButton(
 private fun NavigationItem(
     modifier: Modifier = Modifier,
     destination: DashboardDestination,
-    isOnline: Boolean,
     isSelected: Boolean,
     itemWidth: Dp = 44.dp,
     onClick: () -> Unit
 ) {
-    val showsMyMedia = destination == DashboardDestination.Favorites && !isOnline
-    val title = stringResource(if (showsMyMedia) Res.string.my_media else destination.title)
-    val selectedIcon: ImageVector = if (showsMyMedia) Icons.Filled.PlayArrow else destination.selectedIcon
-    val unselectedIcon: ImageVector = if (showsMyMedia) Icons.Outlined.PlayArrow else destination.unselectedIcon
+    val title = stringResource(destination.title)
     val haptic = LocalHapticFeedback.current
     val iconTint by animateColorAsState(
         targetValue = if (isSelected) Color.White else Color.White.copy(alpha = 0.76f),
@@ -458,7 +450,7 @@ private fun NavigationItem(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isSelected) selectedIcon else unselectedIcon,
+                    imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
                     contentDescription = title,
                     tint = iconTint,
                     modifier = Modifier.size(24.dp)

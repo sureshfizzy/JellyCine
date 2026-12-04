@@ -159,10 +159,7 @@ private fun Dashboard(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        DashboardShell(
-            isNetworkAvailable = true,
-            isOnline = true
-        ) { route ->
+        DashboardShell(isNetworkAvailable = true) { route ->
             if (route == DashboardDestination.Home.route) {
                 HomeScreen(
                     mediaRepository = mediaRepository,
