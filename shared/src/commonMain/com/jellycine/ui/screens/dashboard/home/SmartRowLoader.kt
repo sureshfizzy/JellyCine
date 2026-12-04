@@ -4,6 +4,7 @@ import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.util.*
 import com.jellycine.playback.*
+import com.jellycine.resources.*
 import kotlinx.coroutines.*
 
 class SmartRowLoader(
@@ -91,7 +92,7 @@ object SmartRowRegistry {
 fun savedSmartRows(page: SmartRowPage, snapshot: PersistedHomeSnapshot?): List<SmartRowUi>? {
     SmartRowRegistry.page(page).takeIf { it.isNotEmpty() }?.let { return it }
     val rows = snapshot?.smartRows?.get(page.name).orEmpty()
-        .filter { it.titleId.isNotBlank() }
+        .filter { Res.allStringResources.containsKey("smart_row_${it.titleId}") }
         .map { SmartRowUi(it.key, it.titleId, it.items, argument = it.argument) }
     rows.forEach { SmartRowRegistry.put(it.viewAllId, it.items) }
     return rows.takeIf { it.isNotEmpty() }
