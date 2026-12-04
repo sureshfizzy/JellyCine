@@ -223,7 +223,7 @@ fun FeatureTab(
         heroSizing.carouselSidePadding(screenWidth, heroCardWidth)
     }
 
-    LaunchedEffect(featuredKeys, isLoading, selectedCategory, infiniteStartIndex) {
+    LaunchedEffect(featuredRowState, featuredKeys, isLoading, selectedCategory, infiniteStartIndex) {
         if (isLoading || resolvedFeaturedItems.value.size <= 1 || hasSeededCarousel) return@LaunchedEffect
         runCatching {
             featuredRowState.scrollToItem(infiniteStartIndex)
@@ -346,9 +346,10 @@ fun FeatureTab(
         featuredKeys,
         isLoading,
         autoScroll,
-        autoplayTrailersEnabled
+        autoplayTrailersEnabled,
+        hasSeededCarousel
     ) {
-        if (isLoading || resolvedFeaturedItems.value.size <= 1 || !autoScroll) return@LaunchedEffect
+        if (isLoading || resolvedFeaturedItems.value.size <= 1 || !autoScroll || !hasSeededCarousel) return@LaunchedEffect
 
         try {
             while (autoScroll) {
