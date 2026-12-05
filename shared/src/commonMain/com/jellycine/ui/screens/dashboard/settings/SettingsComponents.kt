@@ -47,7 +47,7 @@ fun SectionLabel(title: String) {
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = Color.White,
         modifier = Modifier.padding(start = 4.dp)
     )
 }

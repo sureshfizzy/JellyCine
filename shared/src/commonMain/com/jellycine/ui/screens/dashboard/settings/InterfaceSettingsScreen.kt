@@ -472,7 +472,7 @@ private fun SettingsLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = Color.White.copy(alpha = 0.72f),
+        color = Color.White,
         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
     )
 }
@@ -526,41 +526,41 @@ private fun FeatureCarouselSettingsItem(
         }
 
         if (checked) {
-            Text(
-                text = stringResource(Res.string.interface_feature_carousel_height),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.72f),
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-            )
-            CarouselHeightSelector(
-                selectedHeight = selectedHeight,
-                onHeightSelected = onHeightSelected,
-                accentColor = accentColor
-            )
-            
-            Text(
-                text = stringResource(Res.string.interface_feature_carousel_autoplay_trailers),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.72f),
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Column(modifier = Modifier.padding(start = 34.dp)) {
                 Text(
-                    text = stringResource(Res.string.interface_feature_carousel_autoplay_trailers_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.72f),
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(Res.string.interface_feature_carousel_height),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                Switch(
-                    checked = autoplayTrailersChecked,
-                    onCheckedChange = onAutoplayTrailersCheckedChange,
-                    colors = accentSwitchColors(accentColor)
+                CarouselHeightSelector(
+                    selectedHeight = selectedHeight,
+                    onHeightSelected = onHeightSelected,
+                    accentColor = accentColor
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(Res.string.interface_feature_carousel_autoplay_trailers),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White
+                        )
+                        Text(
+                            text = stringResource(Res.string.interface_feature_carousel_autoplay_trailers_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.72f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Switch(
+                        checked = autoplayTrailersChecked,
+                        onCheckedChange = onAutoplayTrailersCheckedChange,
+                        colors = accentSwitchColors(accentColor)
+                    )
+                }
             }
         }
     }
