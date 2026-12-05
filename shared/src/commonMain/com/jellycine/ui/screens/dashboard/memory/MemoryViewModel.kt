@@ -45,17 +45,28 @@ class MemoryViewModel(
             val items = loadScreenTimeItems(mediaRepository)
             val history = items.toPlayedEntries()
             val today = currentLocalDate()
+            val seriesGenres = loadSeriesGenres(items)
             _state.update {
                 it.copy(
                     isLoading = false,
                     history = history,
                     onThisDay = findOnThisDay(history, today),
-                    taste = buildTasteSummary(history, today),
+                    taste = buildTasteSummary(history, today, seriesGenres),
                     rewatch = findRewatchCandidates(history, today),
                     screenTime = summarizeScreenTime(items, today)
                 )
             }
         }
+    }
+
+    private suspend fun loadSeriesGenres(items: List<BaseItemDto>): Map<String, List<String>> {
+        if (items.none { it.type == "Episode" && it.genres.isNullOrEmpty() }) return emptyMap()
+        val series = mediaRepository.getUserItems(
+            includeItemTypes = "Series",
+            recursive = true,
+            fields = "Genres"
+        ).getOrNull()?.items.orEmpty()
+        return series.mapNotNull { show -> show.id?.let { id -> show.genres?.takeIf { it.isNotEmpty() }?.let { id to it } } }.toMap()
     }
 }
 
