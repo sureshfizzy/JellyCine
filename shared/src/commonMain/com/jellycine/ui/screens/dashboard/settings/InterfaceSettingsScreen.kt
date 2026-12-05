@@ -146,6 +146,7 @@ fun InterfaceSettingsScreen(
             contentPadding = PaddingValues(bottom = 96.dp)
         ) {
             item {
+                SettingsLabel(text = stringResource(Res.string.interface_section_layout))
                 SettingsSection {
                     ClickableSettingsItem(
                         icon = Icons.Rounded.ViewAgenda,
@@ -167,10 +168,11 @@ fun InterfaceSettingsScreen(
                         accentColor = AppColors.Purple,
                         showIconBackground = false
                     )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
+                }
+            }
+            item {
+                SettingsLabel(text = stringResource(Res.string.home))
+                SettingsSection {
                     FeatureCarouselSettingsItem(
                         icon = Icons.Rounded.ViewCarousel,
                         title = stringResource(Res.string.interface_feature_carousel),
@@ -181,38 +183,6 @@ fun InterfaceSettingsScreen(
                         onHeightSelected = preferences::setFeatureCarouselHeight,
                         autoplayTrailersChecked = autoplayTrailersEnabled,
                         onAutoplayTrailersCheckedChange = preferences::setFeatureCarouselAutoplayTrailersEnabled,
-                        accentColor = AppColors.Purple
-                    )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
-                    ThemeMusicSettingsItem(
-                        selectedMode = themeMusicMode,
-                        onModeSelected = preferences::setThemeMusicMode,
-                        accentColor = AppColors.Purple,
-                        volume = themeMusicVolume,
-                        onVolumeChanged = preferences::setThemeMusicVolume
-                    )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
-                    SelectionDialogSettingsItem(
-                        icon = Icons.Rounded.Translate,
-                        title = stringResource(Res.string.interface_trailer_language),
-                        subtitle = TrailerLanguageOptions.firstOrNull { it.first == trailerLanguage }?.second
-                            ?: trailerLanguageAppLabel,
-                        selectedValue = trailerLanguage,
-                        options = listOf(
-                            SelectionOption(
-                                Preferences.TRAILER_LANGUAGE_APP,
-                                trailerLanguageAppLabel,
-                                stringResource(Res.string.interface_trailer_language_subtitle),
-                                isDefault = true
-                            )
-                        ) + TrailerLanguageOptions.map { (code, name) -> SelectionOption(code, name, "") },
-                        onOptionSelected = preferences::setTrailerLanguage,
                         accentColor = AppColors.Purple
                     )
                     HorizontalDivider(
@@ -243,6 +213,64 @@ fun InterfaceSettingsScreen(
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                     )
+                    InterfaceSwitchItem(
+                        icon = Icons.Rounded.Business,
+                        title = stringResource(Res.string.interface_seerr_studios),
+                        subtitle = stringResource(Res.string.interface_seerr_studios_subtitle),
+                        checked = seerrStudiosEnabled,
+                        onCheckedChange = preferences::setSeerrStudiosEnabled,
+                        accentColor = AppColors.Orange
+                    )
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    InterfaceSwitchItem(
+                        icon = Icons.Rounded.Tv,
+                        title = stringResource(Res.string.interface_seerr_networks),
+                        subtitle = stringResource(Res.string.interface_seerr_networks_subtitle),
+                        checked = seerrNetworksEnabled,
+                        onCheckedChange = preferences::setSeerrNetworksEnabled,
+                        accentColor = AppColors.Cyan
+                    )
+                }
+            }
+            item {
+                SettingsLabel(text = stringResource(Res.string.interface_section_trailers_music))
+                SettingsSection {
+                    SelectionDialogSettingsItem(
+                        icon = Icons.Rounded.Translate,
+                        title = stringResource(Res.string.interface_trailer_language),
+                        subtitle = TrailerLanguageOptions.firstOrNull { it.first == trailerLanguage }?.second
+                            ?: trailerLanguageAppLabel,
+                        selectedValue = trailerLanguage,
+                        options = listOf(
+                            SelectionOption(
+                                Preferences.TRAILER_LANGUAGE_APP,
+                                trailerLanguageAppLabel,
+                                stringResource(Res.string.interface_trailer_language_subtitle),
+                                isDefault = true
+                            )
+                        ) + TrailerLanguageOptions.map { (code, name) -> SelectionOption(code, name, "") },
+                        onOptionSelected = preferences::setTrailerLanguage,
+                        accentColor = AppColors.Purple
+                    )
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    ThemeMusicSettingsItem(
+                        selectedMode = themeMusicMode,
+                        onModeSelected = preferences::setThemeMusicMode,
+                        accentColor = AppColors.Purple,
+                        volume = themeMusicVolume,
+                        onVolumeChanged = preferences::setThemeMusicVolume
+                    )
+                }
+            }
+            item {
+                SettingsLabel(text = stringResource(Res.string.settings_section_details))
+                SettingsSection {
                     InterfaceSwitchItem(
                         icon = Icons.AutoMirrored.Rounded.MergeType,
                         title = stringResource(Res.string.interface_merge_versions),
@@ -277,33 +305,6 @@ fun InterfaceSettingsScreen(
                             accentColor = AppColors.Teal
                         )
                     }
-                }
-            }
-            item {
-                SettingsLabel(
-                    text = stringResource(Res.string.interface_seerr_settings)
-                )
-                SettingsSection {
-                    InterfaceSwitchItem(
-                        icon = Icons.Rounded.Business,
-                        title = stringResource(Res.string.interface_seerr_studios),
-                        subtitle = stringResource(Res.string.interface_seerr_studios_subtitle),
-                        checked = seerrStudiosEnabled,
-                        onCheckedChange = preferences::setSeerrStudiosEnabled,
-                        accentColor = AppColors.Orange
-                    )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
-                    InterfaceSwitchItem(
-                        icon = Icons.Rounded.Tv,
-                        title = stringResource(Res.string.interface_seerr_networks),
-                        subtitle = stringResource(Res.string.interface_seerr_networks_subtitle),
-                        checked = seerrNetworksEnabled,
-                        onCheckedChange = preferences::setSeerrNetworksEnabled,
-                        accentColor = AppColors.Cyan
-                    )
                 }
             }
         }

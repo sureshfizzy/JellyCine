@@ -612,6 +612,8 @@
     <string name="interface_theme_music_no">No</string>
     <string name="interface_theme_music_once">Yes (one time)</string>
     <string name="interface_theme_music_endless">Endless</string>
+    <string name="interface_section_layout">Layout</string>
+    <string name="interface_section_trailers_music">Trailers &amp; Music</string>
     <string name="interface_trailer_language">Trailer Language</string>
     <string name="interface_trailer_language_subtitle">Play trailers in this language when available.</string>
     <string name="interface_trailer_language_app">App language</string>
