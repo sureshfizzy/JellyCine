@@ -1272,7 +1272,7 @@ class MediaRepository(
         tmdbApi.titleLogoUrl(tmdbType, tmdbId)
     }
 
-    suspend fun getTmdbExtras(item: BaseItemDto): List<MediaExtra> = withContext(ioDispatcher) {
+    suspend fun getTmdbExtras(item: BaseItemDto, language: String? = null): List<MediaExtra> = withContext(ioDispatcher) {
         if (!platform.isInternetAvailable()) return@withContext emptyList()
         val lookupItem = if (item.type.equals("Episode", ignoreCase = true) && !item.seriesId.isNullOrBlank()) {
             getItemById(item.seriesId!!).getOrNull() ?: item
@@ -1291,8 +1291,12 @@ class MediaRepository(
             lookupItem.type.equals("Movie", ignoreCase = true) -> "movie"
             else -> return@withContext emptyList()
         }
-        tmdbApi.fetchExtras(tmdbType, tmdbId)
+        tmdbApi.fetchExtras(tmdbType, tmdbId, language)
     }
+
+    suspend fun getLocalizedTrailerUrl(item: BaseItemDto, language: String): String? =
+        if (language.isBlank()) null
+        else getTmdbExtras(item, language).firstOrNull { it.type.equals("Trailer", ignoreCase = true) }?.url
 
     suspend fun getTrendingClips(
         filters: com.jellycine.data.model.ClipFeedFilters = com.jellycine.data.model.ClipFeedFilters()

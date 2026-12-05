@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.jellycine.ui.screens.detail.trailerLanguage
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
@@ -77,6 +78,7 @@ fun Dashboard(
         initialValue = NetworkModule.isInternetAvailable(appContext) ||
             NetworkModule.hasLocalNetworkTransport(appContext)
     )
+    val trailerLanguage = trailerLanguage(preferences)
     val autoplayTrailersEnabled by preferences.autoplayTrailersEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isAutoplayTrailersEnabled())
     val featureCarouselEnabled by preferences.FeatureCarouselEnabled()
@@ -577,6 +579,7 @@ fun Dashboard(
                             error = featuredQuery.error,
                             selectedCategory = selectedCategory,
                             autoplayTrailersEnabled = autoplayTrailersEnabled,
+                            trailerLanguage = trailerLanguage,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
                             onCategorySelected = { category ->

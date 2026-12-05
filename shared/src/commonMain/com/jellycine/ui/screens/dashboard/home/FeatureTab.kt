@@ -92,6 +92,7 @@ fun FeatureTab(
     selectedCategory: String = HomeCategory.HOME,
     carouselHeight: String = Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE,
     autoplayTrailersEnabled: Boolean = false,
+    trailerLanguage: String = "",
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
     trailerPlayer: (@Composable (url: String, modifier: Modifier, onCompleted: () -> Unit) -> Unit)? = null,
@@ -358,7 +359,8 @@ fun FeatureTab(
                 val currentItem = resolvedFeaturedItems.value.getOrNull(itemIndex)
 
                 val shouldPlayTrailer = isAutoplayAllowed && currentItem != null
-                val trailerUrl = currentItem?.remoteTrailers?.firstOrNull()?.url
+                val trailerUrl = currentItem?.let { mediaRepository.getLocalizedTrailerUrl(it, trailerLanguage) }
+                    ?: currentItem?.remoteTrailers?.firstOrNull()?.url
 
                 if (shouldPlayTrailer && !trailerUrl.isNullOrBlank()) {
                     currentPlayingTrailerUrl = trailerUrl

@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.data.repository.AuthRepositoryProvider
 import com.jellycine.preferences.Preferences
+import com.jellycine.ui.screens.dashboard.settings.TrailerLanguageOptions
 import com.jellycine.shared.R
 import kotlin.math.roundToInt
 import com.jellycine.ui.theme.AppColors
@@ -52,6 +53,9 @@ fun InterfaceSettingsScreen() {
         .collectAsStateWithLifecycle(initialValue = preferences.isMergeVersionsEnabled())
     val themeMusicMode by preferences.themeMusicMode()
         .collectAsStateWithLifecycle(initialValue = preferences.getThemeMusicMode())
+    val trailerLanguage by preferences.trailerLanguage()
+        .collectAsStateWithLifecycle(initialValue = preferences.getTrailerLanguage())
+    val trailerLanguageAppLabel = stringResource(R.string.interface_trailer_language_app)
     val themeMusicVolume by preferences.themeMusicVolume()
         .collectAsStateWithLifecycle(initialValue = preferences.getThemeMusicVolume())
     val volumePercent = (themeMusicVolume * 100).roundToInt()
@@ -176,6 +180,22 @@ fun InterfaceSettingsScreen() {
                 control = SettingsControl.Picker,
                 enabled = themeMusicMode != Preferences.THEME_MUSIC_NO,
                 onClick = { showVolumeDrawer = true }
+            ),
+            SettingsRow(
+                key = "trailer_language",
+                icon = Icons.Rounded.Translate,
+                accentColor = AppColors.Purple,
+                title = stringResource(R.string.interface_trailer_language),
+                summary = stringResource(R.string.interface_trailer_language_subtitle),
+                value = TrailerLanguageOptions.firstOrNull { it.first == trailerLanguage }?.second
+                    ?: trailerLanguageAppLabel,
+                control = SettingsControl.Cycle,
+                onClick = {
+                    preferences.setTrailerLanguage(
+                        (listOf(Preferences.TRAILER_LANGUAGE_APP) + TrailerLanguageOptions.map { it.first })
+                            .after(trailerLanguage)
+                    )
+                }
             ),
             SettingsRow(
                 key = "merge_versions",

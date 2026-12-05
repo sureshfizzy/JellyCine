@@ -52,6 +52,7 @@ fun FeatureTab(
     error: String? = null,
     selectedCategory: String = HomeCategory.HOME,
     autoplayTrailersEnabled: Boolean = false,
+    trailerLanguage: String = "",
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
     onCategorySelected: (String) -> Unit = {},
@@ -257,11 +258,25 @@ fun FeatureTab(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val trailerVisible = lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && verticalParallaxOffsetPx == 0f
 
-    LaunchedEffect(featuredKeys, isLoading, autoScroll, autoplayTrailersEnabled, currentHeroIndex) {
+    val localizedTrailerUrl by produceState<String?>(
+        initialValue = null,
+        resolvedFeaturedItems.value.getOrNull(currentHeroIndex)?.id,
+        trailerLanguage
+    ) {
+        value = null
+        val active = resolvedFeaturedItems.value.getOrNull(currentHeroIndex) ?: return@produceState
+        if (trailerLanguage.isNotBlank()) {
+            value = mediaRepository.getLocalizedTrailerUrl(active, trailerLanguage)
+        }
+    }
+
+    LaunchedEffect(featuredKeys, isLoading, autoScroll, autoplayTrailersEnabled, currentHeroIndex, localizedTrailerUrl) {
         trailerCompleted = false
         if (isLoading || !autoScroll) return@LaunchedEffect
-        val hasTrailer = autoplayTrailersEnabled &&
-            !resolvedFeaturedItems.value.getOrNull(currentHeroIndex)?.remoteTrailers?.firstOrNull()?.url.isNullOrBlank()
+        val hasTrailer = autoplayTrailersEnabled && (
+            localizedTrailerUrl != null ||
+                !resolvedFeaturedItems.value.getOrNull(currentHeroIndex)?.remoteTrailers?.firstOrNull()?.url.isNullOrBlank()
+            )
         if (hasTrailer) {
             withTimeoutOrNull(60_000L) { snapshotFlow { trailerCompleted }.first { it } }
         } else {
@@ -287,7 +302,7 @@ fun FeatureTab(
                     if (activeItem != null) {
                         FeatureHeroCard(
                             item = activeItem,
-                            trailerUrl = activeItem.remoteTrailers?.firstOrNull()?.url
+                            trailerUrl = (localizedTrailerUrl ?: activeItem.remoteTrailers?.firstOrNull()?.url)
                                 ?.takeIf { autoplayTrailersEnabled && !trailerCompleted },
                             trailerVisible = trailerVisible,
                             onTrailerCompleted = { trailerCompleted = true },

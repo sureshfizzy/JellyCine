@@ -338,7 +338,15 @@ fun rememberDetailContentState(
         }
     }
 
-    val selectedRemoteTrailer = remember(item.remoteTrailers) {
+    val trailerLanguage = trailerLanguage(preferences)
+    var localizedTrailerUrl by remember(item.id, trailerLanguage) { mutableStateOf<String?>(null) }
+    LaunchedEffect(item.id, trailerLanguage) {
+        localizedTrailerUrl = mediaRepository.getLocalizedTrailerUrl(item, trailerLanguage)
+    }
+
+    val selectedRemoteTrailer = remember(item.remoteTrailers, localizedTrailerUrl) {
+        val localized = localizedTrailerUrl?.let { MediaUrl(url = it, name = item.name) }
+        if (localized != null) return@remember localized
         item.remoteTrailers
             .orEmpty()
             .filter { trailer -> !trailer.url.isNullOrBlank() }

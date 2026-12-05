@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
+import com.jellycine.ui.screens.detail.trailerLanguage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,7 @@ fun HomeScreen(
         .collectAsState(initial = preferences?.isFeatureCarouselEnabled() ?: true)
     val featureCarouselHeight by (preferences?.FeatureCarouselHeight() ?: flowOf(Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE))
         .collectAsState(initial = preferences?.getFeatureCarouselHeight() ?: Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE)
+    val trailerLanguage = preferences?.let { trailerLanguage(it) }.orEmpty()
     val autoplayTrailersEnabled by (preferences?.autoplayTrailersEnabled() ?: flowOf(false))
         .collectAsState(initial = preferences?.isAutoplayTrailersEnabled() ?: false)
     LaunchedEffect(featureCarouselEnabled) {
@@ -123,6 +125,7 @@ fun HomeScreen(
                         selectedCategory = state.selectedCategory,
                         carouselHeight = featureCarouselHeight,
                         autoplayTrailersEnabled = autoplayTrailersEnabled,
+                        trailerLanguage = trailerLanguage,
                         verticalParallaxOffsetPx = parallaxOffsetPx,
                         onItemClick = onItemClick,
                         topBar = {

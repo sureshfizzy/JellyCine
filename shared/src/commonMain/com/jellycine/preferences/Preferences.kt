@@ -24,6 +24,7 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_FEATURE_CAROUSEL_AUTOPLAY_TRAILERS = "feature_carousel_autoplay_trailers"
         private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
         private const val KEY_THEME_MUSIC_MODE = "theme_music_mode"
+        private const val KEY_TRAILER_LANGUAGE = "trailer_language"
         private const val KEY_THEME_MUSIC_VOLUME = "theme_music_volume"
         private const val KEY_RECENTLY_ADDED_LAYOUT = "recently_added_layout"
         private const val KEY_HIDE_WATCHED_ENABLED = "hide_watched_enabled"
@@ -47,6 +48,7 @@ class Preferences(private val prefs: KeyValueStore) {
         const val FEATURE_CAROUSEL_HEIGHT_LARGE = "large"
         const val FEATURE_CAROUSEL_HEIGHT_MEDIUM = "medium"
         const val FEATURE_CAROUSEL_HEIGHT_SMALL = "small"
+        const val TRAILER_LANGUAGE_APP = "app"
         const val THEME_MUSIC_NO = "no"
         const val THEME_MUSIC_ONCE = "once"
         const val THEME_MUSIC_ENDLESS = "endless"
@@ -280,6 +282,21 @@ class Preferences(private val prefs: KeyValueStore) {
         prefs.changes
             .filter { key -> key == null || key == KEY_THEME_MUSIC_MODE }
             .collect { emit(getThemeMusicMode()) }
+    }.distinctUntilChanged()
+
+    fun getTrailerLanguage(): String {
+        return prefs.getString(KEY_TRAILER_LANGUAGE, TRAILER_LANGUAGE_APP) ?: TRAILER_LANGUAGE_APP
+    }
+
+    fun setTrailerLanguage(language: String) {
+        prefs.putString(KEY_TRAILER_LANGUAGE, language)
+    }
+
+    fun trailerLanguage(): Flow<String> = flow {
+        emit(getTrailerLanguage())
+        prefs.changes
+            .filter { key -> key == null || key == KEY_TRAILER_LANGUAGE }
+            .collect { emit(getTrailerLanguage()) }
     }.distinctUntilChanged()
 
     fun getThemeMusicVolume(): Float {

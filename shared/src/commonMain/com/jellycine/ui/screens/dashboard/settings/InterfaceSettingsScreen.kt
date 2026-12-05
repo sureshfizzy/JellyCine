@@ -23,9 +23,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.preferences.Preferences
+import com.jellycine.ui.components.common.SelectionOption
 import com.jellycine.ui.components.common.ThemeMusicSettingsItem
 import com.jellycine.data.repository.AuthRepository
 import com.jellycine.ui.theme.AppColors
+
+val TrailerLanguageOptions = listOf(
+    "en" to "English",
+    "hi" to "हिन्दी",
+    "ta" to "தமிழ்",
+    "te" to "తెలుగు",
+    "ml" to "മലയാളം",
+    "es" to "Español",
+    "fr" to "Français",
+    "de" to "Deutsch",
+    "it" to "Italiano",
+    "pt" to "Português",
+    "ru" to "Русский",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "zh" to "中文",
+    "ar" to "العربية",
+    "tr" to "Türkçe"
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -46,6 +66,9 @@ fun InterfaceSettingsScreen(
         .collectAsStateWithLifecycle(
             initialValue = preferences.getFeatureCarouselHeight()
         )
+    val trailerLanguage by preferences.trailerLanguage()
+        .collectAsStateWithLifecycle(initialValue = preferences.getTrailerLanguage())
+    val trailerLanguageAppLabel = stringResource(Res.string.interface_trailer_language_app)
     val autoplayTrailersEnabled by preferences.autoplayTrailersEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isAutoplayTrailersEnabled()
@@ -170,6 +193,27 @@ fun InterfaceSettingsScreen(
                         accentColor = AppColors.Purple,
                         volume = themeMusicVolume,
                         onVolumeChanged = preferences::setThemeMusicVolume
+                    )
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    SelectionDialogSettingsItem(
+                        icon = Icons.Rounded.Translate,
+                        title = stringResource(Res.string.interface_trailer_language),
+                        subtitle = TrailerLanguageOptions.firstOrNull { it.first == trailerLanguage }?.second
+                            ?: trailerLanguageAppLabel,
+                        selectedValue = trailerLanguage,
+                        options = listOf(
+                            SelectionOption(
+                                Preferences.TRAILER_LANGUAGE_APP,
+                                trailerLanguageAppLabel,
+                                stringResource(Res.string.interface_trailer_language_subtitle),
+                                isDefault = true
+                            )
+                        ) + TrailerLanguageOptions.map { (code, name) -> SelectionOption(code, name, "") },
+                        onOptionSelected = preferences::setTrailerLanguage,
+                        accentColor = AppColors.Purple
                     )
                     HorizontalDivider(
                         thickness = 1.dp,

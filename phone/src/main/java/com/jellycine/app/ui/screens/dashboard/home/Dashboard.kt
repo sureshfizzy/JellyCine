@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.jellycine.ui.screens.detail.trailerLanguage
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
@@ -93,6 +94,7 @@ fun Dashboard(
         .collectAsStateWithLifecycle(
             initialValue = preferences.getFeatureCarouselHeight()
         )
+    val trailerLanguage = trailerLanguage(preferences)
     val autoplayTrailersEnabled by preferences.autoplayTrailersEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isAutoplayTrailersEnabled()
@@ -673,6 +675,7 @@ fun Dashboard(
                             selectedCategory = selectedCategory,
                             carouselHeight = featureCarouselHeight,
                             autoplayTrailersEnabled = autoplayTrailersEnabled,
+                            trailerLanguage = trailerLanguage,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
                             trailerPlayer = { url, modifier, onCompleted ->

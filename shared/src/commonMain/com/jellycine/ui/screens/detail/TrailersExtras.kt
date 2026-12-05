@@ -20,8 +20,22 @@ import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.MediaRepository
+import com.jellycine.preferences.Preferences
+import androidx.compose.ui.text.intl.Locale
 import com.jellycine.resources.*
 import com.jellycine.ui.theme.AppColors
+
+@Composable
+fun trailerLanguage(preferences: Preferences): String {
+    val selected by preferences.trailerLanguage()
+        .collectAsState(initial = preferences.getTrailerLanguage())
+    val appLanguage = Locale.current.language
+    return when {
+        selected != Preferences.TRAILER_LANGUAGE_APP -> selected
+        appLanguage == "en" -> ""
+        else -> appLanguage
+    }
+}
 
 @Composable
 fun TrailersExtrasSection(

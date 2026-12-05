@@ -97,9 +97,13 @@ internal class TmdbApi(
         return imageUrl(titleLogoPath(mediaType, tmdbId), size)
     }
 
-    suspend fun fetchExtras(mediaType: String, tmdbId: String): List<MediaExtra> = runCatching {
+    suspend fun fetchExtras(mediaType: String, tmdbId: String, language: String? = null): List<MediaExtra> = runCatching {
         client.get("https://api.themoviedb.org/3/$mediaType/$tmdbId/videos") {
             parameter("api_key", apiKey)
+            language?.let {
+                parameter("language", it)
+                parameter("include_video_language", it)
+            }
         }.body<TmdbVideosResponse>()
             .results
             .toRawVideos()
