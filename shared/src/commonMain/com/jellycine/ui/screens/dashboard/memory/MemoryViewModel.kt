@@ -13,7 +13,6 @@ data class MemoryUiState(
     val history: List<PlayedEntry> = emptyList(),
     val onThisDay: List<PlayedEntry> = emptyList(),
     val taste: TasteSummary? = null,
-    val rewatch: List<PlayedEntry> = emptyList(),
     /** Null when nothing was watched this year. */
     val screenTime: ScreenTimeUiState? = null,
     val serverName: String? = null,
@@ -52,7 +51,6 @@ class MemoryViewModel(
                     history = history,
                     onThisDay = findOnThisDay(history, today),
                     taste = buildTasteSummary(history, today, seriesGenres),
-                    rewatch = findRewatchCandidates(history, today),
                     screenTime = summarizeScreenTime(items, today)
                 )
             }

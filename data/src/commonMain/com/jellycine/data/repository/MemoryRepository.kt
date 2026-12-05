@@ -6,9 +6,6 @@ import kotlin.math.ln
 import kotlinx.datetime.*
 
 private const val TASTE_FADE_DAYS = 90.0
-const val REWATCH_MIN_YEARS = 2
-private const val REWATCH_MIN_AGE_DAYS = REWATCH_MIN_YEARS * 365
-private const val REWATCH_LIMIT = 12
 private const val TOP_COUNT = 4
 private const val SERIES_BONUS = 0.25
 private const val DAY_PART_MIN_WATCHES = 5
@@ -40,13 +37,6 @@ fun findOnThisDay(history: List<PlayedEntry>, today: LocalDate): List<PlayedEntr
                 .thenByDescending { it.item.runMinutes() }
         )
         .distinctBy { it.date.year }
-
-fun findRewatchCandidates(history: List<PlayedEntry>, today: LocalDate): List<PlayedEntry> =
-    history
-        .filter { it.item.type == "Movie" && it.date.daysUntil(today) >= REWATCH_MIN_AGE_DAYS }
-        .filter { it.item.userData?.isFavorite == true || (it.item.userData?.playCount ?: 0) > 1 }
-        .sortedBy { it.date }
-        .take(REWATCH_LIMIT)
 
 fun buildTasteSummary(
     history: List<PlayedEntry>,

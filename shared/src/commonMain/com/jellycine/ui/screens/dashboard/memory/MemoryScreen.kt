@@ -56,7 +56,7 @@ private val DayPart.sentence: StringResource
         DayPart.NIGHT -> Res.string.memory_taste_nights
     }
 
-/** The Memory tab: past watches on this day, a Screen Time summary, taste and rewatch picks. */
+/** The Memory tab: past watches on this day, a Screen Time summary, and taste. */
 @Composable
 fun MemoryScreen(
     mediaRepository: MediaRepository,
@@ -97,9 +97,6 @@ fun MemoryScreen(
         state.taste?.let { taste ->
             item(key = "taste") { Taste(taste, state.history.size, mediaRepository, onItemClick) }
         }
-        if (state.rewatch.isNotEmpty()) {
-            item(key = "rewatch") { Rewatch(state.rewatch, mediaRepository, onItemClick) }
-        }
     }
 }
 
@@ -138,8 +135,7 @@ private fun PosterTile(
     item: BaseItemDto,
     mediaRepository: MediaRepository,
     modifier: Modifier,
-    onClick: (BaseItemDto) -> Unit,
-    caption: String? = null
+    onClick: (BaseItemDto) -> Unit
 ) {
     val url = rememberImageUrl(
         itemId = item.artworkId, width = 360, quality = 85,
@@ -153,7 +149,6 @@ private fun PosterTile(
             item.title, fontSize = 11.sp, color = Color.White, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
         )
-        if (caption != null) Text(caption, fontSize = 11.sp, color = Muted)
     }
 }
 
@@ -363,25 +358,6 @@ private fun Taste(
                         .padding(top = 12.dp)
                         .border(BorderStroke(1.dp, AppColors.Border), Pill)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Rewatch(
-    entries: List<PlayedEntry>,
-    mediaRepository: MediaRepository,
-    onItemClick: (BaseItemDto) -> Unit
-) {
-    val thisYear = currentLocalDate().year
-    Section(stringResource(Res.string.memory_rewatch), stringResource(Res.string.memory_rewatch_subtitle, REWATCH_MIN_YEARS)) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(entries, key = { it.item.id.orEmpty() }) { entry ->
-                PosterTile(
-                    entry.item, mediaRepository, Modifier.width(112.dp), onItemClick,
-                    caption = stringResource(Res.string.memory_last_seen_years, thisYear - entry.date.year)
                 )
             }
         }

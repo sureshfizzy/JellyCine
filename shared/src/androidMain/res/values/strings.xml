@@ -190,9 +190,6 @@
     <string name="memory_taste_nights">You watch most often at night</string>
     <string name="memory_shaped_by">Shaped by</string>
     <string name="memory_taste_decade">Favorite decade: %1$ds</string>
-    <string name="memory_rewatch">Worth a rewatch</string>
-    <string name="memory_rewatch_subtitle">Not seen in %1$d+ years</string>
-    <string name="memory_last_seen_years">Last seen %1$d yrs ago</string>
 
     <plurals name="my_media_libraries_available">
         <item quantity="one">%1$d library available</item>
