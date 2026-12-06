@@ -46,25 +46,33 @@ class MemoryViewModel(
             }
         }
         viewModelScope.launch {
-            val headers = mediaRepository.getImageAuthHeaders()
-            _state.update { it.copy(imageHeaders = headers) }
-            mediaRepository.getUserViews().getOrNull()?.items?.let { views -> _state.update { it.copy(libraries = views) } }
-            mediaRepository.getUserProfileImageUrl()?.let { url -> _state.update { it.copy(profileImageUrl = url) } }
+            authRepository.observeActiveSession()
+                .distinctUntilChangedBy { it.activeServerId to it.username }
+                .collectLatest { session ->
+                    pickerLoading = false
+                    _state.value = MemoryUiState(serverName = session.serverName, serverType = session.serverType)
+                    load()
+                }
         }
-        viewModelScope.launch {
-            val items = loadScreenTimeItems(mediaRepository)
-            val history = items.toPlayedEntries()
-            val today = currentLocalDate()
-            val series = loadSeries(items)
-            _state.update {
-                it.copy(
-                    isLoading = false,
-                    history = history,
-                    onThisDay = findOnThisDay(history, today),
-                    taste = buildTasteSummary(history, today, series),
-                    screenTime = summarizeScreenTime(items, today)
-                )
-            }
+    }
+
+    private suspend fun load() {
+        val headers = mediaRepository.getImageAuthHeaders()
+        _state.update { it.copy(imageHeaders = headers) }
+        mediaRepository.getUserViews().getOrNull()?.items?.let { views -> _state.update { it.copy(libraries = views) } }
+        mediaRepository.getUserProfileImageUrl()?.let { url -> _state.update { it.copy(profileImageUrl = url) } }
+        val items = loadScreenTimeItems(mediaRepository)
+        val history = items.toPlayedEntries()
+        val today = currentLocalDate()
+        val series = loadSeries(items)
+        _state.update {
+            it.copy(
+                isLoading = false,
+                history = history,
+                onThisDay = findOnThisDay(history, today),
+                taste = buildTasteSummary(history, today, series),
+                screenTime = summarizeScreenTime(items, today)
+            )
         }
     }
 

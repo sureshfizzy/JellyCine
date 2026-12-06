@@ -58,6 +58,7 @@ fun MemoryScreen(
     authRepository: AuthRepository,
     modifier: Modifier = Modifier,
     onOpenScreenTime: (ScreenTimePeriod) -> Unit = {},
+    onProfileClick: () -> Unit = {},
     onOpenGenre: (String, String, String, String) -> Unit = { _, _, _, _ -> },
     onItemClick: (BaseItemDto) -> Unit = {}
 ) {
@@ -77,7 +78,7 @@ fun MemoryScreen(
                         imageUrl = state.profileImageUrl,
                         serverTypeRaw = state.serverType,
                         imageHeaders = state.imageHeaders,
-                        onClick = {},
+                        onClick = onProfileClick,
                         modifier = Modifier.size(34.dp)
                     )
                 }

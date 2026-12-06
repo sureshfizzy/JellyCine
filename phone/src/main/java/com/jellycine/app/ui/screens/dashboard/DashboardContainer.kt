@@ -104,7 +104,8 @@ fun DashboardContainer(
     }
     val mediaRepository = remember(appContext) { MediaRepositoryProvider.getInstance(appContext) }
     var accountProfileImageUrl by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(accountSessionSnapshot.activeServerId, accountSessionSnapshot.username) {
+        accountProfileImageUrl = null
         val url = withContext(Dispatchers.IO) {
             mediaRepository.getUserProfileImageUrl()
         }
@@ -216,6 +217,7 @@ fun DashboardContainer(
                         authRepository = authRepository,
                         modifier = Modifier.fillMaxSize(),
                         onOpenScreenTime = { onNavigateToScreenTime() },
+                        onProfileClick = { showAccountSheet = true },
                         onOpenGenre = onNavigateToGenre,
                         onItemClick = onNavigateToMergedDetail
                     )
