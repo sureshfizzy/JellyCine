@@ -729,7 +729,7 @@ private fun FeatureHeroCard(
                                 0.0f to Color.Black.copy(alpha = 0.18f),
                                 0.50f to Color.Transparent,
                                 0.78f to Color.Black.copy(alpha = heroSizing.lowerGradientAlpha),
-                                1.0f to Color.Black.copy(alpha = heroSizing.bottomGradientAlpha)
+                                1.0f to Color.Black.copy(alpha = 0.9f)
                             )
                         )
                     )
@@ -741,9 +741,10 @@ private fun FeatureHeroCard(
                     .height(heroSizing.bottomFadeHeight)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = heroSizing.bottomGradientAlpha)
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.5f to Color.Black.copy(alpha = heroSizing.bottomGradientAlpha),
+                                1.0f to Color.Black
                             )
                         )
                     )
@@ -759,7 +760,7 @@ private fun FeatureHeroCard(
                                 0.0f to Color.Transparent,
                                 0.45f to Color.Black.copy(alpha = heroSizing.bottomEdgeAlpha * 0.22f),
                                 0.78f to Color.Black.copy(alpha = heroSizing.bottomEdgeAlpha * 0.62f),
-                                1.0f to Color.Black.copy(alpha = heroSizing.bottomEdgeAlpha)
+                                1.0f to Color.Black
                             )
                         )
                     )
