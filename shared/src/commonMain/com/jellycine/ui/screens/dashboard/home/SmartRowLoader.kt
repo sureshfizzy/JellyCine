@@ -23,10 +23,11 @@ class SmartRowLoader(
         val event = UserDataRefreshSignals.refreshEvent.value
         val readyTaste = taste?.takeIf { event == tasteEvent } ?: coroutineScope {
             val history = async { mediaRepository.getSmartRowHistory().getOrNull().orEmpty() }
+            val episodes = async { mediaRepository.getSmartRowEpisodeHistory().getOrNull().orEmpty() }
             val favorites = async { mediaRepository.getSmartRowFavorites().getOrNull().orEmpty() }
             val played = readyIndex.entries.flatMap { it.items }.filter { it.userData?.played == true }.mapNotNull { it.id }.toSet()
             val library = readyIndex.titles(true) + readyIndex.titles(false)
-            SmartRowTaste.from(history.await(), favorites.await(), played, library)
+            SmartRowTaste.from(history.await(), episodes.await(), favorites.await(), played, library, readyIndex.canonicalSeries)
         }.also {
             taste = it
             tasteEvent = event

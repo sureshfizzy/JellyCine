@@ -978,6 +978,20 @@ class MediaRepository(
         }
     }
 
+    suspend fun getSmartRowEpisodeHistory(): Result<List<BaseItemDto>> {
+        return getUserItems(
+            includeItemTypes = "Episode",
+            recursive = true,
+            filters = "IsPlayed",
+            sortBy = "DatePlayed",
+            sortOrder = "Descending",
+            limit = SMART_ROW_HISTORY_LIMIT,
+            fields = "UserData"
+        ).map { result ->
+            result.items.orEmpty().filter { it.seriesId != null }
+        }
+    }
+
     suspend fun getSmartRowFavorites(): Result<List<BaseItemDto>> {
         return getUserItems(
             includeItemTypes = "Movie,Series",

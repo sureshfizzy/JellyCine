@@ -82,6 +82,7 @@ class SmartRowEntry(val spec: SmartRowSpec, val items: List<BaseItemDto>)
 
 class SmartRowIndex(movies: List<BaseItemDto>, series: List<BaseItemDto>) {
     private val clean = mapOf(true to movies.smartRowTitles(), false to series.smartRowTitles())
+    val canonicalSeries: Map<String, BaseItemDto> = series.smartRowCanonical()
     val entries: List<SmartRowEntry> = SmartRowCatalog.rows.filter { it.slot != "page" }.mapNotNull { spec ->
         val hits = titles(spec.movies).filter { spec.matches(it) }
         if (hits.size >= SmartRowConfig.MinTitlesPerRow) SmartRowEntry(spec, hits) else null
@@ -101,11 +102,18 @@ internal fun List<BaseItemDto>.smartRowTitles(): List<BaseItemDto> {
         .sortedWith(compareByDescending { it.rating() })
 }
 
+internal fun List<BaseItemDto>.smartRowCanonical(): Map<String, BaseItemDto> {
+    fun key(item: BaseItemDto) = item.name.orEmpty().trim().lowercase() to item.productionYear
+    val kept = smartRowTitles().associateBy { key(it) }
+    return mapNotNull { item -> item.id?.let { id -> kept[key(item)]?.let { id to it } } }.toMap()
+}
+
 class SmartRowTaste(
     private val genres: Map<String, Float>,
     private val decades: Map<String, Float>,
     private val confidence: Float,
     val playedIds: Set<String>,
+    val watchedIds: Set<String>,
     val lastMovie: BaseItemDto?,
     val lastSeries: BaseItemDto?
 ) {
@@ -118,11 +126,29 @@ class SmartRowTaste(
 
     companion object {
         fun from(
-            history: List<BaseItemDto>,
+            recent: List<BaseItemDto>,
+            episodes: List<BaseItemDto>,
             favorites: List<BaseItemDto>,
             playedIds: Set<String>,
-            library: List<BaseItemDto>
+            library: List<BaseItemDto>,
+            canonicalSeries: Map<String, BaseItemDto>
         ): SmartRowTaste {
+            val episodeSeries = episodes
+                .mapNotNull { episode ->
+                    val id = episode.seriesId ?: return@mapNotNull null
+                    (recent.firstOrNull { it.id == id } ?: canonicalSeries[id])?.let { it to episode }
+                }
+                .groupBy { it.first.id }
+                .values
+                .map { watched ->
+                    val base = watched.first().first
+                    base.copy(userData = (base.userData ?: UserItemDataDto()).copy(lastPlayedDate = watched.first().second.userData?.lastPlayedDate))
+                }
+            val episodeSeriesIds = episodeSeries.mapNotNull { it.id }.toSet()
+            val history = (recent.filter { it.id !in episodeSeriesIds } + episodeSeries)
+                .sortedByDescending { it.userData?.lastPlayedDate.orEmpty() }
+            val unwatchedIds = recent.filter { it.userData?.played != true }.mapNotNull { it.id }.toSet()
+            val watchedIds = playedIds - unwatchedIds + recent.filter { it.userData?.played == true }.mapNotNull { it.id }
             val today = currentLocalDate().toEpochDays().toLong()
             val favoriteIds = favorites.mapNotNull { it.id }.toSet()
             val signals = favorites.map { it to FavoriteStrength } +
@@ -147,7 +173,8 @@ class SmartRowTaste(
                 genres = affinity { it.genres.orEmpty() },
                 decades = affinity { listOfNotNull(it.decade()) },
                 confidence = positives / (positives + ConfidenceHalf),
-                playedIds = playedIds + history.mapNotNull { it.id },
+                playedIds = playedIds + recent.mapNotNull { it.id },
+                watchedIds = watchedIds,
                 lastMovie = history.firstOrNull { it.type == "Movie" && it.genres.orEmpty().size >= SeedGenres },
                 lastSeries = history.firstOrNull { it.type == "Series" && it.genres.orEmpty().size >= SeedGenres }
             )
@@ -250,7 +277,7 @@ object SmartRowEngine {
         fun score(item: BaseItemDto) = titleScores.getOrPut(item.id) { taste.score(item) }
         val rawFit = candidates.associateWith { entry ->
             entry.items.asSequence()
-                .filter { it.id !in taste.playedIds && it.userData?.played != true }
+                .filter { it.id !in taste.playedIds }
                 .map { score(it) }
                 .sortedDescending()
                 .take(FitItems)
@@ -313,7 +340,7 @@ object SmartRowEngine {
         val rows = mutableListOf<SmartRowUi>()
         val eligible = { item: BaseItemDto ->
             val id = item.id
-            id != null && id !in used && !(hideWatched && item.userData?.played == true)
+            id != null && id !in used && !(hideWatched && id in taste.watchedIds)
         }
         val pool = candidates.flatMap { it.items.take(SmartRowConfig.TopPoolSize) }.distinctBy { it.id }
         val unseen = pool.filter { it.id !in taste.playedIds && eligible(it) && it.passesPersonalFloor() }
@@ -337,7 +364,7 @@ object SmartRowEngine {
         if (seedItem != null) {
             val seedGenres = seedItem.genres.orEmpty().toSet()
             val similarAll = index.titles(seedItem.type != "Series")
-                .filter { it.id != seedItem.id && it.id !in taste.playedIds && it.userData?.played != true && it.passesPersonalFloor() }
+                .filter { it.id != seedItem.id && it.id !in taste.playedIds && it.passesPersonalFloor() }
                 .filter { candidate -> candidate.genres.orEmpty().count { it in seedGenres } >= SeedGenres }
                 .take(SmartRowConfig.ViewAllLimit)
             val similar = similarAll.filter(eligible).take(SmartRowConfig.ItemsPerRow)
@@ -374,7 +401,7 @@ object SmartRowEngine {
         ordered.forEach { entry ->
             val items = previews[entry] ?: return@forEach
             stats.recordShown(entry.spec.key, day)
-            rows += SmartRowUi(entry.spec.key, entry.spec.id, items, entry.items.filterNot { hideWatched && it.userData?.played == true })
+            rows += SmartRowUi(entry.spec.key, entry.spec.id, items, entry.items.filterNot { hideWatched && it.id in taste.watchedIds })
         }
         return rows
     }
