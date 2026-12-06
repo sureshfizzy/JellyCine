@@ -90,80 +90,13 @@ fun DashboardContainer(
     }
 
     var showAccountSheet by remember { mutableStateOf(false) }
-    var showUserSwitchDialog by remember { mutableStateOf(false) }
-    val accountSessionSnapshot by authRepository.observeActiveSession()
-        .collectAsStateWithLifecycle(initialValue = authRepository.getActiveSessionSnapshot())
-    val accountActiveServer = remember(accountSessionSnapshot.savedServers, accountSessionSnapshot.activeServerId) {
-        accountSessionSnapshot.savedServers.firstOrNull { it.id == accountSessionSnapshot.activeServerId }
-    }
-    val accountUsersForServer = remember(accountSessionSnapshot.savedServers, accountActiveServer) {
-        val serverUrl = accountActiveServer?.serverUrl
-        if (serverUrl != null) {
-            accountSessionSnapshot.savedServers.filter { it.serverUrl == serverUrl }
-        } else emptyList()
-    }
     val mediaRepository = remember(appContext) { MediaRepositoryProvider.getInstance(appContext) }
-    var accountProfileImageUrl by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(accountSessionSnapshot.activeServerId, accountSessionSnapshot.username) {
-        accountProfileImageUrl = null
-        val url = withContext(Dispatchers.IO) {
-            mediaRepository.getUserProfileImageUrl()
-        }
-        if (!url.isNullOrBlank()) accountProfileImageUrl = url
-    }
-    val scope = rememberCoroutineScope()
-    val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
-        ServerSwitchViewModel(appContext as android.app.Application)
-    }
-    val serverSwitchUiState by serverSwitchViewModel.uiState.collectAsStateWithLifecycle()
-
-    if (showAccountSheet) {
-        AccountOverview(
-            userName = accountSessionSnapshot.username,
-            serverName = accountActiveServer?.serverName,
-            profileImageUrl = accountProfileImageUrl,
-            serverTypeRaw = accountSessionSnapshot.serverType,
-            canChangeUser = accountUsersForServer.isNotEmpty(),
-            onDismiss = { showAccountSheet = false },
-            onChangeUser = {
-                showAccountSheet = false
-                showUserSwitchDialog = true
-            },
-            onLogout = {
-                showAccountSheet = false
-                scope.launch {
-                    authRepository.logout()
-                    onLogout()
-                }
-            }
-        )
-    }
-
-    if (showUserSwitchDialog) {
-        UserSwitchDialog(
-            users = accountUsersForServer,
-            activeServerId = accountSessionSnapshot.activeServerId,
-            serverName = accountActiveServer?.serverName,
-            isSwitching = serverSwitchUiState.isBusy,
-            showRemoveAction = false,
-            onDismiss = { showUserSwitchDialog = false },
-            onAddUser = {
-                showUserSwitchDialog = false
-                val serverUrl = accountActiveServer?.serverUrl
-                if (serverUrl != null) {
-                    onAddUser(serverUrl, accountActiveServer?.serverName)
-                }
-            },
-            onRequestRemoveUser = {},
-            onUserSelected = { server ->
-                serverSwitchViewModel.switchServer(
-                    serverId = server.id,
-                    activeServerId = accountSessionSnapshot.activeServerId,
-                    onSwitchComplete = { showUserSwitchDialog = false }
-                )
-            }
-        )
-    }
+    AccountSheets(
+        show = showAccountSheet,
+        onDismiss = { showAccountSheet = false },
+        onLogout = onLogout,
+        onAddUser = onAddUser
+    )
 
     DashboardShell(
         isNetworkAvailable = isNetworkAvailable,
@@ -413,4 +346,89 @@ fun ListItem(
 @Composable
 fun DashboardContainerPreview() {
     DashboardContainer()
+}
+
+@Composable
+fun AccountSheets(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onLogout: () -> Unit,
+    onAddUser: (serverUrl: String, serverName: String?) -> Unit
+) {
+    val appContext = LocalContext.current.applicationContext
+    val authRepository = remember(appContext) { AuthRepositoryProvider.getInstance(appContext) }
+    val mediaRepository = remember(appContext) { MediaRepositoryProvider.getInstance(appContext) }
+    var showUserSwitchDialog by remember { mutableStateOf(false) }
+    val accountSessionSnapshot by authRepository.observeActiveSession()
+        .collectAsStateWithLifecycle(initialValue = authRepository.getActiveSessionSnapshot())
+    val accountActiveServer = remember(accountSessionSnapshot.savedServers, accountSessionSnapshot.activeServerId) {
+        accountSessionSnapshot.savedServers.firstOrNull { it.id == accountSessionSnapshot.activeServerId }
+    }
+    val accountUsersForServer = remember(accountSessionSnapshot.savedServers, accountActiveServer) {
+        val serverUrl = accountActiveServer?.serverUrl
+        if (serverUrl != null) {
+            accountSessionSnapshot.savedServers.filter { it.serverUrl == serverUrl }
+        } else emptyList()
+    }
+    var accountProfileImageUrl by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(accountSessionSnapshot.activeServerId, accountSessionSnapshot.username) {
+        accountProfileImageUrl = null
+        val url = withContext(Dispatchers.IO) {
+            mediaRepository.getUserProfileImageUrl()
+        }
+        if (!url.isNullOrBlank()) accountProfileImageUrl = url
+    }
+    val scope = rememberCoroutineScope()
+    val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
+        ServerSwitchViewModel(appContext as android.app.Application)
+    }
+    val serverSwitchUiState by serverSwitchViewModel.uiState.collectAsStateWithLifecycle()
+
+    if (show) {
+        AccountOverview(
+            userName = accountSessionSnapshot.username,
+            serverName = accountActiveServer?.serverName,
+            profileImageUrl = accountProfileImageUrl,
+            serverTypeRaw = accountSessionSnapshot.serverType,
+            canChangeUser = accountUsersForServer.isNotEmpty(),
+            onDismiss = onDismiss,
+            onChangeUser = {
+                onDismiss()
+                showUserSwitchDialog = true
+            },
+            onLogout = {
+                onDismiss()
+                scope.launch {
+                    authRepository.logout()
+                    onLogout()
+                }
+            }
+        )
+    }
+
+    if (showUserSwitchDialog) {
+        UserSwitchDialog(
+            users = accountUsersForServer,
+            activeServerId = accountSessionSnapshot.activeServerId,
+            serverName = accountActiveServer?.serverName,
+            isSwitching = serverSwitchUiState.isBusy,
+            showRemoveAction = false,
+            onDismiss = { showUserSwitchDialog = false },
+            onAddUser = {
+                showUserSwitchDialog = false
+                val serverUrl = accountActiveServer?.serverUrl
+                if (serverUrl != null) {
+                    onAddUser(serverUrl, accountActiveServer?.serverName)
+                }
+            },
+            onRequestRemoveUser = {},
+            onUserSelected = { server ->
+                serverSwitchViewModel.switchServer(
+                    serverId = server.id,
+                    activeServerId = accountSessionSnapshot.activeServerId,
+                    onSwitchComplete = { showUserSwitchDialog = false }
+                )
+            }
+        )
+    }
 }

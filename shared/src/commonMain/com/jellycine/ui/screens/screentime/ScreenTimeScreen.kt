@@ -9,9 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -22,9 +20,7 @@ import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.resources.*
-import com.jellycine.ui.components.common.ShimmerEffect
-import com.jellycine.ui.components.common.containerWidthDp
-import com.jellycine.ui.components.common.isTabletLayout
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
@@ -37,9 +33,11 @@ private const val TYPE_EPISODE = "Episode"
 @Composable
 fun ScreenTimeScreen(
     viewModel: ScreenTimeViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onProfileClick: () -> Unit = {}
 ) {
     val state by viewModel.screenTimeState.collectAsState()
+    val profile by viewModel.profile.collectAsState()
     var selectedItemType by remember { mutableStateOf(TYPE_MOVIE) }
     var dayFilter by remember { mutableStateOf<Int?>(null) }
     var hourFilter by remember { mutableStateOf<Int?>(null) }
@@ -74,6 +72,15 @@ fun ScreenTimeScreen(
                             contentDescription = null
                         )
                     }
+                },
+                actions = {
+                    UserProfileAvatar(
+                        imageUrl = profile.imageUrl,
+                        serverTypeRaw = profile.serverType,
+                        imageHeaders = profile.imageHeaders,
+                        onClick = onProfileClick,
+                        modifier = Modifier.padding(end = 16.dp).size(34.dp)
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent

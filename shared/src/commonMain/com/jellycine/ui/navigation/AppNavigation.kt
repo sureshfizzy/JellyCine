@@ -345,7 +345,7 @@ private fun Dashboard(
                         )
                     }
                     SettingsPage.SCREEN_TIME -> {
-                        val screenTimeViewModel = viewModel { ScreenTimeViewModel(mediaRepository) }
+                        val screenTimeViewModel = viewModel { ScreenTimeViewModel(mediaRepository, authRepository) }
                         LaunchedEffect(Unit) { screenTimeViewModel.loadScreenTime(screenTimePeriod) }
                         ScreenTimeScreen(viewModel = screenTimeViewModel, onBack = closePage)
                     }

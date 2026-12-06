@@ -1,32 +1,22 @@
 package com.jellycine.app.ui.navigation
 
-import com.jellycine.data.model.ContentType
+import com.jellycine.data.model.*
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.navigation.compose.*
+import androidx.compose.animation.core.*
+import androidx.compose.animation.*
 import androidx.navigation.*
-import com.jellycine.app.ui.screens.dashboard.DashboardContainer
+import com.jellycine.app.ui.screens.dashboard.*
 import com.jellycine.app.ui.screens.auth.AuthScreen
-import com.jellycine.data.model.isSeerrCatalog
-import com.jellycine.app.ui.screens.detail.DetailScreenContainer
-import com.jellycine.app.ui.screens.detail.PersonScreenContainer
+import com.jellycine.app.ui.screens.detail.*
 import com.jellycine.app.ui.screens.dashboard.settings.*
 import com.jellycine.app.ui.screens.admin.ServerInfoScreen
 import com.jellycine.app.ui.screens.player.PlayerScreen
-import com.jellycine.data.repository.MediaRepositoryProvider
-import com.jellycine.ui.screens.screentime.ScreenTimeScreen
-import com.jellycine.ui.screens.screentime.ScreenTimeViewModel
+import com.jellycine.data.repository.*
+import com.jellycine.ui.screens.screentime.*
 import com.jellycine.app.player.mpv.MpvWarmPool
 import com.jellycine.auth.AuthStateManager
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -607,9 +597,27 @@ fun AppNavigation() {
                 exitTransition = { textExitTransition(400) }
             ) {
                 val context = LocalContext.current.applicationContext
+                var showAccountSheet by remember { mutableStateOf(false) }
                 ScreenTimeScreen(
-                    viewModel = viewModel { ScreenTimeViewModel(MediaRepositoryProvider.getInstance(context)) },
-                    onBack = { navController.popBackStack() }
+                    viewModel = viewModel { ScreenTimeViewModel(MediaRepositoryProvider.getInstance(context), AuthRepositoryProvider.getInstance(context)) },
+                    onBack = { navController.popBackStack() },
+                    onProfileClick = { showAccountSheet = true }
+                )
+                AccountSheets(
+                    show = showAccountSheet,
+                    onDismiss = { showAccountSheet = false },
+                    onLogout = {
+                        navController.navigate("auth") {
+                            popUpTo("dashboard") { inclusive = true }
+                        }
+                    },
+                    onAddUser = { serverUrl, serverName ->
+                        val encodedServerUrl = java.net.URLEncoder.encode(serverUrl, "UTF-8")
+                        val encodedServerName = java.net.URLEncoder.encode(serverName.orEmpty(), "UTF-8")
+                        navController.navigate("add_user?serverUrl=$encodedServerUrl&serverName=$encodedServerName") {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         }
