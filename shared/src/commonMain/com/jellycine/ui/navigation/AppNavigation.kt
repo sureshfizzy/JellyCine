@@ -347,7 +347,14 @@ private fun Dashboard(
                     SettingsPage.SCREEN_TIME -> {
                         val screenTimeViewModel = viewModel { ScreenTimeViewModel(mediaRepository, authRepository) }
                         LaunchedEffect(Unit) { screenTimeViewModel.loadScreenTime(screenTimePeriod) }
-                        ScreenTimeScreen(viewModel = screenTimeViewModel, onBack = closePage)
+                        ScreenTimeScreen(
+                            viewModel = screenTimeViewModel,
+                            onBack = closePage,
+                            onItemClick = { itemId ->
+                                closePage()
+                                openDetail(BaseItemDto(id = itemId))
+                            }
+                        )
                     }
                     SettingsPage.CLIPS -> ClipsSettingsScreen(
                         preferences = preferences,

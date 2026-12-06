@@ -601,7 +601,8 @@ fun AppNavigation() {
                 ScreenTimeScreen(
                     viewModel = viewModel { ScreenTimeViewModel(MediaRepositoryProvider.getInstance(context), AuthRepositoryProvider.getInstance(context)) },
                     onBack = { navController.popBackStack() },
-                    onProfileClick = { showAccountSheet = true }
+                    onProfileClick = { showAccountSheet = true },
+                    onItemClick = { itemId -> navController.navigate("detail/$itemId?mergeVersions=true") }
                 )
                 AccountSheets(
                     show = showAccountSheet,

@@ -21,6 +21,7 @@ fun StatCard(
     label: String,
     value: String,
     delta: String? = null,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -28,7 +29,7 @@ fun StatCard(
             .clip(RoundedCornerShape(16.dp))
             .background(AppColors.Surface)
             .border(1.dp, AppColors.Border, RoundedCornerShape(16.dp))
-            .padding(16.dp),
+            .padding(if (compact) 12.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
@@ -38,7 +39,7 @@ fun StatCard(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
             color = Color.White,
             fontWeight = FontWeight.Bold
         )

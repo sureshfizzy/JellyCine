@@ -704,6 +704,14 @@
     <string name="screen_time_evening">Evening</string>
     <string name="screen_time_today">Today</string>
     <string name="screen_time_night">Night</string>
+    <string name="screen_time_watched">Watched</string>
+    <string name="screen_time_watched_in">Watched in %1$s</string>
+    <string name="screen_time_episode_count">%1$d episodes</string>
+    <string name="screen_time_title_one">1 title</string>
+    <string name="screen_time_titles">%1$d titles</string>
+    <string name="screen_time_average_short">avg %1$s</string>
+    <string name="screen_time_empty_title">Nothing watched in this period</string>
+    <string name="screen_time_empty_body">Play a movie or an episode and your time shows up here.</string>
 
     <!-- Connections Settings -->
     <string name="settings_connections">Connections</string>

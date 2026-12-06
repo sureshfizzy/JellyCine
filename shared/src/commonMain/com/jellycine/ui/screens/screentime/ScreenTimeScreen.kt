@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jellycine.data.model.*
@@ -34,11 +35,11 @@ private const val TYPE_EPISODE = "Episode"
 fun ScreenTimeScreen(
     viewModel: ScreenTimeViewModel,
     onBack: () -> Unit,
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    onItemClick: (String) -> Unit = {}
 ) {
     val state by viewModel.screenTimeState.collectAsState()
     val profile by viewModel.profile.collectAsState()
-    var selectedItemType by remember { mutableStateOf(TYPE_MOVIE) }
     var dayFilter by remember { mutableStateOf<Int?>(null) }
     var hourFilter by remember { mutableStateOf<Int?>(null) }
 
@@ -53,10 +54,8 @@ fun ScreenTimeScreen(
         }
         items
     }
-    val movieCount = remember(timeFilteredItems) { timeFilteredItems.count { it.type == TYPE_MOVIE } }
-    val episodeCount = remember(timeFilteredItems) { timeFilteredItems.count { it.type == TYPE_EPISODE } }
-    if (selectedItemType == TYPE_MOVIE && movieCount == 0 && episodeCount > 0) selectedItemType = TYPE_EPISODE
-    else if (selectedItemType == TYPE_EPISODE && episodeCount == 0 && movieCount > 0) selectedItemType = TYPE_MOVIE
+
+    val entries = remember(timeFilteredItems) { groupWatchedItems(timeFilteredItems) }
 
     BackHandler { onBack() }
 
@@ -137,108 +136,97 @@ fun ScreenTimeScreen(
                     computePeakHoursFromItems(itemsInDayBucket(state.items, it, stats.dailyBreakdown))
                 } ?: stats.peakHours
 
+                val dailyChart: @Composable () -> Unit = {
+                    DailyBreakdownChart(
+                        dailyData = stats.dailyBreakdown,
+                        selectedIndex = dayFilter,
+                        onBucketClick = { index -> dayFilter = if (dayFilter == index) null else index },
+                        onClearSelection = { dayFilter = null }
+                    )
+                }
+                val peakChart: @Composable () -> Unit = {
+                    PeakHoursChart(
+                        peakHours = peakHoursData,
+                        selectedIndex = hourFilter,
+                        onBucketClick = { index -> hourFilter = if (hourFilter == index) null else index },
+                        onClearSelection = { hourFilter = null }
+                    )
+                }
+
                 if (isTablet) {
                     item {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SectionCard(modifier = Modifier.weight(1f)) {
-                                DailyBreakdownChart(
-                                    dailyData = stats.dailyBreakdown,
-                                    selectedIndex = dayFilter,
-                                    onBucketClick = { index -> dayFilter = if (dayFilter == index) null else index },
-                                    onClearSelection = { dayFilter = null }
-                                )
-                            }
-                            SectionCard(modifier = Modifier.weight(1f)) {
-                                PeakHoursChart(
-                                    peakHours = peakHoursData,
-                                    selectedIndex = hourFilter,
-                                    onBucketClick = { index -> hourFilter = if (hourFilter == index) null else index },
-                                    onClearSelection = { hourFilter = null }
-                                )
-                            }
+                            SectionCard(modifier = Modifier.weight(1f), content = dailyChart)
+                            SectionCard(modifier = Modifier.weight(1f), content = peakChart)
                         }
                     }
                 } else {
-                    item {
-                        SectionCard {
-                            DailyBreakdownChart(
-                                dailyData = stats.dailyBreakdown,
-                                selectedIndex = dayFilter,
-                                onBucketClick = { index -> dayFilter = if (dayFilter == index) null else index },
-                                onClearSelection = { dayFilter = null }
-                            )
-                        }
-                    }
-                    item {
-                        SectionCard {
-                            PeakHoursChart(
-                                peakHours = peakHoursData,
-                                selectedIndex = hourFilter,
-                                onBucketClick = { index -> hourFilter = if (hourFilter == index) null else index },
-                                onClearSelection = { hourFilter = null }
-                            )
-                        }
-                    }
+                    item { SectionCard(content = dailyChart) }
                 }
 
                 val hasFilter = dayFilter != null || hourFilter != null
                 val filteredTotal = if (hasFilter) timeFilteredItems.sumOf { it.runMinutes() } else stats.totalMinutes
                 val filteredShows = if (hasFilter) timeFilteredItems.filter { it.type == TYPE_EPISODE }.sumOf { it.runMinutes() } else stats.showMinutes
                 val filteredMovies = if (hasFilter) timeFilteredItems.filter { it.type == TYPE_MOVIE }.sumOf { it.runMinutes() } else stats.movieMinutes
-                val filteredAvg = if (hasFilter) {
-                    val days = timeFilteredItems.mapNotNull { parseItemDate(it.screenTimeDateString()) }.distinct().size
-                    if (days > 0) filteredTotal / days else filteredTotal
-                } else stats.dailyAverageMinutes
+                val showDelta = !hasFilter && stats.totalDelta != 0L && stats.totalDelta != stats.totalMinutes
 
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         StatCard(
                             label = stringResource(Res.string.screen_time_total),
                             value = formatMinutes(filteredTotal),
-                            delta = if (hasFilter) null else formatDelta(stats.totalDelta),
-                            modifier = Modifier.weight(1f)
+                            delta = if (showDelta) formatDelta(stats.totalDelta) else null,
+                            compact = true,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
-                        StatCard(
-                            label = stringResource(Res.string.screen_time_daily_average),
-                            value = formatMinutes(filteredAvg),
-                            delta = if (hasFilter) null else formatDelta(stats.dailyAverageDelta),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
                         StatCard(
                             label = stringResource(Res.string.screen_time_shows),
                             value = formatMinutes(filteredShows),
-                            modifier = Modifier.weight(1f)
+                            compact = true,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         StatCard(
                             label = stringResource(Res.string.screen_time_movies),
                             value = formatMinutes(filteredMovies),
-                            modifier = Modifier.weight(1f)
+                            compact = true,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                     }
                 }
 
-                if (state.items.isNotEmpty()) {
+                if (!isTablet) {
+                    item { SectionCard(content = peakChart) }
+                }
+
+                if (state.items.isEmpty()) {
+                    item { EmptyWatched() }
+                } else {
+                    val listLabel = dayFilter?.let { dailyBucketAt(stats.dailyBreakdown, it)?.first }
+                        ?: hourFilter?.let { peakLabels.getOrNull(it) }
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (movieCount > 0) ScreenTimeChip("${stringResource(Res.string.screen_time_movies)} ($movieCount)", selectedItemType == TYPE_MOVIE) { selectedItemType = TYPE_MOVIE }
-                            if (episodeCount > 0) ScreenTimeChip("${stringResource(Res.string.screen_time_episodes)} ($episodeCount)", selectedItemType == TYPE_EPISODE) { selectedItemType = TYPE_EPISODE }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (listLabel != null) stringResource(Res.string.screen_time_watched_in, listLabel) else stringResource(Res.string.screen_time_watched),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${if (entries.size == 1) stringResource(Res.string.screen_time_title_one) else stringResource(Res.string.screen_time_titles, entries.size)} · ${formatMinutes(timeFilteredItems.sumOf { it.runMinutes() })}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.7f)
+                            )
                         }
                     }
-
-                    val filteredItems = timeFilteredItems.filter { it.type == selectedItemType }
-                    items(filteredItems, key = { it.id ?: it.hashCode().toString() }) { item ->
-                        WatchedItemRow(item, viewModel)
+                    items(entries, key = { it.key }) { entry ->
+                        if (entry.episodes.size > 1) SeriesRow(entry, viewModel, onItemClick) else WatchedItemRow(entry.latest, viewModel, onItemClick)
                     }
                 }
 
@@ -260,11 +248,12 @@ fun ScreenTimeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScreenTimeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ScreenTimeChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilterChip(
+        modifier = modifier,
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+        label = { Text(label, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = AppColors.CyanLight.copy(alpha = 0.2f),
             selectedLabelColor = AppColors.CyanPale,
@@ -282,14 +271,14 @@ private fun ScreenTimeChip(label: String, selected: Boolean, onClick: () -> Unit
 
 @Composable
 private fun PeriodSelector(selected: ScreenTimePeriod, onSelect: (ScreenTimePeriod) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenTimePeriod.entries.forEach { period ->
             val label = when (period) {
                 ScreenTimePeriod.WEEK -> stringResource(Res.string.screen_time_period_week)
                 ScreenTimePeriod.MONTH -> stringResource(Res.string.screen_time_period_month)
                 ScreenTimePeriod.YEAR -> stringResource(Res.string.screen_time_period_year)
             }
-            ScreenTimeChip(label, selected == period) { onSelect(period) }
+            ScreenTimeChip(label, selected == period, Modifier.weight(1f)) { onSelect(period) }
         }
     }
 }
@@ -360,16 +349,10 @@ private fun LoadingShimmer() {
 }
 
 @Composable
-private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
+private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel, onItemClick: (String) -> Unit) {
     val runtime = item.runMinutes()
     val watchedDate = remember(item.userData?.lastPlayedDate) {
         parseWatchedDate(item.userData?.lastPlayedDate)
-    }
-
-    var posterUrl by remember(item.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(item.id) {
-        val itemId = item.id ?: return@LaunchedEffect
-        posterUrl = viewModel.getItemImageUrl(itemId, item.seriesId, item.type)
     }
 
     Row(
@@ -377,31 +360,147 @@ private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(AppColors.Surface)
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AsyncImage(
-            model = posterUrl,
-            contentDescription = item.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(width = 50.dp, height = 72.dp)
-                .clip(RoundedCornerShape(8.dp))
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            val title = if (item.type == TYPE_EPISODE) {
-                val ep = buildString {
-                    item.parentIndexNumber?.let { append("S$it") }
-                    item.indexNumber?.let { append("E$it") }
-                }
-                listOfNotNull(item.seriesName, ep.ifEmpty { null }).joinToString(" · ").ifEmpty { item.name ?: "" }
-            } else item.name ?: ""
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1)
-            if (item.type == TYPE_EPISODE && !item.name.isNullOrBlank()) {
-                Text(item.name!!, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+            .clickable {
+                val target = if (item.type == TYPE_EPISODE) item.seriesId ?: item.id else item.id
+                target?.let(onItemClick)
             }
-            val meta = listOfNotNull(if (runtime > 0) formatMinutes(runtime) else null, watchedDate).joinToString(" · ")
-            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.4f))
+            .padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        WatchedPoster(item, viewModel)
+        Column(modifier = Modifier.weight(1f)) {
+            val title = if (item.type == TYPE_EPISODE) {
+                listOfNotNull(item.seriesName, episodeLabel(item).ifEmpty { null }).joinToString(" · ").ifEmpty { item.name ?: "" }
+            } else item.name ?: ""
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (item.type == TYPE_EPISODE && !item.name.isNullOrBlank()) {
+                Text(item.name!!, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (watchedDate != null) Text(watchedDate, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
+        }
+        if (runtime > 0) {
+            Text(formatMinutes(runtime), style = MaterialTheme.typography.bodyMedium, color = AppColors.CyanPale, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private class WatchedEntry(val key: String, val episodes: List<BaseItemDto>, val latest: BaseItemDto)
+
+private fun groupWatchedItems(items: List<BaseItemDto>): List<WatchedEntry> {
+    val entries = mutableListOf<WatchedEntry>()
+    val seriesAt = mutableMapOf<String, Int>()
+    items.forEach { item ->
+        val seriesKey = if (item.type == TYPE_EPISODE) item.seriesId ?: item.seriesName else null
+        val id = item.id ?: item.hashCode().toString()
+        if (seriesKey == null) {
+            entries += WatchedEntry(id, listOf(item), item)
+        } else {
+            val at = seriesAt[seriesKey]
+            if (at == null) {
+                seriesAt[seriesKey] = entries.size
+                entries += WatchedEntry("series-$seriesKey", listOf(item), item)
+            } else {
+                val old = entries[at]
+                entries[at] = WatchedEntry(old.key, old.episodes + item, old.latest)
+            }
+        }
+    }
+    return entries
+}
+
+private fun episodeLabel(item: BaseItemDto) = buildString {
+    item.parentIndexNumber?.let { append("S$it") }
+    item.indexNumber?.let { append("E$it") }
+}
+
+@Composable
+private fun WatchedPoster(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
+    var posterUrl by remember(item.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(item.id) {
+        val itemId = item.id ?: return@LaunchedEffect
+        posterUrl = viewModel.getItemImageUrl(itemId, item.seriesId, item.type)
+    }
+    AsyncImage(
+        model = posterUrl,
+        contentDescription = item.seriesName ?: item.name,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.size(width = 44.dp, height = 64.dp).clip(RoundedCornerShape(8.dp))
+    )
+}
+
+@Composable
+private fun SeriesRow(entry: WatchedEntry, viewModel: ScreenTimeViewModel, onItemClick: (String) -> Unit) {
+    val latest = entry.latest
+    var expanded by remember(entry.key) { mutableStateOf(false) }
+    val watchedDate = remember(latest.userData?.lastPlayedDate) { parseWatchedDate(latest.userData?.lastPlayedDate) }
+    val seasons = remember(entry.episodes) {
+        entry.episodes.mapNotNull { it.parentIndexNumber }.distinct().sorted().joinToString(", ") { "S$it" }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppColors.Surface)
+            .padding(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.clickable { (latest.seriesId ?: latest.id)?.let(onItemClick) },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            WatchedPoster(latest, viewModel)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(latest.seriesName ?: latest.name ?: "", style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(stringResource(Res.string.screen_time_episode_count, entry.episodes.size), seasons).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.6f)
+                )
+                if (watchedDate != null) Text(watchedDate, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
+            }
+            Text(formatMinutes(entry.episodes.sumOf { it.runMinutes() }), style = MaterialTheme.typography.bodyMedium, color = AppColors.CyanPale, fontWeight = FontWeight.Bold)
+            Icon(
+                if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.6f),
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { expanded = !expanded }.padding(6.dp).size(24.dp)
+            )
+        }
+        if (expanded) {
+            entry.episodes.forEach { ep ->
+                val label = episodeLabel(ep)
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { (ep.seriesId ?: ep.id)?.let(onItemClick) }.padding(top = 10.dp, start = 56.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        listOf(label, ep.name.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(formatMinutes(ep.runMinutes()), style = MaterialTheme.typography.bodySmall, color = AppColors.CyanPale)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyWatched() {
+    SectionCard {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(36.dp))
+            Text(stringResource(Res.string.screen_time_empty_title), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(Res.string.screen_time_empty_body), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
         }
     }
 }

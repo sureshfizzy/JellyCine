@@ -2,38 +2,31 @@ package com.jellycine.ui.components.screentime
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jellycine.data.model.DailyWatchTime
-import com.jellycine.data.model.PeakHourBucket
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.unit.*
+import com.jellycine.data.model.*
 import com.jellycine.resources.*
-import com.jellycine.ui.screens.screentime.localizedShortDayName
-import com.jellycine.ui.screens.screentime.localizedShortMonthName
-import com.jellycine.ui.screens.screentime.weekOfMonth
+import com.jellycine.ui.screens.screentime.*
+import com.jellycine.ui.theme.AppColors
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
-import com.jellycine.ui.theme.AppColors
 
 private val SubtextColor = Color.White.copy(alpha = 0.68f)
 
-private data class ChartBucket(val label: String, val minutes: Long)
+internal data class ChartBucket(val label: String, val minutes: Long)
+
+fun dailyBucketAt(dailyData: List<DailyWatchTime>, index: Int): Pair<String, Long>? =
+    aggregateBuckets(dailyData).getOrNull(index)?.let { it.label to it.minutes }
 
 @Composable
 fun DailyBreakdownChart(
@@ -46,6 +39,9 @@ fun DailyBreakdownChart(
     val textMeasurer = rememberTextMeasurer()
     val buckets = aggregateBuckets(dailyData)
     val maxMinutes = buckets.maxOfOrNull { it.minutes } ?: 1L
+    val activeBuckets = buckets.filter { it.minutes > 0 }
+    val averageMinutes = if (activeBuckets.size >= 3) activeBuckets.sumOf { it.minutes } / activeBuckets.size else 0L
+    val averageLabel = stringResource(Res.string.screen_time_average_short, formatMinutes(averageMinutes))
 
     val barStartX = remember { mutableFloatStateOf(0f) }
     val barWidthPx = remember { mutableFloatStateOf(0f) }
@@ -58,18 +54,29 @@ fun DailyBreakdownChart(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val selected = selectedIndex?.let { buckets.getOrNull(it) }
             Text(
-                text = stringResource(Res.string.screen_time_daily_breakdown),
+                text = selected?.label ?: stringResource(Res.string.screen_time_daily_breakdown),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White
             )
-            if (selectedIndex != null && onClearSelection != null) {
-                Text(
-                    text = "✕",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.clickable { onClearSelection() }
-                )
+            if (selected != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = formatMinutes(selected.minutes),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = AppColors.CyanPale,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (onClearSelection != null) {
+                        Text(
+                            text = "✕",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White.copy(alpha = 0.6f),
+                            modifier = Modifier.clickable { onClearSelection() }
+                        )
+                    }
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -87,7 +94,7 @@ fun DailyBreakdownChart(
                             val bs = barSpacingPx.floatValue
                             val sx = barStartX.floatValue
                             val tappedIndex = ((offset.x - sx) / (bw + bs)).toInt()
-                            if (tappedIndex in 0 until count) onBucketClick(tappedIndex)
+                            if (tappedIndex in 0 until count && buckets.getOrNull(tappedIndex)?.minutes?.let { it > 0 } == true) onBucketClick(tappedIndex)
                         }
                     } else Modifier
                 )
@@ -109,11 +116,33 @@ fun DailyBreakdownChart(
             barSpacingPx.floatValue = barSpacing
             barCountState.intValue = barCount
 
+            if (averageMinutes > 0) {
+                val lineY = topLabelHeight + chartHeight - (averageMinutes.toFloat() / maxMinutes) * chartHeight
+                drawLine(
+                    color = Color.White.copy(alpha = 0.25f),
+                    start = Offset(0f, lineY),
+                    end = Offset(size.width, lineY),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                )
+                val avgMeasured = textMeasurer.measure(averageLabel, style = TextStyle(fontSize = 9.sp, color = SubtextColor))
+                drawText(avgMeasured, topLeft = Offset(size.width - avgMeasured.size.width, lineY - avgMeasured.size.height - 1.dp.toPx()))
+            }
+
             buckets.forEachIndexed { index, bucket ->
                 val x = startX + index * (barWidth + barSpacing)
                 val barHeight = if (maxMinutes > 0)
                     (bucket.minutes.toFloat() / maxMinutes) * chartHeight
                 else 0f
+
+                if (bucket.minutes == 0L) {
+                    drawRoundRect(
+                        color = AppColors.CyanDark.copy(alpha = 0.35f),
+                        topLeft = Offset(x, topLabelHeight + chartHeight - 3.dp.toPx()),
+                        size = Size(barWidth, 3.dp.toPx()),
+                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                    )
+                }
 
                 if (barHeight > 0) {
                     val barY = topLabelHeight + chartHeight - barHeight
@@ -126,7 +155,7 @@ fun DailyBreakdownChart(
                         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                     )
 
-                    if (barCount <= 12) {
+                    if (barCount <= 7) {
                         val timeLabel = formatMinutesShort(bucket.minutes)
                         val timeMeasured = textMeasurer.measure(
                             timeLabel,
@@ -158,7 +187,7 @@ fun DailyBreakdownChart(
     }
 }
 
-private fun aggregateBuckets(dailyData: List<DailyWatchTime>): List<ChartBucket> {
+internal fun aggregateBuckets(dailyData: List<DailyWatchTime>): List<ChartBucket> {
     if (dailyData.isEmpty()) return emptyList()
 
     val days = dailyData.size
