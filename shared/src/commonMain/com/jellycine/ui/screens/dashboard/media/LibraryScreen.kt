@@ -111,7 +111,8 @@ fun rememberGenreRows(
     items: List<BaseItemDto>,
     movies: Boolean,
     hideWatched: Boolean,
-    mediaRepository: MediaRepository
+    mediaRepository: MediaRepository,
+    watched: List<BaseItemDto> = emptyList()
 ): List<SmartRowUi>? {
     val themes by produceState(emptyMap<String?, BaseItemDto>(), genre) {
         value = emptyMap()
@@ -119,12 +120,12 @@ fun rememberGenreRows(
         value = mediaRepository.getSmartRowCandidates(if (movies) "Movie" else "Series", libraryId, name)
             .getOrNull().orEmpty().associateBy { it.id }
     }
-    return remember(genre, items, themes) {
+    return remember(genre, items, themes, watched) {
         genre?.let { name ->
             val titles = items.map { item ->
                 themes[item.id]?.let { item.copy(overview = it.overview, tags = it.tags) } ?: item
             }
-            SmartRowEngine.genreRows(libraryId, name, titles, movies, hideWatched)
+            SmartRowEngine.genreRows(libraryId, name, titles, movies, hideWatched, watched)
                 .onEach { SmartRowRegistry.put(it.viewAllId, it.all) }
         }
     }
@@ -138,6 +139,7 @@ internal fun LibraryScreen(
     contentType: ContentType,
     libraryId: String,
     title: String,
+    initialGenre: String? = null,
     disablePosterEnhancers: Boolean,
     hideWatched: Boolean,
     spotlight: Boolean,
@@ -152,15 +154,18 @@ internal fun LibraryScreen(
         LibraryViewModel(mediaRepository, libraryId, movies, hideWatched, spotlight, carousel)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var tab by rememberSaveable(libraryId) { mutableStateOf(LibraryTab.FOR_YOU) }
-    var genre by rememberSaveable(libraryId) { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable(libraryId, initialGenre) {
+        mutableStateOf(if (initialGenre != null) LibraryTab.GENRES else LibraryTab.FOR_YOU)
+    }
+    var genre by rememberSaveable(libraryId, initialGenre) { mutableStateOf(initialGenre) }
     val forYouState = rememberLazyListState()
     val genresState = rememberLazyGridState()
     val titles = state.titles
     val isSmallLibrary = titles != null && titles.size < MinTitlesForTabs
     val showAll = isSmallLibrary || tab == LibraryTab.ALL
     val openGenre = genre?.takeIf { tab == LibraryTab.GENRES }
-    val back = { if (openGenre != null) genre = null else onBackPressed() }
+    val back = { if (openGenre != null && openGenre != initialGenre) genre = null else onBackPressed() }
+    val watchedPicks = { name: String? -> if (name == initialGenre) SmartRowRegistry.watched(name) else emptyList() }
     val sortSheetState = remember { SortSheetState() }
     val stateHolder = rememberSaveableStateHolder()
     val allTitles: @Composable (() -> Unit, SortSheetState?) -> Unit = { onBack, sheetState ->
@@ -184,10 +189,10 @@ internal fun LibraryScreen(
             BackHandler { showGrid = false }
             allTitles({ showGrid = false }, null)
         } else {
-            val spotlightBack = { if (genre != null) genre = null else onBackPressed() }
+            val spotlightBack = { if (genre != null && genre != initialGenre) genre = null else onBackPressed() }
             BackHandler { spotlightBack() }
             val genreItems = state.itemsIn(genre)
-            val genreRows = rememberGenreRows(libraryId, genre, genreItems.orEmpty(), movies, hideWatched, mediaRepository)
+            val genreRows = rememberGenreRows(libraryId, genre, genreItems.orEmpty(), movies, hideWatched, mediaRepository, watchedPicks(genre))
             LibrarySpotlight(
                 title = title,
                 libraryId = libraryId,
@@ -248,7 +253,7 @@ internal fun LibraryScreen(
                     var gridState: LazyGridState? = null
                     when {
                         shownGenre != null -> {
-                            val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched, mediaRepository).orEmpty()
+                            val rows = rememberGenreRows(libraryId, shownGenre, genreItems.orEmpty(), movies, hideWatched, mediaRepository, watchedPicks(shownGenre)).orEmpty()
                             if (rows.isEmpty()) {
                                 gridState = genreGridState
                                 LibraryGrid(header, genreItems.orEmpty().visibleItems(hideWatched), genreGridState, mediaRepository, disablePosterEnhancers, onItemClick)

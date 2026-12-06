@@ -50,6 +50,7 @@ fun DashboardContainer(
     onNavigateToAbout: () -> Unit = {},
     onNavigateToServerInfo: () -> Unit = {},
     onNavigateToScreenTime: () -> Unit = {},
+    onNavigateToGenre: (String, String, String, String) -> Unit = { _, _, _, _ -> },
     onAddServer: () -> Unit = {},
     onAddUser: (serverUrl: String, serverName: String?) -> Unit = { _, _ -> }
 ) {
@@ -215,6 +216,7 @@ fun DashboardContainer(
                         authRepository = authRepository,
                         modifier = Modifier.fillMaxSize(),
                         onOpenScreenTime = { onNavigateToScreenTime() },
+                        onOpenGenre = onNavigateToGenre,
                         onItemClick = onNavigateToMergedDetail
                     )
                 }

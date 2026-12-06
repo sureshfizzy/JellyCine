@@ -75,6 +75,15 @@ class SmartRowLoader(
 
 object SmartRowRegistry {
     private val lists = mutableMapOf<String, List<BaseItemDto>>()
+    private var watchedGenre: String? = null
+    private var watchedTitles: List<BaseItemDto> = emptyList()
+
+    fun putWatched(genre: String, titles: List<BaseItemDto>) {
+        watchedGenre = genre
+        watchedTitles = titles
+    }
+
+    fun watched(genre: String?): List<BaseItemDto> = if (genre != null && genre == watchedGenre) watchedTitles else emptyList()
     private val pages = mutableMapOf<SmartRowPage, List<SmartRowUi>>()
 
     fun putPage(page: SmartRowPage, rows: List<SmartRowUi>) {

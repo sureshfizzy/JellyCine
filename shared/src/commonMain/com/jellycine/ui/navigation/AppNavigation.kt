@@ -110,7 +110,8 @@ private sealed interface DetailRoute {
 private data class ViewAllRoute(
     val contentType: ContentType,
     val parentId: String?,
-    val title: String
+    val title: String,
+    val genre: String? = null
 )
 
 private enum class SettingsPage { ABOUT, INTERFACE, HOME_LAYOUT, LIBRARY_LAYOUT, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
@@ -138,6 +139,9 @@ private fun Dashboard(
     var viewAllStack by remember { mutableStateOf<List<ViewAllRoute>>(emptyList()) }
     val openViewAll: (ContentType, String?, String) -> Unit = { contentType, parentId, title ->
         viewAllStack = viewAllStack + ViewAllRoute(contentType, parentId, title)
+    }
+    val openGenre: (String, String, String, String) -> Unit = { type, parentId, title, genre ->
+        viewAllStack = viewAllStack + ViewAllRoute(ContentType.valueOf(type), parentId, title, genre)
     }
     var settingsPage by remember { mutableStateOf<SettingsPage?>(null) }
     var screenTimePeriod by remember { mutableStateOf(ScreenTimePeriod.WEEK) }
@@ -186,6 +190,7 @@ private fun Dashboard(
                         screenTimePeriod = period
                         settingsPage = SettingsPage.SCREEN_TIME
                     },
+                    onOpenGenre = openGenre,
                     onItemClick = openDetail
                 )
             } else if (route == DashboardDestination.Search.route) {
@@ -237,6 +242,7 @@ private fun Dashboard(
                         contentType = viewAllRoute.contentType,
                         parentId = viewAllRoute.parentId,
                         title = viewAllRoute.title,
+                        initialGenre = viewAllRoute.genre,
                         onBackPressed = { viewAllStack = viewAllStack.dropLast(1) },
                         onItemClick = openDetail,
                         hideWatched = preferences?.isHideWatchedEnabled() == true,

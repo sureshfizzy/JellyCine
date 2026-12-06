@@ -236,6 +236,11 @@ fun AppNavigation() {
                     onNavigateToScreenTime = {
                         navController.navigate("screen_time")
                     },
+                    onNavigateToGenre = { contentType, parentId, title, genre ->
+                        val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
+                        val encodedGenre = java.net.URLEncoder.encode(genre, "UTF-8")
+                        navController.navigate("viewall/$contentType?parentId=$parentId&title=$encodedTitle&genre=$encodedGenre")
+                    },
                     onAddServer = {
                         navController.navigate("server_connection") {
                             launchSingleTop = true
@@ -385,7 +390,7 @@ fun AppNavigation() {
             }
 
             composable(
-                "viewall/{contentType}?parentId={parentId}&title={title}&genreId={genreId}",
+                "viewall/{contentType}?parentId={parentId}&title={title}&genreId={genreId}&genre={genre}",
                 arguments = listOf(
                     navArgument("contentType") { type = NavType.StringType },
                     navArgument("parentId") {
@@ -401,6 +406,11 @@ fun AppNavigation() {
                         type = NavType.StringType
                         nullable = true
                         defaultValue = null
+                    },
+                    navArgument("genre") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
                     }
                 ),
                 enterTransition = { textTransition(500) },
@@ -409,6 +419,9 @@ fun AppNavigation() {
                 val contentTypeString = backStackEntry.arguments?.getString("contentType") ?: "ALL"
                 val parentId = backStackEntry.arguments?.getString("parentId")
                 val genreId = backStackEntry.arguments?.getString("genreId")
+                val initialGenre = backStackEntry.arguments?.getString("genre")?.let {
+                    java.net.URLDecoder.decode(it, "UTF-8")
+                }
                 val title = backStackEntry.arguments?.getString("title")?.let {
                     java.net.URLDecoder.decode(it, "UTF-8")
                 } ?: "View All"
@@ -430,6 +443,7 @@ fun AppNavigation() {
                     contentType = contentType,
                     parentId = parentId,
                     genreId = genreId,
+                    initialGenre = initialGenre,
                     title = title,
                     onBackPressed = { navController.popBackStack() },
                     onItemClick = { item ->

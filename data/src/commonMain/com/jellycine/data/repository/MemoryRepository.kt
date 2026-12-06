@@ -5,8 +5,8 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlinx.datetime.*
 
-private const val TASTE_FADE_DAYS = 90.0
 private const val TOP_COUNT = 4
+private const val PICKS_LIMIT = 12
 private const val SERIES_BONUS = 0.25
 private const val DAY_PART_MIN_WATCHES = 5
 
@@ -17,11 +17,17 @@ data class PlayedEntry(val item: BaseItemDto, val dateTime: LocalDateTime) {
 
 enum class DayPart { MORNING, AFTERNOON, EVENING, NIGHT }
 
+enum class TasteRange(val days: Int?, val fadeDays: Double) {
+    MONTH(30, 30.0),
+    YEAR(365, 90.0),
+    ALL(null, 365.0)
+}
+
 data class TasteSummary(
     val genres: List<Pair<String, Float>>,
-    val favoriteDecade: Int?,
+    val picks: Map<String, List<BaseItemDto>>,
     val busiestDayPart: DayPart?,
-    val shapedBy: List<BaseItemDto>
+    val titleCount: Int
 )
 
 fun List<BaseItemDto>.toPlayedEntries(): List<PlayedEntry> = mapNotNull { item ->
@@ -39,47 +45,50 @@ fun findOnThisDay(history: List<PlayedEntry>, today: LocalDate): List<PlayedEntr
         .distinctBy { it.date.year }
 
 fun buildTasteSummary(
-    history: List<PlayedEntry>,
+    allHistory: List<PlayedEntry>,
     today: LocalDate,
-    seriesGenres: Map<String, List<String>> = emptyMap()
-): TasteSummary? {
-    fun PlayedEntry.genres(): List<String> =
-        item.genres.orEmpty().ifEmpty { item.seriesId?.let { seriesGenres[it] }.orEmpty() }
+    series: Map<String, BaseItemDto> = emptyMap()
+): Map<TasteRange, TasteSummary?> =
+    TasteRange.entries.associateWith { range ->
+        val history = allHistory.filter { entry -> range.days?.let { entry.date.daysUntil(today) <= it } ?: true }
+        val fadeDays = range.fadeDays
 
-    val weighted = history.groupBy { it.item.seriesId ?: it.item.id }.values.map { group ->
-        val scored = group.map { entry ->
-            val data = entry.item.userData
-            val favorite = if (data?.isFavorite == true) 0.5 else 0.0
-            val replay = if ((data?.playCount ?: 0) > 1) 0.3 else 0.0
-            val age = entry.date.daysUntil(today).coerceAtLeast(0)
-            val length = entry.item.runMinutes().takeIf { it > 0 }?.let { (it / 90.0).coerceIn(0.6, 1.5) } ?: 1.0
-            entry to exp(-age / TASTE_FADE_DAYS) * (1.0 + favorite + replay) * length
-        }
-        val best = scored.maxBy { it.second }
-        best.first to best.second * (1.0 + SERIES_BONUS * ln(group.size.toDouble()))
-    }.sortedByDescending { it.second }
+        fun PlayedEntry.genres(): List<String> =
+            item.genres.orEmpty().ifEmpty { item.seriesId?.let { series[it]?.genres }.orEmpty() }
 
-    val genreWeights = weighted
-        .flatMap { (entry, weight) -> entry.genres().map { it to weight } }
-        .groupBy({ it.first }, { it.second })
-        .mapValues { it.value.sum() }
-    val total = genreWeights.values.sum()
-    if (total <= 0.0) return null
+        val weighted = history.groupBy { it.item.seriesId ?: it.item.id }.values.map { group ->
+            val scored = group.map { entry ->
+                val data = entry.item.userData
+                val seriesFavorite = entry.item.seriesId?.let { series[it]?.userData?.isFavorite } == true
+                val favorite = if (data?.isFavorite == true || seriesFavorite) 0.5 else 0.0
+                val replay = if ((data?.playCount ?: 0) > 1) 0.3 else 0.0
+                val age = entry.date.daysUntil(today).coerceAtLeast(0)
+                val length = entry.item.runMinutes().takeIf { it > 0 }?.let { (it / 90.0).coerceIn(0.6, 1.5) } ?: 1.0
+                entry to exp(-age / fadeDays) * (1.0 + favorite + replay) * length
+            }
+            val best = scored.maxBy { it.second }
+            best.first to best.second * (1.0 + SERIES_BONUS * ln(group.size.toDouble()))
+        }.sortedByDescending { it.second }
 
-    val genres = genreWeights.entries.sortedByDescending { it.value }.take(TOP_COUNT)
-        .map { it.key to (it.value / total).toFloat() }
+        val genreWeights = weighted
+            .flatMap { (entry, weight) -> entry.genres().map { it to weight } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.sum() }
+        val total = genreWeights.values.sum()
+        if (total <= 0.0) return@associateWith null
 
-    return TasteSummary(
-        genres = genres,
-        favoriteDecade = history.mapNotNull { entry -> entry.item.productionYear?.let { it / 10 * 10 } }
-            .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key,
-        busiestDayPart = findBusiestDayPart(history),
-        shapedBy = weighted.map { it.first }
-            .filter { genres.first().first in it.genres() }
-            .map { it.item }
-            .take(TOP_COUNT)
-    )
-}
+        val genres = genreWeights.entries.sortedByDescending { it.value }.take(TOP_COUNT)
+            .map { it.key to (it.value / total).toFloat() }
+
+        TasteSummary(
+            genres = genres,
+            picks = genres.associate { (genre, _) ->
+                genre to weighted.map { it.first }.filter { genre in it.genres() }.map { it.item }.take(PICKS_LIMIT)
+            },
+            busiestDayPart = findBusiestDayPart(history),
+            titleCount = weighted.size
+        )
+    }
 
 private fun findBusiestDayPart(history: List<PlayedEntry>): DayPart? {
     if (history.size < DAY_PART_MIN_WATCHES) return null

@@ -2,6 +2,7 @@
 <resources>
     <!-- General -->
     <string name="smart_row_top_picks_for_you">Top Picks for You</string>
+    <string name="smart_row_watched_picks">Top %1$s picks you watched</string>
     <string name="smart_row_because_you_watched">Because you watched %1$s</string>
     <string name="smart_row_highly_rated_entertainment">Highly Rated Entertainment</string>
     <string name="smart_row_twists_and_turns">Twists and Turns</string>

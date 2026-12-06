@@ -182,14 +182,21 @@
     <string name="memory_no_watch_title">No watch time yet</string>
     <string name="memory_no_watch_message">Start something and your week fills in here.</string>
     <string name="memory_taste">Your taste</string>
-    <string name="memory_taste_from">From your last %1$d watches</string>
+    <string name="memory_taste_from">From %1$d titles you watched</string>
     <string name="memory_taste_fan">%1$s fan</string>
     <string name="memory_taste_mornings">You watch most often in the mornings</string>
     <string name="memory_taste_afternoons">You watch most often in the afternoons</string>
     <string name="memory_taste_evenings">You watch most often in the evenings</string>
     <string name="memory_taste_nights">You watch most often at night</string>
-    <string name="memory_shaped_by">Shaped by</string>
-    <string name="memory_taste_decade">Favorite decade: %1$ds</string>
+    <string name="memory_picker_title">Pick something to watch</string>
+    <string name="memory_picker_progress">%1$d of %2$d titles so far. Your taste unlocks at %2$d.</string>
+    <string name="memory_picker_new">Your taste unlocks after %1$d titles.</string>
+    <string name="memory_taste_top_rated">Top rated %1$s</string>
+    <string name="memory_taste_picks">Top %1$s picks</string>
+    <string name="memory_taste_see_all">See all %1$s</string>
+    <string name="memory_taste_range_month">30 days</string>
+    <string name="memory_taste_range_year">Year</string>
+    <string name="memory_taste_range_all">All time</string>
 
     <plurals name="my_media_libraries_available">
         <item quantity="one">%1$d library available</item>

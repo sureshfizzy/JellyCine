@@ -4,8 +4,11 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
@@ -18,7 +21,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.UserProfileAvatar
 import com.jellycine.ui.components.screentime.*
-import com.jellycine.ui.screens.dashboard.home.BrandHeader
+import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.screentime.*
 import com.jellycine.util.formatRuntime
 import com.jellycine.util.image.*
@@ -26,7 +29,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.*
 import com.jellycine.ui.theme.AppColors
 
-private val Muted = Color.White.copy(alpha = 0.6f)
+private const val MIN_TASTE_TITLES = 10
 private val GenreColors = listOf(AppColors.SkyLight, AppColors.CyanPale, AppColors.CyanLight, AppColors.CyanDark)
 private val CardShape = RoundedCornerShape(12.dp)
 private val Pill = RoundedCornerShape(50)
@@ -48,14 +51,6 @@ private val ScreenTimePeriod.labels: PeriodLabels
             PeriodLabels(Res.string.memory_period_year, Res.string.memory_vs_last_year, Res.string.memory_fallback_year)
     }
 
-private val DayPart.sentence: StringResource
-    get() = when (this) {
-        DayPart.MORNING -> Res.string.memory_taste_mornings
-        DayPart.AFTERNOON -> Res.string.memory_taste_afternoons
-        DayPart.EVENING -> Res.string.memory_taste_evenings
-        DayPart.NIGHT -> Res.string.memory_taste_nights
-    }
-
 /** The Memory tab: past watches on this day, a Screen Time summary, and taste. */
 @Composable
 fun MemoryScreen(
@@ -63,6 +58,7 @@ fun MemoryScreen(
     authRepository: AuthRepository,
     modifier: Modifier = Modifier,
     onOpenScreenTime: (ScreenTimePeriod) -> Unit = {},
+    onOpenGenre: (String, String, String, String) -> Unit = { _, _, _, _ -> },
     onItemClick: (BaseItemDto) -> Unit = {}
 ) {
     val viewModel: MemoryViewModel = viewModel { MemoryViewModel(mediaRepository, authRepository) }
@@ -94,8 +90,8 @@ fun MemoryScreen(
             item(key = "on_this_day") { OnThisDay(state.onThisDay, mediaRepository, onItemClick) }
         }
         item(key = "screen_time") { ScreenTimeSummary(state.screenTime, onOpenScreenTime) }
-        state.taste?.let { taste ->
-            item(key = "taste") { Taste(taste, state.history.size, mediaRepository, onItemClick) }
+        item(key = "taste") {
+            Taste(state.taste, state.libraries, state.picker, viewModel::loadPicker, mediaRepository, onOpenGenre, onItemClick)
         }
     }
 }
@@ -109,7 +105,7 @@ private fun Section(title: String, trailing: String? = null, content: @Composabl
             verticalAlignment = Alignment.Bottom
         ) {
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            if (trailing != null) Text(trailing, fontSize = 12.sp, color = Muted)
+            if (trailing != null) Text(trailing, fontSize = 12.sp, color = AppColors.TextBright)
         }
         content()
     }
@@ -146,7 +142,7 @@ private fun PosterTile(
             JellyfinPosterImage(imageUrl = url, contentDescription = item.name, modifier = Modifier.fillMaxSize())
         }
         Text(
-            item.title, fontSize = 11.sp, color = Color.White, maxLines = 2,
+            item.title, fontSize = 11.sp, color = Color.White, minLines = 2, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
         )
     }
@@ -160,7 +156,7 @@ private fun EmptyMemory() {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(stringResource(Res.string.memory_empty_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(stringResource(Res.string.memory_empty_message), fontSize = 13.sp, color = Muted)
+        Text(stringResource(Res.string.memory_empty_message), fontSize = 13.sp, color = AppColors.TextBright)
     }
 }
 
@@ -237,7 +233,7 @@ private fun ScreenTimeSummary(summary: ScreenTimeUiState?, onOpen: (ScreenTimePe
             val stats = summary?.stats
             if (summary == null || stats == null) {
                 Text(stringResource(Res.string.memory_no_watch_title), color = Color.White, fontWeight = FontWeight.Bold)
-                Text(stringResource(Res.string.memory_no_watch_message), color = Muted, fontSize = 13.sp)
+                Text(stringResource(Res.string.memory_no_watch_message), color = AppColors.TextBright, fontSize = 13.sp)
                 return@Card
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -247,14 +243,14 @@ private fun ScreenTimeSummary(summary: ScreenTimeUiState?, onOpen: (ScreenTimePe
                     Text(
                         if (summary.items.size == 1) stringResource(Res.string.memory_title_count_one)
                         else stringResource(Res.string.memory_titles_count, summary.items.size),
-                        color = Muted, fontSize = 12.sp
+                        color = AppColors.TextBright, fontSize = 12.sp
                     )
                     summary.period.labels.fallbackNote?.let {
-                        Text(stringResource(it), color = Muted, fontSize = 12.sp)
+                        Text(stringResource(it), color = AppColors.TextBright, fontSize = 12.sp)
                     }
                 }
                 Sparkline(summary.period, stats)
-                Text("›", color = Muted, fontSize = 22.sp)
+                Text("›", color = AppColors.TextBright, fontSize = 22.sp)
             }
         }
     }
@@ -266,7 +262,7 @@ private fun DeltaPill(deltaMinutes: Long, period: ScreenTimePeriod) {
     val color = when {
         deltaMinutes > 0 -> AppColors.Mint
         deltaMinutes < 0 -> AppColors.Danger
-        else -> Muted
+        else -> AppColors.TextBright
     }
     val change = when {
         deltaMinutes > 0 -> "▲ ${formatMinutes(deltaMinutes)}"
@@ -304,61 +300,215 @@ private fun Sparkline(period: ScreenTimePeriod, stats: ScreenTimeStats) {
     }
 }
 
+private val DayPart.sentence: StringResource
+    get() = when (this) {
+        DayPart.MORNING -> Res.string.memory_taste_mornings
+        DayPart.AFTERNOON -> Res.string.memory_taste_afternoons
+        DayPart.EVENING -> Res.string.memory_taste_evenings
+        DayPart.NIGHT -> Res.string.memory_taste_nights
+    }
+
+private val TasteRange.label: StringResource
+    get() = when (this) {
+        TasteRange.MONTH -> Res.string.memory_taste_range_month
+        TasteRange.YEAR -> Res.string.memory_taste_range_year
+        TasteRange.ALL -> Res.string.memory_taste_range_all
+    }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Taste(
-    taste: TasteSummary,
-    watchCount: Int,
+    summaries: Map<TasteRange, TasteSummary?>,
+    libraries: List<BaseItemDto>,
+    picker: TastePicker?,
+    onNeedPicker: () -> Unit,
+    mediaRepository: MediaRepository,
+    onOpenGenre: (String, String, String, String) -> Unit,
+    onItemClick: (BaseItemDto) -> Unit
+) {
+    var range by rememberSaveable { mutableStateOf(TasteRange.YEAR) }
+    var rangeOpen by remember { mutableStateOf(false) }
+    var picked by remember(range) { mutableStateOf(0) }
+    val summary = summaries[range]
+    val taste = summary?.takeIf { it.titleCount >= MIN_TASTE_TITLES }
+    val selected = taste?.genres?.getOrNull(picked)?.first
+    LaunchedEffect(taste == null, libraries) { if (taste == null) onNeedPicker() }
+    Section(
+        stringResource(Res.string.memory_taste),
+        summary?.let { stringResource(Res.string.memory_taste_from, it.titleCount) }
+    ) {
+        Card {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    if (taste != null) {
+                        Text(
+                            stringResource(Res.string.memory_taste_fan, taste.genres.first().first),
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White
+                        )
+                        taste.busiestDayPart?.let { Text(stringResource(it.sentence), fontSize = 12.sp, color = AppColors.TextBright) }
+                    } else {
+                        Text(
+                            stringResource(Res.string.memory_picker_title),
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White
+                        )
+                        Text(
+                            if (summary != null) {
+                                stringResource(Res.string.memory_picker_progress, summary.titleCount, MIN_TASTE_TITLES)
+                            } else {
+                                stringResource(Res.string.memory_picker_new, MIN_TASTE_TITLES)
+                            },
+                            fontSize = 12.sp, color = AppColors.TextBright
+                        )
+                    }
+                }
+                RangeSwitch(range, rangeOpen, { rangeOpen = true }) {
+                    range = it
+                    rangeOpen = false
+                }
+            }
+            if (taste != null && selected != null) {
+                Row(
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(Pill).background(AppColors.Border),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    taste.genres.forEachIndexed { index, (_, share) ->
+                        Box(Modifier.weight(share.coerceAtLeast(0.02f)).fillMaxHeight().background(GenreColors[index]))
+                    }
+                    val rest = 1f - taste.genres.sumOf { it.second.toDouble() }.toFloat()
+                    if (rest > 0.01f) Spacer(Modifier.weight(rest))
+                }
+                GenreChip(taste.genres, picked) { picked = it }
+                val picks = taste.picks[selected].orEmpty()
+                val library = libraries.firstOrNull {
+                    it.collectionType == if (picks.firstOrNull()?.type == "Movie") "movies" else "tvshows"
+                }
+                val openGenre = library?.let { lib ->
+                    {
+                        SmartRowRegistry.putWatched(selected, picks)
+                        onOpenGenre(viewAllContentType(lib.collectionType), libraryViewAllParentId(lib).orEmpty(), lib.name.orEmpty(), selected)
+                    }
+                }
+                PickedTitles(stringResource(Res.string.memory_taste_picks, selected), selected, picks, openGenre, mediaRepository, onItemClick)
+            } else if (picker != null) {
+                GenreChip(picker.genres.map { it.first to null }, picked) { picked = it }
+                picker.genres.getOrNull(picked)?.let { (name, titles) ->
+                    val library = picker.library
+                    PickedTitles(
+                        stringResource(Res.string.memory_taste_top_rated, name), name, titles,
+                        {
+                            SmartRowRegistry.putWatched(name, emptyList())
+                            onOpenGenre(viewAllContentType(library.collectionType), libraryViewAllParentId(library).orEmpty(), library.name.orEmpty(), name)
+                        },
+                        mediaRepository, onItemClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.PickedTitles(
+    label: String,
+    genre: String,
+    titles: List<BaseItemDto>,
+    openGenre: (() -> Unit)?,
     mediaRepository: MediaRepository,
     onItemClick: (BaseItemDto) -> Unit
 ) {
-    val topGenre = taste.genres.first().first
-    Section(stringResource(Res.string.memory_taste), stringResource(Res.string.memory_taste_from, watchCount)) {
-        Card {
-            Text(
-                stringResource(Res.string.memory_taste_fan, topGenre),
-                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White
+    Row(
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 12.sp, color = AppColors.TextBright, modifier = Modifier.weight(1f))
+        if (openGenre != null && titles.size > GenreColors.size) {
+            Icon(
+                Icons.Rounded.ChevronRight, contentDescription = stringResource(Res.string.memory_taste_see_all, genre),
+                tint = Color.White,
+                modifier = Modifier.size(22.dp).clip(CircleShape).clickable(onClick = openGenre)
             )
-            taste.busiestDayPart?.let { Text(stringResource(it.sentence), fontSize = 12.sp, color = Muted) }
-            Row(
-                Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp).clip(Pill).background(AppColors.Border),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                taste.genres.forEachIndexed { index, (_, share) ->
-                    Box(Modifier.weight(share.coerceAtLeast(0.02f)).fillMaxHeight().background(GenreColors[index]))
-                }
-                val rest = 1f - taste.genres.sumOf { it.second.toDouble() }.toFloat()
-                if (rest > 0.01f) Spacer(Modifier.weight(rest))
-            }
-            FlowRow(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                taste.genres.forEachIndexed { index, (name, share) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(GenreColors[index]))
-                        Text("  $name ", fontSize = 12.5.sp, color = Muted)
-                        Text("${(share * 100).toInt()}%", fontSize = 12.5.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            Text(
-                stringResource(Res.string.memory_shaped_by),
-                fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                taste.shapedBy.forEach { PosterTile(it, mediaRepository, Modifier.weight(1f), onItemClick) }
-                repeat(GenreColors.size - taste.shapedBy.size) { Spacer(Modifier.weight(1f)) }
-            }
-            taste.favoriteDecade?.let {
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        titles.take(GenreColors.size).forEach { PosterTile(it, mediaRepository, Modifier.weight(1f), onItemClick) }
+        repeat(GenreColors.size - titles.size) { Spacer(Modifier.weight(1f)) }
+    }
+    if (openGenre != null) Row(
+        modifier = Modifier
+            .padding(top = 14.dp)
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(AppColors.Border)
+            .clickable(onClick = openGenre)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            stringResource(Res.string.memory_taste_see_all, genre),
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White
+        )
+        Text("\u203A", fontSize = 13.sp, color = Color.White)
+    }
+}
+
+@Composable
+private fun RangeSwitch(
+    range: TasteRange,
+    open: Boolean,
+    onOpen: () -> Unit,
+    onSelect: (TasteRange) -> Unit
+) {
+    Row(
+        modifier = Modifier.clip(Pill).border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), Pill)
+    ) {
+        if (open) {
+            TasteRange.entries.forEach { entry ->
                 Text(
-                    stringResource(Res.string.memory_taste_decade, it), fontSize = 11.5.sp, color = Muted,
+                    stringResource(entry.label),
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (entry == range) Color.Black else AppColors.TextBright,
                     modifier = Modifier
-                        .padding(top = 12.dp)
-                        .border(BorderStroke(1.dp, AppColors.Border), Pill)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .background(if (entry == range) Color.White else Color.Transparent)
+                        .clickable { onSelect(entry) }
+                        .padding(horizontal = 11.dp, vertical = 5.dp)
                 )
+            }
+        } else {
+            Text(
+                stringResource(range.label) + " \u2304",
+                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                modifier = Modifier.clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GenreChip(genres: List<Pair<String, Float?>>, picked: Int, onPick: (Int) -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        genres.forEachIndexed { index, (name, share) ->
+            val selected = index == picked
+            val borderColor = if (selected) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.13f)
+            Row(
+                modifier = Modifier
+                    .clip(Pill)
+                    .background(if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+                    .border(BorderStroke(1.dp, borderColor), Pill)
+                    .clickable { onPick(index) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (share != null) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(GenreColors[index]))
+                    Text("  $name ", fontSize = 12.5.sp, color = AppColors.TextBright, maxLines = 1)
+                    Text("${(share * 100).toInt()}%", fontSize = 12.5.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Text(name, fontSize = 12.5.sp, color = AppColors.TextBright, maxLines = 1)
+                }
             }
         }
     }

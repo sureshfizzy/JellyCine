@@ -421,7 +421,8 @@ object SmartRowEngine {
         genre: String,
         titles: List<BaseItemDto>,
         movies: Boolean,
-        hideWatched: Boolean
+        hideWatched: Boolean,
+        watched: List<BaseItemDto> = emptyList()
     ): List<SmartRowUi> {
         val visible = titles.smartRowTitles().filterNot { hideWatched && it.userData?.played == true }
         val idPrefix = "$libraryId:$genre"
@@ -438,6 +439,12 @@ object SmartRowEngine {
             shownIds += items.map { it.id }
             return SmartRowUi(key, titleId, items, hits, idPrefix = idPrefix)
         }
+        val byId = titles.associateBy { it.id }
+        val watchedHits = watched.mapNotNull { byId[it.seriesId ?: it.id] }.distinctBy { it.id }
+        val watchedRow = watchedHits.takeIf { it.isNotEmpty() }?.let {
+            shownIds += it.map { item -> item.id }
+            SmartRowUi("genre:watched", "watched_picks", it, it, argument = genre, idPrefix = idPrefix)
+        }
         val topRated = row("genre:top", "library_top_rated", visible.filter { it.rating() != null })
         val month = today.month.ordinal + 1
         val (recent, others) = SmartRowCatalog.rows
@@ -453,7 +460,7 @@ object SmartRowEngine {
         val otherRows = (0 until maxOf(themed.size, plain.size))
             .flatMap { listOfNotNull(plain.getOrNull(it), themed.getOrNull(it)) }
             .mapNotNull { spec -> row(spec.key, spec.id, visible.filter { spec.matches(it) }, rotate = true) }
-        return listOfNotNull(topRated) + recentRows + otherRows
+        return listOfNotNull(watchedRow, topRated) + recentRows + otherRows
     }
 }
 

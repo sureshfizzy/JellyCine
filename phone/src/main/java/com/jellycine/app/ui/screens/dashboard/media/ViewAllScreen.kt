@@ -16,6 +16,7 @@ fun ViewAllScreen(
     parentId: String? = null,
     title: String = "",
     genreId: String? = null,
+    initialGenre: String? = null,
     onBackPressed: () -> Unit,
     onItemClick: (BaseItemDto) -> Unit,
     onNavigateToViewAll: (String, String?, String) -> Unit
@@ -34,6 +35,7 @@ fun ViewAllScreen(
         parentId = parentId,
         title = title,
         genreId = genreId,
+        initialGenre = initialGenre,
         disablePosterEnhancers = disableEmbyPosterEnhancers(),
         awardsRepository = awardsRepository,
         seerr = seerr,
