@@ -1,48 +1,16 @@
 package com.jellycine.app.ui.screens.dashboard.favorites
 
 import com.jellycine.data.model.ContentType
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,19 +21,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jellycine.ui.components.common.CompactPageHeader
-import com.jellycine.ui.components.common.CompactTopText
-import com.jellycine.ui.components.common.rememberCompactProgress
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.LibraryItemCard
 import com.jellycine.shared.R
 import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.repository.AuthRepositoryProvider
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.jellycine.ui.components.common.UserProfileAvatar
+import com.jellycine.data.repository.*
+import kotlinx.coroutines.*
 import com.jellycine.ui.theme.AppColors
 
 internal const val FAVORITES_VIEW_ALL_PARENT_ID =
@@ -87,14 +48,6 @@ fun Favorites(
         compactDistance = 92.dp
     )
 
-    val sessionSnapshot by authRepository.observeActiveSession()
-        .collectAsState(initial = authRepository.getActiveSessionSnapshot())
-    val serverTypeRaw = sessionSnapshot.serverType
-    var profileImageUrl by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        val url = withContext(Dispatchers.IO) { mediaRepository.getUserProfileImageUrl() }
-        if (!url.isNullOrBlank()) profileImageUrl = url
-    }
 
     val headerTitle = stringResource(R.string.favorites)
 
@@ -136,14 +89,14 @@ fun Favorites(
         when {
             isLoading -> {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    FavoritesHeader(title = headerTitle, profileImageUrl = profileImageUrl, serverTypeRaw = serverTypeRaw, onProfileClick = onProfileClick)
+                    FavoritesHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                     FavoritesLoadingSkeleton()
                 }
             }
 
             error != null -> {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    FavoritesHeader(title = headerTitle, profileImageUrl = profileImageUrl, serverTypeRaw = serverTypeRaw, onProfileClick = onProfileClick)
+                    FavoritesHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -180,7 +133,7 @@ fun Favorites(
 
             favorites.isEmpty() -> {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    FavoritesHeader(title = headerTitle, profileImageUrl = profileImageUrl, serverTypeRaw = serverTypeRaw, onProfileClick = onProfileClick)
+                    FavoritesHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -221,7 +174,7 @@ fun Favorites(
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     item(key = "favorites_header") {
-                        FavoritesHeader(title = headerTitle, profileImageUrl = profileImageUrl, serverTypeRaw = serverTypeRaw, onProfileClick = onProfileClick)
+                        FavoritesHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                     }
 
                     if (movies.isNotEmpty()) {
@@ -289,21 +242,20 @@ fun Favorites(
 @Composable
 private fun FavoritesHeader(
     title: String,
-    profileImageUrl: String?,
-    serverTypeRaw: String?,
+    mediaRepository: MediaRepository,
+    authRepository: AuthRepository,
     onProfileClick: () -> Unit = {}
 ) {
     Box(modifier = Modifier.fillMaxWidth()) {
         CompactPageHeader(title = title)
-        UserProfileAvatar(
-            imageUrl = profileImageUrl,
-            serverTypeRaw = serverTypeRaw,
+        ProfileBadge(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
             onClick = onProfileClick,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(end = 16.dp, top = 15.dp)
-                .size(34.dp)
         )
     }
 }

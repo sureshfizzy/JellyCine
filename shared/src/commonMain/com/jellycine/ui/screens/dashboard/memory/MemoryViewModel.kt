@@ -25,7 +25,6 @@ data class MemoryUiState(
     val picker: TastePicker? = null,
     val serverName: String? = null,
     val serverType: String? = null,
-    val profileImageUrl: String? = null,
     val imageHeaders: Map<String, String> = emptyMap()
 )
 
@@ -60,7 +59,6 @@ class MemoryViewModel(
         val headers = mediaRepository.getImageAuthHeaders()
         _state.update { it.copy(imageHeaders = headers) }
         mediaRepository.getUserViews().getOrNull()?.items?.let { views -> _state.update { it.copy(libraries = views) } }
-        mediaRepository.getUserProfileImageUrl()?.let { url -> _state.update { it.copy(profileImageUrl = url) } }
         val items = loadScreenTimeItems(mediaRepository)
         val history = items.toPlayedEntries()
         val today = currentLocalDate()

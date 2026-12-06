@@ -707,11 +707,11 @@ fun Dashboard(
                                             onConnectedClick = {},
                                             size = 34.dp
                                         )
-                                        UserProfileAvatar(
-                                            imageUrl = noCarouselProfileImageUrl,
-                                            serverTypeRaw = currentServerType,
+                                        ProfileBadge(
+                                            mediaRepository = mediaRepository,
+                                            authRepository = authRepository,
                                             onClick = { showAccountOverview = true },
-                                            modifier = Modifier.size(34.dp)
+                                            fallbackImageUrl = noCarouselProfileImageUrl
                                         )
                                     }
                                 }
@@ -722,10 +722,14 @@ fun Dashboard(
                     item(key = "no_carousel_top_header") {
                         TopHeader(
                             serverName = currentServerName,
-                            serverTypeRaw = currentServerType,
-                            userName = HeaderUserName,
-                            userImageUrl = noCarouselProfileImageUrl,
-                            onProfileClick = { showAccountOverview = true },
+                            profileBadge = {
+                                ProfileBadge(
+                                    mediaRepository = mediaRepository,
+                                    authRepository = authRepository,
+                                    onClick = { showAccountOverview = true },
+                                    fallbackImageUrl = noCarouselProfileImageUrl
+                                )
+                            },
                             onServerClick = serverSwitchDialogsState::openServers
                         )
                     }
@@ -958,10 +962,7 @@ fun Dashboard(
 @Composable
 private fun TopHeader(
     serverName: String?,
-    serverTypeRaw: String?,
-    userName: String?,
-    userImageUrl: String?,
-    onProfileClick: (() -> Unit)? = null,
+    profileBadge: @Composable () -> Unit,
     onServerClick: (() -> Unit)? = null
 ) {
     BrandHeader(
@@ -971,12 +972,7 @@ private fun TopHeader(
         onServerClick = onServerClick
     ) {
         HeaderCastActions()
-        UserProfileAvatar(
-            imageUrl = userImageUrl,
-            serverTypeRaw = serverTypeRaw,
-            onClick = { onProfileClick?.invoke() },
-            modifier = Modifier.size(34.dp)
-        )
+        profileBadge()
     }
 }
 

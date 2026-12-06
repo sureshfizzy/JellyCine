@@ -122,11 +122,6 @@ fun Discover(
         fallbackHeaderTitle
     }
     val activeServerId = sessionSnapshot.activeServerId
-    var profileImageUrl by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        val url = mediaRepository.getUserProfileImageUrl()
-        if (!url.isNullOrBlank()) profileImageUrl = url
-    }
     val compactTitle = when (feed) {
         DiscoverFeed.RECOMMENDATIONS -> stringResource(Res.string.dashboard_discover_recommendations)
         DiscoverFeed.WATCHED -> stringResource(Res.string.watched)
@@ -248,12 +243,7 @@ fun Discover(
                         ?: stringResource(Res.string.dashboard_discover_awards),
                     onBack = awardsBack
                 ) {
-                    UserProfileAvatar(
-                        imageUrl = profileImageUrl,
-                        serverTypeRaw = sessionSnapshot.serverType,
-                        onClick = onProfileClick,
-                        modifier = Modifier.size(34.dp)
-                    )
+                    ProfileBadge(mediaRepository, authRepository, onProfileClick)
                 }
                 if (awardsBack == null) {
                     DiscoverFeedPills(
@@ -278,12 +268,7 @@ fun Discover(
                 }
             } else {
                 if (showStaticHeader) {
-                    DiscoverHeader(
-                        title = headerTitle,
-                        profileImageUrl = profileImageUrl,
-                        serverTypeRaw = sessionSnapshot.serverType,
-                        onProfileClick = onProfileClick
-                    )
+                    DiscoverHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -303,12 +288,7 @@ fun Discover(
                                 contentPadding = PaddingValues(bottom = 110.dp)
                             ) {
                                 item(key = "discover_header") {
-                                    DiscoverHeader(
-                                        title = headerTitle,
-                                        profileImageUrl = profileImageUrl,
-                                        serverTypeRaw = sessionSnapshot.serverType,
-                                        onProfileClick = onProfileClick
-                                    )
+                                    DiscoverHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
                                 }
 
                                 item(key = "discover_feed_pills") {
@@ -527,21 +507,20 @@ private fun List<RecommendationSectionUi>.replaceSection(
 @Composable
 private fun DiscoverHeader(
     title: String,
-    profileImageUrl: String?,
-    serverTypeRaw: String?,
+    mediaRepository: MediaRepository,
+    authRepository: AuthRepository,
     onProfileClick: () -> Unit = {}
 ) {
     Box(modifier = Modifier.fillMaxWidth()) {
         CompactPageHeader(title = title)
-        UserProfileAvatar(
-            imageUrl = profileImageUrl,
-            serverTypeRaw = serverTypeRaw,
+        ProfileBadge(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
             onClick = onProfileClick,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(end = 16.dp, top = 15.dp)
-                .size(34.dp)
         )
     }
 }

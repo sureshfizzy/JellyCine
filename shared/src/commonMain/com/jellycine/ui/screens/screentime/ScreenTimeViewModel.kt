@@ -5,15 +5,8 @@ import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-class ScreenTimeProfile(
-    val imageUrl: String? = null,
-    val serverType: String? = null,
-    val imageHeaders: Map<String, String> = emptyMap()
-)
-
 class ScreenTimeViewModel(
-    private val mediaRepository: MediaRepository,
-    authRepository: AuthRepository
+    private val mediaRepository: MediaRepository
 ) : ViewModel() {
 
     suspend fun getItemImageUrl(itemId: String, seriesId: String? = null, type: String? = null): String? {
@@ -30,23 +23,10 @@ class ScreenTimeViewModel(
     private val _screenTimeState = MutableStateFlow(ScreenTimeUiState())
     val screenTimeState: StateFlow<ScreenTimeUiState> = _screenTimeState.asStateFlow()
 
-    private val _profile = MutableStateFlow(ScreenTimeProfile())
-    val profile: StateFlow<ScreenTimeProfile> = _profile.asStateFlow()
-
     private var loadJob: Job? = null
 
     init {
         loadScreenTime()
-        viewModelScope.launch {
-            authRepository.observeActiveSession()
-                .distinctUntilChangedBy { it.activeServerId to it.username }
-                .collectLatest { session ->
-                    _profile.value = ScreenTimeProfile(serverType = session.serverType)
-                    val headers = mediaRepository.getImageAuthHeaders()
-                    val url = mediaRepository.getUserProfileImageUrl()
-                    _profile.value = ScreenTimeProfile(url, session.serverType, headers)
-                }
-        }
     }
 
     fun loadScreenTime(

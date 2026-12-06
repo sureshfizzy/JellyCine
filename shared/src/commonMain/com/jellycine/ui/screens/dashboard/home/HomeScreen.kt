@@ -15,7 +15,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.playback.*
 import com.jellycine.resources.*
 import com.jellycine.preferences.Preferences
-import com.jellycine.ui.components.common.UserProfileAvatar
+import com.jellycine.ui.components.common.*
 import kotlinx.coroutines.flow.flowOf
 
 @Composable
@@ -95,12 +95,11 @@ fun HomeScreen(
     }
 
     val profileAvatar: @Composable () -> Unit = {
-        UserProfileAvatar(
-            imageUrl = state.profileImageUrl,
-            serverTypeRaw = state.serverType,
-            imageHeaders = state.imageHeaders,
+        ProfileBadge(
+            mediaRepository = mediaRepository,
+            authRepository = authRepository,
             onClick = { showAccountOverview = true },
-            modifier = Modifier.size(34.dp)
+            fallbackImageUrl = state.profileImageUrl
         )
     }
 

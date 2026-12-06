@@ -34,12 +34,13 @@ private const val TYPE_EPISODE = "Episode"
 @Composable
 fun ScreenTimeScreen(
     viewModel: ScreenTimeViewModel,
+    mediaRepository: MediaRepository,
+    authRepository: AuthRepository,
     onBack: () -> Unit,
     onProfileClick: () -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
     val state by viewModel.screenTimeState.collectAsState()
-    val profile by viewModel.profile.collectAsState()
     var dayFilter by remember { mutableStateOf<Int?>(null) }
     var hourFilter by remember { mutableStateOf<Int?>(null) }
 
@@ -73,13 +74,7 @@ fun ScreenTimeScreen(
                     }
                 },
                 actions = {
-                    UserProfileAvatar(
-                        imageUrl = profile.imageUrl,
-                        serverTypeRaw = profile.serverType,
-                        imageHeaders = profile.imageHeaders,
-                        onClick = onProfileClick,
-                        modifier = Modifier.padding(end = 16.dp).size(34.dp)
-                    )
+                    ProfileBadge(mediaRepository, authRepository, onProfileClick, Modifier.padding(end = 16.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent

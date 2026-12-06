@@ -19,7 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.resources.*
-import com.jellycine.ui.components.common.UserProfileAvatar
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
 import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.screentime.*
@@ -74,13 +74,7 @@ fun MemoryScreen(
                 serverName = state.serverName,
                 modifier = Modifier.statusBarsPadding(),
                 actions = {
-                    UserProfileAvatar(
-                        imageUrl = state.profileImageUrl,
-                        serverTypeRaw = state.serverType,
-                        imageHeaders = state.imageHeaders,
-                        onClick = onProfileClick,
-                        modifier = Modifier.size(34.dp)
-                    )
+                    ProfileBadge(mediaRepository, authRepository, onProfileClick)
                 }
             )
         }

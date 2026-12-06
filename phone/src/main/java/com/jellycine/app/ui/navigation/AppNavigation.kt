@@ -598,8 +598,12 @@ fun AppNavigation() {
             ) {
                 val context = LocalContext.current.applicationContext
                 var showAccountSheet by remember { mutableStateOf(false) }
+                val mediaRepository = remember(context) { MediaRepositoryProvider.getInstance(context) }
+                val authRepository = remember(context) { AuthRepositoryProvider.getInstance(context) }
                 ScreenTimeScreen(
-                    viewModel = viewModel { ScreenTimeViewModel(MediaRepositoryProvider.getInstance(context), AuthRepositoryProvider.getInstance(context)) },
+                    viewModel = viewModel { ScreenTimeViewModel(mediaRepository) },
+                    mediaRepository = mediaRepository,
+                    authRepository = authRepository,
                     onBack = { navController.popBackStack() },
                     onProfileClick = { showAccountSheet = true },
                     onItemClick = { itemId -> navController.navigate("detail/$itemId?mergeVersions=true") }
