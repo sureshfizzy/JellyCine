@@ -28,71 +28,77 @@
 
 ---
 
-## Features
+## Screenshots
 
-### Playback
+<div align="center">
+  <img src="docs/screenshots/home-smart-rows.jpg" alt="Smart rows on Home" width="19%" />
+  <img src="docs/screenshots/discover.jpg" alt="Discover" width="19%" />
+  <img src="docs/screenshots/suggestions.jpg" alt="Search suggestions" width="19%" />
+  <img src="docs/screenshots/memory.jpg" alt="Memory" width="19%" />
+  <img src="docs/screenshots/screen-time.jpg" alt="Screen Time" width="19%" />
+</div>
 
-- **Custom MPV player** set as default engine — built from a custom fork with HDR10/HDR10+/Dolby Vision support and format badges
-- HDR passthrough with dynamic dataspace switching and headroom hints (Android 14+)
-- Configurable tone-mapping, rendering quality, and GPU filter settings
-- Audio passthrough (TrueHD, DTS-HD, Atmos) when supported by device/output
-- Spatial audio passthrough on compatible devices
-- Media3 ExoPlayer fallback when MPV cannot render
-- Jellyfin FFmpeg extension integration for broad codec coverage
-- In-player quality selection, audio transcoding controls, and configurable player cache
-- Gesture controls (seek, volume, brightness), lock mode, and start-maximized preference
-- Skip Intro button when IntroDB/TheIntroDB markers are available
-- Track selection dialog with format badges and AMOLED styling
-- Subtitle styling controls with improved track handling
-- Google Cast with inline remote playback controls
+<div align="center">
+  <img src="docs/screenshots/library-tabs-for-you.jpg" alt="Library Tabs" width="19%" />
+  <img src="docs/screenshots/library-spotlight.jpg" alt="Library Spotlight" width="19%" />
+  <img src="docs/screenshots/library-tabs-genres.jpg" alt="Genres" width="19%" />
+  <img src="docs/screenshots/settings-home-layout.jpg" alt="Home Layout" width="19%" />
+  <img src="docs/screenshots/settings-interface.jpg" alt="Interface settings" width="19%" />
+</div>
 
-### Discovery
+---
 
-- **In-app Trailers** with autoplay in feature carousel (capped to 720p on phones)
-- Trailers & Extras section on detail screens
-- **For You** personalized recommendations with watched feed
-- Awards category powered by Wikidata
-- Immersive search with suggestions, live results, and categorized output
-- Favorites tab with compact header and view-all navigation
+## Smart Recommendations
 
-### Seerr Integration
+Smart rows on Home and in your movie and TV libraries learn what you like from your watch history. Your taste is worked out on your device, and nothing is sent to an outside service.
 
-- Discovery, search, recommendations, and detail pages
-- Request badges, request limits, and title requests
-- Trailer support for Seerr detail items
+- Your taste comes from what you favorite, finish, rewatch or start. Recent watching counts more, and a movie you drop early counts against its genre
+- With little history, ratings decide. Your taste takes over as you watch more
+- **Top Picks for You** shows titles you haven't watched that fit your taste best, mixed across genres
+- Genre and theme rows follow, with your best matching genres first. Seasonal rows only appear in season
+- Rows you open more often show up more, and two low-ranked rows are slipped in on purpose so you find new things
+- The mix changes once a day, and a row only shows if it has enough titles
 
-### Downloads
+---
 
-- Offline downloads with queue, pause/resume/cancel, and persistent state recovery
-- **Transcoded download support** with quality picker
-- Audio track selection in download quality picker
-- Season and series download with storage estimation
-- Offline-aware navigation — falls back to downloaded content when network is unavailable
+## Layouts
 
-### TV
+Choose how Home and your libraries look in **Settings → Interface**.
 
-- Redesigned TV UI with D-pad navigation and remote control support
-- Cinematic full-bleed detail screen overlay
-- Immersive backdrop for suggestions
-- Keyboard overlay search with carousel results
-- Feature hero card with card expand and backdrop crossfade
+- **Home:** show Recently Added as Libraries, Mixed, Tabs or By date, and hide titles you've already watched
+- **Libraries:** open movies and TV shows as Tabs (For You, Genres, All) or as a Spotlight with featured titles on top
 
-### Screen Time
+## Memory
 
-- Watch activity stats with daily breakdown charts
-- Watched items list with poster images and media type filter
-- Dual chart filters for media type and time range
-- Week and month navigation for historical viewing
-- Tablet-optimized layout
+A look back at what you've watched.
 
-### Multi-Server & Connections
+- **This week:** how long you watched, compared with last week
+- **Your taste:** your top genres, when you watch most, and top picks from each genre
+- **On this day:** what you watched on today's date in past years, when there is something to show
 
-- Jellyfin and Emby support with automatic endpoint resolution
-- Merge-version support with local version selection (no server-side changes required)
-- **Discord Rich Presence** via official Social SDK with connection management
-- **Admin Panel** with live server info, now-playing sessions, and activity log
+## Screen Time
 
-### Platforms
+See how much you watch, by week, month or year. Tap the card at the top of Memory to open it.
+
+- **Charts:** your time per day, split into shows and movies, and how it changed from the last period
+- **Peak Hours:** whether you watch in the morning, afternoon, evening or at night
+- **Watched list:** everything you watched, which you can filter by tapping a day or a time of day
+
+---
+
+## More Features
+
+- Custom MPV player with HDR10, HDR10+ and Dolby Vision, ExoPlayer fallback and Google Cast
+- In-app trailers, For You, Favorites and Awards, immersive search
+- Home and Library layouts you can choose
+- Seerr support
+- Offline downloads with quality and audio track choice
+- TV interface for D-pad and remote
+- Jellyfin and Emby, Discord Rich Presence and an Admin Panel
+
+---
+
+## Platforms
 
 | Platform | Status |
 |----------|--------|
@@ -102,30 +108,14 @@
 
 ---
 
-## Screenshots
-
-<div align="center">
-  <img src="docs/screenshots/home.jpg" alt="Home" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-  <img src="docs/screenshots/details.jpg" alt="Details" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-  <img src="docs/screenshots/search-immersive.jpg" alt="Search" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-</div>
-
-<div align="center">
-  <img src="docs/screenshots/viewall.jpg" alt="View All" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-  <img src="docs/screenshots/settings.jpg" alt="Settings" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-  <img src="docs/screenshots/searchscreen.jpg" alt="Search Results" width="30%" style="max-width:200px;min-width:100px;margin:5px" />
-</div>
-
----
-
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Language | Kotlin 2.3, Coroutines, Flow |
-| UI | Jetpack Compose + Material 3 |
-| DI | Hilt + KSP |
-| Networking | Ktor Client + OkHttp 5 |
+| Language | Kotlin 2.4, Coroutines, Flow |
+| UI | Compose Multiplatform + Material 3 |
+| DI | Hilt + KSP (Android) |
+| Networking | Ktor 3 (OkHttp 5 on Android, Darwin on iOS) |
 | Images | Coil 3 |
 | Player | MPV (primary), Media3 ExoPlayer (fallback) |
 | Multiplatform | Kotlin Multiplatform (Android + iOS) |
@@ -133,11 +123,15 @@
 ## Project Structure
 
 ```
-phone/   — Phone app module (Compose UI, navigation, player, settings)
-tv/      — TV app module (leanback/DPAD, sidebar rail, TV-specific flows)
-data/    — APIs, repositories, models; multiplatform networking
-core/    — Shared player, preferences, and utilities
-shared/  — Shared UI components and image infrastructure
+phone/       — Android phone app: navigation, Cast, downloads, Discord, MPV player
+tv/          — TV screens and D-pad navigation (Kotlin Multiplatform library)
+  android/   — Android TV app that uses the tv module
+shared/      — Compose UI for Android and iOS: Home, Memory, Screen Time, search,
+               detail, player screens, theme and smart row recommendations
+data/        — Jellyfin and Emby API, repositories, models and storage
+core/        — Android player core (MPV, ExoPlayer, native code), auth and logging
+ios/         — iOS app: Xcode project, SwiftUI host and MPV player
+docs/        — Screenshots
 ```
 
 ---
@@ -148,7 +142,8 @@ shared/  — Shared UI components and image infrastructure
 
 - Android Studio (latest stable)
 - JDK 17
-- Android SDK API 36
+- Android SDK API 37 (the app supports Android 8.1 and up)
+- Xcode, for the iOS app
 
 ### Build
 
@@ -157,10 +152,12 @@ shared/  — Shared UI components and image infrastructure
 ./gradlew :phone:assembleDebug
 
 # TV
-./gradlew :tv:assembleDebug
+./gradlew :tv:android:assembleDebug
 ```
 
-APK naming: `jellycine-{debug|release}-<version>.apk`
+APK naming: `jellycine-phone-{debug|release}-<version>.apk` and `jellycine-tv-{debug|release}-<version>.apk`
+
+For iOS, open `ios/JellyCine.xcodeproj` in Xcode and run. The build step runs Gradle to build the shared framework.
 
 ### Discord Rich Presence
 
@@ -170,7 +167,7 @@ That file is not in this repository. Discord’s [Social SDK Terms](https://supp
 
 Official releases are built with the file present, so those APKs include Rich Presence. A clone does not, until you add it.
 
-If the file is missing, the app still build and run. Gradle skips the Discord native library. Settings → Connections shows Seerr only, and playback does not start Rich Presence.
+If the file is missing, the app still builds and runs. Gradle skips the Discord native library. Settings → Connections shows Seerr only, and playback does not start Rich Presence.
 
 #### Add the SDK
 
