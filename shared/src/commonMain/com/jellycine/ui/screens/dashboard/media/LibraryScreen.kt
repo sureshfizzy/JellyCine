@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.*
 import org.jetbrains.compose.resources.*
 
 const val MinTitlesForTabs = 12
+private const val MinTitlesPerGenre = 3
+private const val MinRowsBeforeNote = 3
 private val TabWidth = 72.dp
 private val TabHeight = 40.dp
 private val TabSpacing = 4.dp
@@ -62,6 +64,8 @@ data class LibraryUiState(
     val featured: List<BaseItemDto>? = null,
     val imageHeaders: Map<String, String> = emptyMap()
 ) {
+    val shownGenres: List<Pair<String, List<BaseItemDto>>> get() = genres.filter { it.second.size >= MinTitlesPerGenre }
+
     fun itemsIn(genre: String?): List<BaseItemDto>? = genres.firstOrNull { it.first == genre }?.second
 }
 
@@ -170,6 +174,9 @@ internal fun LibraryScreen(
     val watchedPicks = { name: String? -> if (name == initialGenre) SmartRowRegistry.watched(name) else emptyList() }
     val sortSheetState = remember { SortSheetState() }
     val stateHolder = rememberSaveableStateHolder()
+    val fewTitlesNote = titles?.takeIf { it.size < MinTitlesForTabs }
+        ?.let { stringResource(Res.string.library_few_titles, MinTitlesForTabs - it.size) }
+
     val allTitles: @Composable (() -> Unit, SortSheetState?) -> Unit = { onBack, sheetState ->
         ViewAllScreen(
             mediaRepository = mediaRepository,
@@ -180,11 +187,37 @@ internal fun LibraryScreen(
             disablePosterEnhancers = disablePosterEnhancers,
             onBackPressed = onBack,
             onItemClick = onItemClick,
-            sortSheetState = sheetState
+            sortSheetState = sheetState,
+            note = fewTitlesNote
         )
     }
 
-    if (spotlight && !isSmallLibrary) {
+    if (titles != null && titles.isEmpty()) {
+        BackHandler { onBackPressed() }
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                CompactPageHeader(
+                    title = title,
+                    subtitle = null,
+                    horizontalPadding = 60.dp,
+                    verticalPadding = 18.dp,
+                    bottomPadding = 4.dp,
+                    titleFontWeight = FontWeight.Bold,
+                    subtitleFontSize = 13.sp,
+                    centered = true
+                )
+                EmptyMessage(
+                    title = stringResource(Res.string.library_empty_title),
+                    message = stringResource(Res.string.library_empty_message),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            BackButton(onClick = onBackPressed, modifier = Modifier.align(Alignment.TopStart))
+        }
+        return
+    }
+
+    if (spotlight) {
         var showGrid by rememberSaveable(libraryId) { mutableStateOf(false) }
         val listState = rememberLazyListState()
         if (showGrid) {
@@ -202,11 +235,12 @@ internal fun LibraryScreen(
                 listState = listState,
                 selectedGenre = genre,
                 rows = if (genre == null) state.rows else genreRows,
-                gridItems = if (genreRows?.isEmpty() == true) {
-                    genreItems.orEmpty().visibleItems(hideWatched)
-                } else {
-                    emptyList()
+                gridItems = when {
+                    genreRows?.isEmpty() == true -> genreItems.orEmpty().visibleItems(hideWatched)
+                    genre == null && isSmallLibrary -> titles.orEmpty().visibleItems(hideWatched)
+                    else -> emptyList()
                 },
+                note = fewTitlesNote.takeIf { genre == null },
                 carouselHeight = carouselHeight,
                 mediaRepository = mediaRepository,
                 disablePosterEnhancers = disablePosterEnhancers,
@@ -266,11 +300,14 @@ internal fun LibraryScreen(
                         }
                         shownTab == LibraryTab.GENRES -> {
                             gridState = genresState
-                            LibraryGenres(header, state.genres, genresState, mediaRepository, disablePosterEnhancers) { genre = it }
+                            LibraryGenres(header, state.shownGenres, genresState, mediaRepository, disablePosterEnhancers) { genre = it }
                         }
                         else -> {
                             listState = forYouState
-                            LibraryRows(header, state.rows, forYouState, mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll)
+                            LibraryRows(
+                                header, state.rows, forYouState, mediaRepository, disablePosterEnhancers, onItemClick, onNavigateToViewAll,
+                                endNote = state.rows?.let { it.size < MinRowsBeforeNote } == true
+                            )
                         }
                     }
                     BackButton(onClick = back, modifier = Modifier.align(Alignment.TopStart))
@@ -316,6 +353,7 @@ private fun LibrarySpotlight(
     selectedGenre: String?,
     rows: List<SmartRowUi>?,
     gridItems: List<BaseItemDto>,
+    note: String?,
     carouselHeight: String,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
@@ -375,7 +413,7 @@ private fun LibrarySpotlight(
                     Spacer(modifier = Modifier.height(barBottom - 12.dp))
                 }
             }
-            item(key = "chips") { Spacer(modifier = Modifier.height(ChipRowHeight)) }
+            if (note == null) item(key = "chips") { Spacer(modifier = Modifier.height(ChipRowHeight)) }
             if (gridItems.isEmpty()) {
                 smartRowItems(
                     rows = rows,
@@ -384,7 +422,11 @@ private fun LibrarySpotlight(
                     onItemClick = onItemClick,
                     onNavigateToViewAll = onNavigateToViewAll
                 )
+                if (selectedGenre == null && rows != null && rows.size < MinRowsBeforeNote) {
+                    item { ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp)) }
+                }
             } else {
+                note?.let { item { ContentNote(it, Modifier.padding(horizontal = 16.dp)) } }
                 items(gridItems.chunked(SpotlightGridColumns)) { line ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -407,7 +449,7 @@ private fun LibrarySpotlight(
             }
         }
 
-        chipsTop?.let { top ->
+        chipsTop?.takeIf { note == null }?.let { top ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -420,7 +462,7 @@ private fun LibrarySpotlight(
                     .horizontalScroll(chipsScroll)
                     .padding(horizontal = 16.dp)
             ) {
-                (listOf<String?>(null) + state.genres.map { it.first }).forEach { name ->
+                (listOf<String?>(null) + state.shownGenres.map { it.first }).forEach { name ->
                     PillChip(
                         label = name ?: stringResource(Res.string.library_for_you),
                         selected = name == selectedGenre,
@@ -479,7 +521,8 @@ private fun LibraryRows(
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
     onItemClick: (BaseItemDto) -> Unit,
-    onNavigateToViewAll: (String, String?, String) -> Unit
+    onNavigateToViewAll: (String, String?, String) -> Unit,
+    endNote: Boolean = false
 ) {
     LazyColumn(
         state = state,
@@ -495,6 +538,7 @@ private fun LibraryRows(
             onItemClick = onItemClick,
             onNavigateToViewAll = onNavigateToViewAll
         )
+        if (endNote) item { ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp)) }
     }
 }
 

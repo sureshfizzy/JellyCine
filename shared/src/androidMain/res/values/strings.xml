@@ -149,6 +149,12 @@
     <string name="recently_added">Recently Added</string>
     <string name="recently_added_all">All</string>
     <string name="library_for_you">For You</string>
+    <string name="library_empty_title">No content yet</string>
+    <string name="library_empty_message">Add content to this library on your server.</string>
+    <string name="library_few_titles">Recommendations start at 12 titles. Add %1$d more titles to see them here.</string>
+    <string name="library_rows_end">That is all the recommendations for now. More rows appear as your library grows.</string>
+    <string name="home_empty_title">Your libraries will show here</string>
+    <string name="home_empty_message">This server has no libraries yet. Add one on your server.</string>
     <string name="smart_row_library_top_rated">Top Rated</string>
     <string name="recently_added_today">Added Today</string>
     <string name="recently_added_this_week">This Week</string>

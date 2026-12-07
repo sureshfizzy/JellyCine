@@ -16,7 +16,10 @@ import com.jellycine.playback.*
 import com.jellycine.resources.*
 import com.jellycine.preferences.Preferences
 import com.jellycine.ui.components.common.*
+import org.jetbrains.compose.resources.*
 import kotlinx.coroutines.flow.flowOf
+
+private const val MinSmartRowsBeforeNote = 3
 
 @Composable
 fun HomeScreen(
@@ -88,6 +91,8 @@ fun HomeScreen(
         if (seerrNetworksEnabled) availableInLibrary(SeerrCatalog.popularNetworks(), localStudioNames) else emptyList()
     }
     val isHomeCategory = state.selectedCategory == HomeCategory.HOME
+    val homeEmpty = isHomeCategory && !state.isLoading && state.libraries.isEmpty() &&
+        state.sections.isEmpty() && state.continueWatching.isEmpty()
     val parallaxOffsetPx by remember {
         derivedStateOf {
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f
@@ -148,6 +153,16 @@ fun HomeScreen(
                         serverName = state.serverName,
                         modifier = Modifier.statusBarsPadding(),
                         actions = { profileAvatar() }
+                    )
+                }
+            }
+
+            if (homeEmpty) {
+                item(key = "empty") {
+                    EmptyMessage(
+                        title = stringResource(Res.string.home_empty_title),
+                        message = stringResource(Res.string.home_empty_message),
+                        modifier = Modifier.fillMaxWidth().padding(top = 80.dp)
                     )
                 }
             }
@@ -253,6 +268,13 @@ fun HomeScreen(
                 onNavigateToViewAll = openViewAll,
                 onRowTap = viewModel::recordSmartRowTap
             )
+
+            val rowCount = state.smartRows?.size
+            if (!homeEmpty && !state.isLoading && rowCount != null && rowCount < MinSmartRowsBeforeNote) {
+                item(key = "rows_end") {
+                    ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp))
+                }
+            }
         }
 
         if (showAccountOverview) {

@@ -59,6 +59,7 @@ fun ViewAllScreen(
     seerr: ViewAllSeerrSource? = null,
     hideWatched: Boolean = false,
     sortSheetState: SortSheetState? = null,
+    note: String? = null,
     libraryLayout: String = Preferences.LIBRARY_LAYOUT_TABS,
     carouselHeight: String = Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE,
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
@@ -373,6 +374,10 @@ fun ViewAllScreen(
                                             .padding(bottom = 2.dp),
                                         compactProgress = compactHeader
                                     )
+                                }
+
+                                note?.let {
+                                    item(span = { GridItemSpan(maxLineSpan) }) { ContentNote(it) }
                                 }
 
                                 items(

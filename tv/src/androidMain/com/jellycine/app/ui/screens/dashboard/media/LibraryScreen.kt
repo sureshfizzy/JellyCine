@@ -214,7 +214,7 @@ internal fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        itemsIndexed(state.genres, key = { _, entry -> entry.first }) { index, (name, items) ->
+                        itemsIndexed(state.shownGenres, key = { _, entry -> entry.first }) { index, (name, items) ->
                             val returnTarget = rememberTvReturnTarget("genre:$name")
                             var isFocused by remember { mutableStateOf(false) }
                             LibraryGenreCard(
