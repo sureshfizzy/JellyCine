@@ -88,7 +88,8 @@ data class PersistedDownloadMetadata(
     val fullItemJson: String? = null,
     val qualityLabel: String? = null,
     val transcodeBitrate: Int? = null,
-    val subtitlePaths: Map<Int, String> = emptyMap()
+    val subtitlePaths: Map<Int, String> = emptyMap(),
+    val exportedSubtitlePaths: List<String> = emptyList()
 )
 
 data class TrackedDownload(

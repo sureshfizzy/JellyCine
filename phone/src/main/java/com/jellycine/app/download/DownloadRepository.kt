@@ -2,48 +2,21 @@ package com.jellycine.app.download
 
 import android.content.Context
 import com.jellycine.preferences.Preferences
-import com.jellycine.app.ui.components.common.isPausedDownloadState
-import com.jellycine.app.ui.components.common.pausedDownloadMessage
-import com.jellycine.data.model.BatchDownloadCandidate
-import com.jellycine.data.model.BatchDownloadEstimate
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.DownloadStatus
-import com.jellycine.data.model.ItemDownloadState
-import com.jellycine.data.model.DownloadItemMetadata
-import com.jellycine.data.model.StorageShortageInfo
-import com.jellycine.data.model.TrackedDownload
-import com.jellycine.data.model.UserItemDataDto
-import com.jellycine.data.model.PersistedDownloadMetadata
-import com.jellycine.data.download.DownloadMetadataStore
-import com.jellycine.data.download.DownloadDestination
-import com.jellycine.data.download.DownloadMessages
-import com.jellycine.data.download.DownloadStorage
-import com.jellycine.data.network.NetworkModule
-import com.jellycine.data.network.NetworkStatus
+import com.jellycine.app.ui.components.common.*
+import com.jellycine.data.model.*
+import com.jellycine.data.download.*
+import com.jellycine.data.network.*
 import com.jellycine.data.preferences.DownloadPreferences
 import com.jellycine.data.repository.MediaRepository.ItemDownloadRequest
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.PlayerOfflineSource
-import com.jellycine.player.preferences.TranscodeProfile
-import com.jellycine.player.preferences.TranscodeProfiles
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.Call
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import com.jellycine.player.preferences.*
+import kotlinx.coroutines.*
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.*
+import okhttp3.*
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.*
 
 class DownloadRepository(context: Context) : PlayerOfflineSource {
     private val appContext = context.applicationContext
@@ -205,7 +178,7 @@ class DownloadRepository(context: Context) : PlayerOfflineSource {
         }
 
         val filePath = metadata?.localPath ?: state?.filePath
-        metadata?.subtitlePaths?.values?.forEach { subPath ->
+        metadata?.let { it.subtitlePaths.values + it.exportedSubtitlePaths }?.forEach { subPath ->
             runCatching {
                 storage.deleteWithRetry(subPath)
             }
@@ -756,7 +729,8 @@ class DownloadRepository(context: Context) : PlayerOfflineSource {
 
         for (request in requests) {
             if (canceledItems.contains(itemId)) break
-            val ext = when (request.codec.lowercase()) {
+            val format = request.downloadUrl.substringBefore('?').substringAfterLast('.')
+            val ext = when (format.lowercase()) {
                 "subrip", "srt" -> "srt"
                 "webvtt", "vtt" -> "vtt"
                 "ass", "ssa" -> "ass"
@@ -811,7 +785,19 @@ class DownloadRepository(context: Context) : PlayerOfflineSource {
             val currentMeta = metadataStore.read(itemId)
             if (currentMeta != null) {
                 val updatedPaths = currentMeta.subtitlePaths + downloadedMap
-                metadataStore.persist(currentMeta.copy(subtitlePaths = updatedPaths))
+                val exportedPaths = currentMeta.localPath?.let { videoPath ->
+                    requests.mapNotNull { request ->
+                        downloadedMap[request.streamIndex]?.let { path ->
+                            storage.exportSubtitle(File(path), videoPath, request.language)
+                        }
+                    }
+                }.orEmpty()
+                metadataStore.persist(
+                    currentMeta.copy(
+                        subtitlePaths = updatedPaths,
+                        exportedSubtitlePaths = currentMeta.exportedSubtitlePaths + exportedPaths
+                    )
+                )
             }
         }
 

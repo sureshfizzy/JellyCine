@@ -1,20 +1,13 @@
 package com.jellycine.data.download
 
-import android.content.ContentValues
-import android.content.Context
+import android.content.*
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.DocumentsContract
-import android.provider.MediaStore
-import android.provider.OpenableColumns
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.DownloadStorageBehavior
+import android.os.*
+import android.provider.*
+import com.jellycine.data.model.*
 import com.jellycine.data.preferences.DownloadPreferences
 import kotlinx.coroutines.delay
-import java.io.File
-import java.io.FileOutputStream
-import java.io.OutputStream
+import java.io.*
 import java.util.UUID
 
 data class DownloadDestination(
@@ -53,6 +46,18 @@ class DownloadStorage(
             ?.let { return it }
 
         return createPublicDownloadsDestination(fileName, safeExtension)
+    }
+
+    fun exportSubtitle(source: File, videoLocation: String, language: String?): String? {
+        return runCatching {
+            val destination = createSubtitleDestination(videoLocation, language, source.extension)
+                ?: return null
+            outputStream(destination.location, append = false).use { output ->
+                source.inputStream().use { input -> input.copyTo(output) }
+            }
+            publish(destination.location)
+            destination.location
+        }.getOrNull()
     }
 
     fun prepare(destination: DownloadDestination) {
@@ -197,6 +202,37 @@ class DownloadStorage(
             baseDir.mkdirs()
         }
         return DownloadDestination(File(baseDir, fileName).absolutePath)
+    }
+
+    private fun createSubtitleDestination(
+        videoLocation: String,
+        language: String?,
+        extension: String
+    ): DownloadDestination? {
+        val videoFile = fileForLocation(videoLocation)
+        if (videoFile?.parentFile == appStorageDir()) return null
+        val videoName = videoFile?.name ?: displayName(videoLocation) ?: return null
+        val fileName = listOfNotNull(
+            videoName.substringBeforeLast('.'),
+            language?.takeIf { it.isNotBlank() },
+            extension
+        ).joinToString(".")
+
+        if (videoFile != null) {
+            return DownloadDestination(File(videoFile.parentFile, fileName).absolutePath)
+        }
+        if (Uri.parse(videoLocation).authority == MediaStore.AUTHORITY) {
+            return createPublicDownloadsDestination(fileName, extension)
+        }
+        return preferences.getDeviceDownloadsTreeUri()
+            ?.let { createTreeDestination(it, fileName, mimeTypeForExtension(extension)) }
+    }
+
+    private fun displayName(location: String): String? {
+        val uri = location.toContentUriOrNull() ?: return null
+        return appContext.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }
 
     private fun delete(location: String): Boolean {
