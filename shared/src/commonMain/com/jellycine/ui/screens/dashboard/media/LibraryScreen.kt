@@ -679,8 +679,8 @@ private fun LibraryBottomBar(
                                     }
                                 ),
                                 color = color,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
