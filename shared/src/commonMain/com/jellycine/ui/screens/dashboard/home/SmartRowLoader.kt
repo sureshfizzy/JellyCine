@@ -18,19 +18,42 @@ class SmartRowLoader(
     private var taste: SmartRowTaste? = null
     private var tasteEvent: UserDataRefreshEvent? = null
 
-    suspend fun load(page: SmartRowPage, hideWatched: Boolean): List<SmartRowUi> {
-        val readyIndex = index ?: loadIndex()?.also { index = it } ?: return emptyList()
+    private class TasteSources(
+        val history: Deferred<List<BaseItemDto>>,
+        val episodes: Deferred<List<BaseItemDto>>,
+        val favorites: Deferred<List<BaseItemDto>>
+    )
+
+    suspend fun load(page: SmartRowPage, hideWatched: Boolean, onPartial: (List<SmartRowUi>) -> Unit = {}): List<SmartRowUi> = coroutineScope {
         val event = UserDataRefreshSignals.refreshEvent.value
-        val readyTaste = taste?.takeIf { event == tasteEvent } ?: coroutineScope {
-            val history = async { mediaRepository.getSmartRowHistory().getOrNull().orEmpty() }
-            val episodes = async { mediaRepository.getSmartRowEpisodeHistory().getOrNull().orEmpty() }
-            val favorites = async { mediaRepository.getSmartRowFavorites().getOrNull().orEmpty() }
+        val sources = if (taste != null && event == tasteEvent) null else TasteSources(
+            async { mediaRepository.getSmartRowHistory().getOrNull().orEmpty() },
+            async { mediaRepository.getSmartRowEpisodeHistory().getOrNull().orEmpty() },
+            async { mediaRepository.getSmartRowFavorites().getOrNull().orEmpty() }
+        )
+        val readyIndex = index
+            ?: loadIndex { partial -> onPartial(rows(partial, page, hideWatched, sources, event, final = false)) }?.also { index = it }
+            ?: return@coroutineScope emptyList()
+        rows(readyIndex, page, hideWatched, sources, event, final = true)
+    }
+
+    private suspend fun rows(
+        readyIndex: SmartRowIndex,
+        page: SmartRowPage,
+        hideWatched: Boolean,
+        sources: TasteSources?,
+        event: UserDataRefreshEvent?,
+        final: Boolean
+    ): List<SmartRowUi> {
+        val readyTaste = taste?.takeIf { event == tasteEvent } ?: run {
             val played = readyIndex.entries.flatMap { it.items }.filter { it.userData?.played == true }.mapNotNull { it.id }.toSet()
             val library = readyIndex.titles(true) + readyIndex.titles(false)
-            SmartRowTaste.from(history.await(), episodes.await(), favorites.await(), played, library, readyIndex.canonicalSeries)
+            SmartRowTaste.from(sources!!.history.await(), sources.episodes.await(), sources.favorites.await(), played, library, readyIndex.canonicalSeries)
         }.also {
-            taste = it
-            tasteEvent = event
+            if (final) {
+                taste = it
+                tasteEvent = event
+            }
         }
         val pageRows = withContext(Dispatchers.Default) {
             SmartRowEngine.page(
@@ -44,7 +67,7 @@ class SmartRowLoader(
         }
         val rows = libraryId?.let { id -> pageRows.map { it.copy(idPrefix = id) } } ?: pageRows
         rows.forEach { SmartRowRegistry.put(it.viewAllId, it.all) }
-        if (libraryId == null) {
+        if (libraryId == null && final) {
             SmartRowRegistry.putPage(page, rows)
             if (rows.isNotEmpty()) {
                 mediaRepository.persistHomeSnapshot(
@@ -56,9 +79,24 @@ class SmartRowLoader(
         return rows
     }
 
-    private suspend fun loadIndex(): SmartRowIndex? = coroutineScope {
-        val movies = async { mediaRepository.getSmartRowCandidates("Movie", libraryId).getOrNull().orEmpty() }
-        val series = async { mediaRepository.getSmartRowCandidates("Series", libraryId).getOrNull().orEmpty() }
+    private suspend fun loadIndex(onPartial: suspend (SmartRowIndex) -> Unit): SmartRowIndex? = coroutineScope {
+        val firstMovies = CompletableDeferred<List<BaseItemDto>>()
+        val firstSeries = CompletableDeferred<List<BaseItemDto>>()
+        val movies = async {
+            mediaRepository.getSmartRowCandidates("Movie", libraryId, onFirstPage = { firstMovies.complete(it) }).getOrNull().orEmpty()
+                .also { firstMovies.complete(it) }
+        }
+        val series = async {
+            mediaRepository.getSmartRowCandidates("Series", libraryId, onFirstPage = { firstSeries.complete(it) }).getOrNull().orEmpty()
+                .also { firstSeries.complete(it) }
+        }
+        launch {
+            val partialMovies = firstMovies.await()
+            val partialSeries = firstSeries.await()
+            if (movies.isActive && series.isActive && (partialMovies.isNotEmpty() || partialSeries.isNotEmpty())) {
+                onPartial(withContext(Dispatchers.Default) { SmartRowIndex(partialMovies, partialSeries) })
+            }
+        }
         val loaded = movies.await() to series.await()
         if (loaded.first.isEmpty() && loaded.second.isEmpty()) {
             null

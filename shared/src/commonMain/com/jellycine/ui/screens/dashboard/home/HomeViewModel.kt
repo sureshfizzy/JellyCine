@@ -109,10 +109,12 @@ class HomeViewModel(
     fun loadSmartRows() {
         viewModelScope.launch {
             val category = _uiState.value.selectedCategory
-            val rows = smartRowLoader.load(smartRowPage(category), hideWatched())
-            _uiState.update {
-                if (it.selectedCategory == category) it.copy(smartRows = rows.ifEmpty { it.smartRows.orEmpty() }) else it
+            val show = { rows: List<SmartRowUi> ->
+                _uiState.update {
+                    if (it.selectedCategory == category) it.copy(smartRows = rows.ifEmpty { it.smartRows.orEmpty() }) else it
+                }
             }
+            show(smartRowLoader.load(smartRowPage(category), hideWatched(), onPartial = show))
         }
     }
 

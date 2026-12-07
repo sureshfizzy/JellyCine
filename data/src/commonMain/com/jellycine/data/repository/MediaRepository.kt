@@ -32,6 +32,7 @@ class MediaRepository(
         private val USER_ID_KEY = stringPreferencesKey("user_id")
         private val PROVIDER_KEYS = listOf("Imdb", "Tmdb", "Tvdb")
         private const val FEATURED_ITEM_LIMIT = 10
+        private const val SMART_ROW_FIRST_PAGE_SIZE = 500
         private const val SMART_ROW_PAGE_SIZE = 1000
         private const val SMART_ROW_HISTORY_LIMIT = 150
         private const val SMART_ROW_CACHE_MILLIS = 6 * 60 * 60 * 1000L
@@ -932,33 +933,38 @@ class MediaRepository(
         )
     }
 
-    suspend fun getSmartRowCandidates(includeItemType: String, parentId: String? = null, themeGenre: String? = null): Result<List<BaseItemDto>> {
+    suspend fun getSmartRowCandidates(
+        includeItemType: String,
+        parentId: String? = null,
+        themeGenre: String? = null,
+        onFirstPage: (suspend (List<BaseItemDto>) -> Unit)? = null
+    ): Result<List<BaseItemDto>> {
         val cacheKey = "${getUserId()}:$includeItemType:$parentId:$themeGenre"
         smartRowCache[cacheKey]
             ?.takeIf { currentTimeMillis() - it.first < SMART_ROW_CACHE_MILLIS }
             ?.let { return Result.success(it.second) }
-        val first = getSmartRowPage(includeItemType, parentId, themeGenre, 0)
+        val first = getSmartRowPage(includeItemType, parentId, themeGenre, 0, SMART_ROW_FIRST_PAGE_SIZE)
         val firstPage = first.getOrNull()
             ?: return Result.failure(first.exceptionOrNull() ?: Exception())
         val total = firstPage.totalRecordCount ?: 0
-        val rest = coroutineScope {
-            (SMART_ROW_PAGE_SIZE until total step SMART_ROW_PAGE_SIZE)
-                .map { startIndex -> async { getSmartRowPage(includeItemType, parentId, themeGenre, startIndex).getOrNull()?.items.orEmpty() } }
-                .awaitAll()
+        val items = coroutineScope {
+            val rest = (SMART_ROW_FIRST_PAGE_SIZE until total step SMART_ROW_PAGE_SIZE)
+                .map { startIndex -> async { getSmartRowPage(includeItemType, parentId, themeGenre, startIndex, SMART_ROW_PAGE_SIZE).getOrNull()?.items.orEmpty() } }
+            if (rest.isNotEmpty()) onFirstPage?.invoke(firstPage.items.orEmpty())
+            firstPage.items.orEmpty() + rest.awaitAll().flatten()
         }
-        val items = firstPage.items.orEmpty() + rest.flatten()
         smartRowCache[cacheKey] = currentTimeMillis() to items
         return Result.success(items)
     }
 
-    private suspend fun getSmartRowPage(includeItemType: String, parentId: String?, themeGenre: String?, startIndex: Int): Result<QueryResult<BaseItemDto>> {
+    private suspend fun getSmartRowPage(includeItemType: String, parentId: String?, themeGenre: String?, startIndex: Int, limit: Int): Result<QueryResult<BaseItemDto>> {
         return getUserItems(
             parentId = parentId,
             includeItemTypes = includeItemType,
             recursive = true,
             sortBy = "CommunityRating",
             sortOrder = "Descending",
-            limit = SMART_ROW_PAGE_SIZE,
+            limit = limit,
             startIndex = startIndex,
             genres = themeGenre,
             fields = if (themeGenre == null) SMART_ROW_FIELDS else "Overview,Tags"

@@ -86,6 +86,10 @@ class LibraryViewModel(
             }
         }
         viewModelScope.launch {
+            val page = if (movies) SmartRowPage.MOVIES else SmartRowPage.TV_SHOWS
+            val rows = SmartRowLoader(mediaRepository, null, libraryId) {}.load(page, hideWatched) { partial ->
+                _uiState.update { it.copy(rows = partial) }
+            }
             val titles = mediaRepository.getSmartRowCandidates(if (movies) "Movie" else "Series", libraryId)
                 .getOrNull().orEmpty()
             val genres = withContext(Dispatchers.Default) {
@@ -94,9 +98,7 @@ class LibraryViewModel(
                     .toList()
                     .sortedByDescending { it.second.size }
             }
-            _uiState.update { it.copy(titles = titles, genres = genres) }
-            val rows = SmartRowLoader(mediaRepository, null, libraryId) {}.load(if (movies) SmartRowPage.MOVIES else SmartRowPage.TV_SHOWS, hideWatched)
-            _uiState.update { it.copy(rows = rows) }
+            _uiState.update { it.copy(titles = titles, genres = genres, rows = rows) }
         }
     }
 }
