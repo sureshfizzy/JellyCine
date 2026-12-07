@@ -453,7 +453,7 @@ private fun DownloadSettingsContent(
                 TextButton(
                     onClick = onChooseFolder,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.CyanLight)
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Folder,
@@ -467,7 +467,7 @@ private fun DownloadSettingsContent(
                     onClick = onUseDefaultFolder,
                     modifier = Modifier.weight(1f),
                     enabled = deviceDownloadsTreeUri != null,
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.CyanLight)
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
                 ) {
                     Text(stringResource(R.string.downloads_settings_use_default))
                 }
@@ -536,7 +536,7 @@ private fun DownloadConcurrencySetting(
                     .clip(RoundedCornerShape(10.dp))
                     .border(
                         width = 1.dp,
-                        color = AppColors.CyanLight.copy(alpha = 0.7f),
+                        color = Color.White.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(10.dp)
                     )
                     .clickable { expanded = true }
@@ -557,7 +557,7 @@ private fun DownloadConcurrencySetting(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = AppColors.CyanLight,
+                    tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -576,7 +576,7 @@ private fun DownloadConcurrencySetting(
                                     count
                                 ),
                                 color = if (selected == count) {
-                                    AppColors.CyanLight
+                                    Color.White
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -631,7 +631,7 @@ private fun DownloadQualitySetting(
                     .clip(RoundedCornerShape(10.dp))
                     .border(
                         width = 1.dp,
-                        color = AppColors.CyanLight.copy(alpha = 0.7f),
+                        color = Color.White.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(10.dp)
                     )
                     .clickable { expanded = true }
@@ -648,7 +648,7 @@ private fun DownloadQualitySetting(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = AppColors.CyanLight,
+                    tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -663,7 +663,7 @@ private fun DownloadQualitySetting(
                             Text(
                                 text = option,
                                 color = if (selectedLabel == option) {
-                                    AppColors.CyanLight
+                                    Color.White
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -697,7 +697,7 @@ private fun DownloadPathSummary(
         Icon(
             imageVector = Icons.Rounded.Folder,
             contentDescription = null,
-            tint = AppColors.CyanLight,
+            tint = Color.White,
             modifier = Modifier.size(22.dp)
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -731,7 +731,7 @@ private fun DownloadStorageOption(
             .border(
                 width = 1.dp,
                 color = if (selected) {
-                    AppColors.CyanLight.copy(alpha = 0.7f)
+                    Color.White.copy(alpha = 0.7f)
                 } else {
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                 },
@@ -745,7 +745,7 @@ private fun DownloadStorageOption(
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = AppColors.CyanLight)
+            colors = RadioButtonDefaults.colors(selectedColor = Color.White)
         )
         Column(
             modifier = Modifier.weight(1f),

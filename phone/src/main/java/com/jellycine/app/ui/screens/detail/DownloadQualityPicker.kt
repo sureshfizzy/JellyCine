@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,7 +92,7 @@ internal fun DownloadQualityPicker(
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             shape = RoundedCornerShape(24.dp),
-            color = AppColors.SurfaceNavyDim
+            color = AppColors.SurfaceDim
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 val step = when {
@@ -236,7 +235,7 @@ private fun PickerHeader(title: String, subtitle: String) {
             modifier = Modifier
                 .size(42.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(AppColors.CyanLight, AppColors.Sky))),
+                .background(AppColors.SurfaceRaised),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -265,7 +264,7 @@ private fun QualityRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.SurfaceNavyRaised.copy(alpha = 0.6f))
+            .background(AppColors.SurfaceRaised.copy(alpha = 0.6f))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -283,7 +282,7 @@ private fun QualityRow(
             }
         }
         if (trailingText != null) {
-            Text(text = trailingText, color = AppColors.CyanLight, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = trailingText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
         if (showArrow) {
             Icon(

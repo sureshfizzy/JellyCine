@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +59,7 @@ internal fun FailureDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = AppColors.SurfaceNavy,
+        containerColor = AppColors.Surface,
         titleContentColor = Color.White,
         textContentColor = Color.White.copy(alpha = 0.92f),
         shape = RoundedCornerShape(16.dp),
@@ -78,7 +77,7 @@ internal fun FailureDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = AppColors.CyanLight
+                    contentColor = Color.White
                 )
             ) {
                 Text("OK", fontWeight = FontWeight.SemiBold)
@@ -120,7 +119,7 @@ internal fun DownloadDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
             shape = RoundedCornerShape(24.dp),
-            color = AppColors.SurfaceNavyDim
+            color = AppColors.SurfaceDim
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -134,14 +133,7 @@ internal fun DownloadDialog(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        AppColors.CyanLight,
-                                        AppColors.Sky
-                                    )
-                                )
-                            ),
+                            .background(AppColors.SurfaceRaised),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -198,8 +190,8 @@ internal fun DownloadDialog(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    if (isSelected) AppColors.SurfaceNavyRaised
-                                    else AppColors.SurfaceNavy
+                                    if (isSelected) AppColors.SurfaceRaised
+                                    else AppColors.Surface
                                 )
                                 .clickable {
                                     setSelected(option.id, !isSelected)
@@ -213,7 +205,7 @@ internal fun DownloadDialog(
                                     setSelected(option.id, checked)
                                 },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = AppColors.CyanLight,
+                                    checkedColor = Color.White,
                                     uncheckedColor = Color.White.copy(alpha = 0.5f),
                                     checkmarkColor = Color.Black
                                 )
@@ -270,9 +262,9 @@ internal fun DownloadDialog(
                         onClick = { onConfirm(selectedIds) },
                         enabled = selectedIds.isNotEmpty() && !exceedsAvailable,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AppColors.CyanLight,
+                            containerColor = Color.White,
                             contentColor = Color.Black,
-                            disabledContainerColor = AppColors.SurfaceNavyRaised,
+                            disabledContainerColor = AppColors.SurfaceRaised,
                             disabledContentColor = Color.White.copy(alpha = 0.55f)
                         )
                     ) {
@@ -296,7 +288,7 @@ private fun StorageMetricBar(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = AppColors.SurfaceNavy
+        color = AppColors.Surface
     ) {
         Row(
             modifier = Modifier
