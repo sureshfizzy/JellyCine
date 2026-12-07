@@ -2030,8 +2030,9 @@ class MediaRepository(
                 return Result.failure(it)
             }
 
-            val mediaSource = playbackInfo.mediaSources?.firstOrNull()
-                ?: return Result.failure(Exception("No media source available"))
+            val mediaSource = playbackInfo.mediaSources?.let { sources ->
+                sources.firstOrNull { it.id?.removePrefix("mediasource_") == itemId } ?: sources.firstOrNull()
+            } ?: return Result.failure(Exception("No media source available"))
 
             val mediaSourceId = mediaSource.id ?: itemId
             val container = "mp4"

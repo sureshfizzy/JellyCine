@@ -571,7 +571,9 @@ class DownloadRepository(context: Context) : PlayerOfflineSource {
         val itemId = item.id ?: return item
         val fetchedItem = mediaRepository.getItemById(itemId).getOrNull() ?: item
         val playbackInfo = mediaRepository.getPlaybackInfo(itemId).getOrNull()
-        val primarySource = playbackInfo?.mediaSources?.firstOrNull()
+        val primarySource = playbackInfo?.mediaSources?.let { sources ->
+            sources.firstOrNull { it.id?.removePrefix("mediasource_") == itemId } ?: sources.firstOrNull()
+        }
         val mergedStreams = com.jellycine.player.core.mergeApiMediaStreams(fetchedItem, primarySource)
         return if (mergedStreams.isNotEmpty()) {
             fetchedItem.copy(
