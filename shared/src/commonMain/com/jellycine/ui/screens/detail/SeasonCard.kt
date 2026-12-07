@@ -478,7 +478,6 @@ fun UpNextRow(
                 mediaRepository = mediaRepository,
                 cardModifier = if (isCurrent) currentCardModifier else Modifier,
                 withinSeries = true,
-                showPlayRing = isCurrent && LocalCardFocusStyle.current.showsOverlayControls,
                 onClick = { episode.id?.let(onEpisodeClick) }
             )
         }

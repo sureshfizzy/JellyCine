@@ -183,7 +183,6 @@ fun ContinueWatchingCard(
     imageHeaders: Map<String, String> = emptyMap(),
     cardModifier: Modifier = Modifier,
     withinSeries: Boolean = false,
-    showPlayRing: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(12.dp))
@@ -301,17 +300,7 @@ fun ContinueWatchingCard(
                 val progress = stableItem.userData?.playedPercentage?.let { percentage ->
                     (percentage.toFloat() / 100f).coerceIn(0f, 1f)
                 }
-                if (showPlayRing) {
-                    ResumeRing(
-                        progress = progress ?: 0f,
-                        tint = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .background(Color.Black.copy(alpha = 0.65f), CircleShape)
-                            .padding(2.dp)
-                            .size(40.dp)
-                    )
-                } else if (progress != null) {
+                if (progress != null) {
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
