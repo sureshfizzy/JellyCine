@@ -60,6 +60,7 @@ fun Settings(
         mutableStateOf(playerPreferences.getPlayerEngine())
     }
 
+    var showSeerrDialog by remember { mutableStateOf(false) }
     var showQualityDrawer by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     val activeSavedServer = remember(uiState.savedServers, uiState.activeServerId) {
@@ -84,6 +85,10 @@ fun Settings(
         AuthRepositoryProvider.getInstance(context).savedServer()
         viewModel.loadNetworkPreferences()
         playerViewModel.loadSettings()
+    }
+
+    LaunchedEffect(uiState.activeServerId) {
+        viewModel.reloadSeerrConnection()
     }
 
     val user = uiState.user
@@ -194,6 +199,14 @@ fun Settings(
             onClick = onNavigateToInterfaceSettings
         ),
         SettingsArea(
+            key = "seerr",
+            icon = Icons.Rounded.Link,
+            accentColor = seerrAccentColor(uiState.seerr.status),
+            title = stringResource(R.string.settings_seerr),
+            summary = seerrSubtitle(uiState.seerr),
+            onClick = { showSeerrDialog = true }
+        ),
+        SettingsArea(
             key = "network",
             icon = Icons.Rounded.SettingsEthernet,
             accentColor = AppColors.Cyan,
@@ -256,6 +269,23 @@ fun Settings(
         )
     }
 
+    if (showSeerrDialog) {
+        SeerrDialog(
+            seerr = uiState.seerr,
+            onDismiss = { showSeerrDialog = false },
+            onConnect = { serverUrl, seerrUsername, password ->
+                viewModel.connectSeerr(serverUrl, seerrUsername, password) { result ->
+                    if (result.isSuccess) showSeerrDialog = false
+                }
+            },
+            onDisconnect = {
+                viewModel.disconnectSeerr()
+                showSeerrDialog = false
+            },
+            onRefreshStatus = viewModel::refreshSeerrConnection
+        )
+    }
+
     if (showLogoutDialog) {
         LogoutConfirmDialog(
             username = username,
@@ -306,7 +336,8 @@ internal fun createSettingsViewModel(context: Context): SettingsViewModel {
         authRepository = AuthRepositoryProvider.getInstance(context),
         mediaRepository = MediaRepositoryProvider.getInstance(context),
         preferences = Preferences(context),
-        networkPreferences = NetworkPreferences(context)
+        networkPreferences = NetworkPreferences(context),
+        seerr = RepositorySettingsSeerrSource(SeerrRepository(context))
     )
 }
 

@@ -172,6 +172,7 @@ internal fun SettingsContent(
                     rowAreas.forEach { area ->
                         AreaTile(area = area, modifier = Modifier.weight(1f))
                     }
+                    repeat(3 - rowAreas.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

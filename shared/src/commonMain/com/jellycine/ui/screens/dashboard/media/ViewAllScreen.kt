@@ -56,7 +56,7 @@ fun ViewAllScreen(
     initialGenre: String? = null,
     disablePosterEnhancers: Boolean = false,
     awardsRepository: AwardsRepository? = null,
-    seerr: ViewAllSeerrSource? = null,
+    seerr: SeerrRepository? = null,
     hideWatched: Boolean = false,
     sortSheetState: SortSheetState? = null,
     note: String? = null,

@@ -15,8 +15,11 @@ import androidx.compose.ui.unit.*
 import coil3.compose.*
 import coil3.request.ImageRequest
 import com.jellycine.data.model.SeerrCatalogItem
+import com.jellycine.data.repository.*
 import com.jellycine.resources.Res
+import com.jellycine.ui.components.common.LocalCardFocusStyle
 import com.jellycine.util.image.JellyfinPosterImage
+import kotlinx.coroutines.flow.*
 
 /** Keeps the catalog entries whose studio or network exists in the user's library. */
 fun availableInLibrary(items: List<SeerrCatalogItem>, localNames: Set<String>?): List<SeerrCatalogItem> {
@@ -30,8 +33,10 @@ fun SeerrCatalogSection(
     title: String,
     items: List<SeerrCatalogItem>,
     modifier: Modifier = Modifier,
+    itemModifier: @Composable (SeerrCatalogItem) -> Modifier = { Modifier },
     onItemClick: ((SeerrCatalogItem) -> Unit)? = null
 ) {
+    val focusStyle = LocalCardFocusStyle.current
     Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
         Text(
             text = title,
@@ -41,16 +46,21 @@ fun SeerrCatalogSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         LazyRow(
+            modifier = focusStyle.row(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
             itemsIndexed(items, key = { index, item -> "${item.id}_$index" }) { _, item ->
+                val shape = RoundedCornerShape(12.dp)
+                val focus = focusStyle.card(shape)
                 Surface(
-                    modifier = Modifier
+                    modifier = itemModifier(item)
+                        .then(focus.container)
                         .size(width = 124.dp, height = 62.dp)
+                        .then(focus.art)
                         .then(if (onItemClick != null) Modifier.clickable { onItemClick(item) } else Modifier)
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
-                    shape = RoundedCornerShape(12.dp),
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+                    shape = shape,
                     color = Color.White.copy(alpha = 0.10f)
                 ) {
                     Box(
@@ -100,5 +110,25 @@ private fun SeerrLogo(logo: String, name: String) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
+    }
+}
+
+@Composable
+fun SeerrConnectionRefresh(
+    isNetworkAvailable: Boolean,
+    authRepository: AuthRepository,
+    seerrRepository: SeerrRepository
+) {
+    LaunchedEffect(isNetworkAvailable) {
+        if (!isNetworkAvailable) return@LaunchedEffect
+
+        authRepository.observeActiveSession()
+            .map { snapshot -> snapshot.activeServerId }
+            .distinctUntilChanged()
+            .collect { scopeId ->
+                if (!scopeId.isNullOrBlank() && seerrRepository.getSavedConnectionInfo(scopeId) != null) {
+                    seerrRepository.refreshConnection(scopeId)
+                }
+            }
     }
 }

@@ -30,7 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
-import com.jellycine.ui.screens.dashboard.home.AccountOverview
+import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.auth.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,18 +76,11 @@ fun DashboardContainer(
         }
     )
     val isNetworkAvailable = networkStatus.isAvailable
-    LaunchedEffect(authRepository, seerrRepository, isNetworkAvailable) {
-        if (!isNetworkAvailable) return@LaunchedEffect
-
-        authRepository.observeActiveSession()
-            .map { snapshot -> snapshot.activeServerId }
-            .distinctUntilChanged()
-            .collect { scopeId ->
-                if (!scopeId.isNullOrBlank() && seerrRepository.getSavedConnectionInfo(scopeId) != null) {
-                    seerrRepository.refreshConnection(scopeId)
-                }
-            }
-    }
+    SeerrConnectionRefresh(
+        isNetworkAvailable = isNetworkAvailable,
+        authRepository = authRepository,
+        seerrRepository = seerrRepository
+    )
 
     var showAccountSheet by remember { mutableStateOf(false) }
     val mediaRepository = remember(appContext) { MediaRepositoryProvider.getInstance(appContext) }

@@ -7,30 +7,11 @@ import androidx.lifecycle.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-/** Seerr-backed studio and network catalogs. Platforms without Seerr pass `null` and use the local library. */
-interface ViewAllSeerrSource {
-    fun isConnected(scopeId: String): Boolean
-
-    suspend fun getStudios(
-        scopeId: String,
-        studioId: String,
-        limit: Int,
-        startIndex: Int
-    ): Result<QueryResult<BaseItemDto>>
-
-    suspend fun getNetworks(
-        scopeId: String,
-        networkId: String,
-        limit: Int,
-        startIndex: Int
-    ): Result<QueryResult<BaseItemDto>>
-}
-
 class ViewAllViewModel(
     private val mediaRepository: MediaRepository,
     private val authRepository: AuthRepository,
     private val awardsRepository: AwardsRepository?,
-    private val seerr: ViewAllSeerrSource?,
+    private val seerr: SeerrRepository?,
     private val contentType: ContentType,
     private val parentId: String? = null,
     private val genreId: String? = null
@@ -107,38 +88,16 @@ class ViewAllViewModel(
             try {
                 withContext(Dispatchers.Default) {
                     val result = when (contentType) {
-                        ContentType.SEERR_STUDIO -> {
-                            val scopeId = authRepository.getActiveSessionSnapshot().activeServerId.orEmpty()
-                            if (seerr != null && seerr.isConnected(scopeId)) {
-                                seerr.getStudios(
-                                    scopeId = scopeId,
-                                    studioId = parentId.orEmpty(),
-                                    limit = pageSize,
-                                    startIndex = currentPage * pageSize
-                                )
-                            } else {
-                                loadLocalCatalogItems(
-                                    SeerrCatalog.studioById(parentId.orEmpty()),
-                                    includeItemTypes = "Movie"
-                                )
-                            }
-                        }
-                        ContentType.SEERR_NETWORK -> {
-                            val scopeId = authRepository.getActiveSessionSnapshot().activeServerId.orEmpty()
-                            if (seerr != null && seerr.isConnected(scopeId)) {
-                                seerr.getNetworks(
-                                    scopeId = scopeId,
-                                    networkId = parentId.orEmpty(),
-                                    limit = pageSize,
-                                    startIndex = currentPage * pageSize
-                                )
-                            } else {
-                                loadLocalCatalogItems(
-                                    SeerrCatalog.networkById(parentId.orEmpty()),
-                                    includeItemTypes = "Series"
-                                )
-                            }
-                        }
+                        ContentType.SEERR_STUDIO, ContentType.SEERR_NETWORK -> mediaRepository.getSeerrCatalogItems(
+                            contentType = contentType,
+                            catalogId = parentId.orEmpty(),
+                            scopeId = authRepository.getActiveSessionSnapshot().activeServerId.orEmpty(),
+                            seerr = seerr,
+                            sortBy = _uiState.value.sortBy,
+                            sortOrder = _uiState.value.sortOrder,
+                            startIndex = currentPage * pageSize,
+                            limit = pageSize
+                        )
                         ContentType.AWARD -> loadAwardItems(parentId)
                         ContentType.SMART_ROW -> loadSmartRowItems(parentId)
                         else -> mediaRepository.getViewAllItems(
@@ -224,30 +183,6 @@ class ViewAllViewModel(
             )
         }
         return Result.success(QueryResult(items = items, totalRecordCount = items.size, startIndex = 0))
-    }
-
-    private suspend fun loadLocalCatalogItems(
-        catalogItem: SeerrCatalogItem?,
-        includeItemTypes: String
-    ): Result<QueryResult<BaseItemDto>> {
-        val matchNames = catalogItem?.localMatchNames.orEmpty()
-        if (matchNames.isEmpty()) {
-            return Result.success(QueryResult(items = emptyList(), totalRecordCount = 0, startIndex = 0))
-        }
-        val studioIds = mediaRepository.resolveStudioIds(matchNames)
-        if (studioIds.isEmpty()) {
-            return Result.success(QueryResult(items = emptyList(), totalRecordCount = 0, startIndex = 0))
-        }
-        return mediaRepository.getUserItems(
-            includeItemTypes = includeItemTypes,
-            studioIds = studioIds.joinToString(","),
-            recursive = true,
-            sortBy = _uiState.value.sortBy,
-            sortOrder = _uiState.value.sortOrder,
-            limit = pageSize,
-            startIndex = currentPage * pageSize,
-            fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData,ProviderIds"
-        )
     }
 
     fun loadMoreItems() = loadItems(refresh = false)

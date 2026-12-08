@@ -59,6 +59,10 @@ fun InterfaceSettingsScreen() {
     val themeMusicVolume by preferences.themeMusicVolume()
         .collectAsStateWithLifecycle(initialValue = preferences.getThemeMusicVolume())
     val volumePercent = (themeMusicVolume * 100).roundToInt()
+    val seerrStudiosEnabled by preferences.SeerrStudiosEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isSeerrStudiosEnabled())
+    val seerrNetworksEnabled by preferences.SeerrNetworksEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isSeerrNetworksEnabled())
     var showVolumeDrawer by remember { mutableStateOf(false) }
 
     val homeGroup = SettingsGroup(
@@ -102,6 +106,24 @@ fun InterfaceSettingsScreen() {
                 summary = stringResource(R.string.interface_next_up_subtitle),
                 control = SettingsControl.Toggle(nextUpEnabled),
                 onClick = { preferences.setNextUpEnabled(!nextUpEnabled) }
+            ),
+            SettingsRow(
+                key = "studios",
+                icon = Icons.Rounded.Business,
+                accentColor = AppColors.Teal,
+                title = stringResource(R.string.interface_seerr_studios),
+                summary = stringResource(R.string.interface_seerr_studios_subtitle),
+                control = SettingsControl.Toggle(seerrStudiosEnabled),
+                onClick = { preferences.setSeerrStudiosEnabled(!seerrStudiosEnabled) }
+            ),
+            SettingsRow(
+                key = "networks",
+                icon = Icons.Rounded.LiveTv,
+                accentColor = AppColors.Teal,
+                title = stringResource(R.string.interface_seerr_networks),
+                summary = stringResource(R.string.interface_seerr_networks_subtitle),
+                control = SettingsControl.Toggle(seerrNetworksEnabled),
+                onClick = { preferences.setSeerrNetworksEnabled(!seerrNetworksEnabled) }
             )
         )
     )

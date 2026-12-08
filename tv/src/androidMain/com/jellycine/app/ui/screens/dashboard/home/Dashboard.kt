@@ -105,6 +105,10 @@ fun Dashboard(
         .collectAsStateWithLifecycle(
             initialValue = preferences.isHideWatchedEnabled()
         )
+    val seerrStudiosEnabled by preferences.SeerrStudiosEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isSeerrStudiosEnabled())
+    val seerrNetworksEnabled by preferences.SeerrNetworksEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isSeerrNetworksEnabled())
     val librarySectionsKey = if (hideWatchedEnabled) "home_library_unwatched" else "home_library_burst"
     val userDataRefreshEvent by UserDataRefreshSignals.refreshEvent.collectAsState()
 
@@ -401,6 +405,32 @@ fun Dashboard(
             )
         }
 
+        val localStudioNamesQuery = useQuery(
+            key = "home_local_studio_names",
+            config = QueryConfig(
+                staleTime = 300_000L,
+                enabled = isTabActive && selectedCategory == HomeCategory.HOME && isNetworkAvailable &&
+                    (seerrStudiosEnabled || seerrNetworksEnabled),
+                retryCount = 1,
+                retryDelay = 200L,
+                requestTimeoutMs = networkRequestTimeoutMs
+            )
+        ) {
+            mediaRepository.getAvailableStudioNames()
+        }
+        val localStudioNames = localStudioNamesQuery.data?.takeIf { it.isNotEmpty() }
+            ?: persistedHomeSnapshot?.studioNames?.takeIf { isNetworkAvailable }
+        val seerrStudios = if (selectedCategory == HomeCategory.HOME && seerrStudiosEnabled) {
+            availableInLibrary(SeerrCatalog.popularStudios(limit = 12), localStudioNames)
+        } else {
+            emptyList()
+        }
+        val seerrNetworks = if (selectedCategory == HomeCategory.HOME && seerrNetworksEnabled) {
+            availableInLibrary(SeerrCatalog.popularNetworks(), localStudioNames)
+        } else {
+            emptyList()
+        }
+
         val persistedFeaturedItems = if (selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
             persistedHomeSnapshot?.featuredHomeItems.orEmpty()
         } else {
@@ -662,12 +692,23 @@ fun Dashboard(
                     }
                 }
 
+                if (seerrStudios.isNotEmpty()) {
+                    item(key = "seerr_studios_section") {
+                        CatalogRow(
+                            title = stringResource(R.string.interface_seerr_studios),
+                            items = seerrStudios,
+                            focusPrefix = "studio",
+                            onItemClick = { studio -> onNavigateToViewAll("SEERR_STUDIO", studio.id, studio.name) }
+                        )
+                    }
+                }
+
                 if (ShowContinueWatchingSection) {
                     item(key = "continue_watching_section") {
                         Column(
                             modifier = Modifier
                                 .padding(start = TvNavInset)
-                                .offset(y = (-12).dp)
+                                .offset(y = if (seerrStudios.isEmpty()) (-12).dp else 0.dp)
                         ) {
                             val returnFocusKey = LocalTvReturnFocus.current
                             CompositionLocalProvider(
@@ -690,6 +731,17 @@ fun Dashboard(
                                 )
                             }
                         }
+                    }
+                }
+
+                if (seerrNetworks.isNotEmpty()) {
+                    item(key = "seerr_networks_section") {
+                        CatalogRow(
+                            title = stringResource(R.string.interface_seerr_networks),
+                            items = seerrNetworks,
+                            focusPrefix = "network",
+                            onItemClick = { network -> onNavigateToViewAll("SEERR_NETWORK", network.id, network.name) }
+                        )
                     }
                 }
 
@@ -1534,5 +1586,28 @@ fun DashboardPreview() {
             .background(Color.Black)
     ) {
         Dashboard()
+    }
+}
+
+@Composable
+private fun CatalogRow(
+    title: String,
+    items: List<SeerrCatalogItem>,
+    focusPrefix: String,
+    onItemClick: (SeerrCatalogItem) -> Unit
+) {
+    val returnFocusKey = LocalTvReturnFocus.current
+    Box(modifier = Modifier.padding(start = TvNavInset)) {
+        CompositionLocalProvider(LocalCardFocusStyle provides remember { TvCardFocusStyle() }) {
+            SeerrCatalogSection(
+                title = title,
+                items = items,
+                itemModifier = { rememberTvReturnTarget("$focusPrefix:${it.id}").modifier },
+                onItemClick = {
+                    returnFocusKey?.value = "$focusPrefix:${it.id}"
+                    onItemClick(it)
+                }
+            )
+        }
     }
 }

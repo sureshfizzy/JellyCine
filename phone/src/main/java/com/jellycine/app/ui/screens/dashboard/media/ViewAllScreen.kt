@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.preferences.Preferences
-import com.jellycine.ui.screens.dashboard.media.ViewAllSeerrSource
 import com.jellycine.util.image.disableEmbyPosterEnhancers
 import com.jellycine.ui.screens.dashboard.media.ViewAllScreen as SharedViewAllScreen
 
@@ -26,7 +25,7 @@ fun ViewAllScreen(
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     val awardsRepository = remember { AwardsRepositoryProvider.getInstance(context) }
-    val seerr = remember(context) { AndroidViewAllSeerrSource(SeerrRepository(context)) }
+    val seerr = remember(context) { SeerrRepository(context) }
 
     SharedViewAllScreen(
         mediaRepository = mediaRepository,
@@ -46,27 +45,4 @@ fun ViewAllScreen(
         carouselHeight = remember { preferences.getLibraryCarousel() },
         onNavigateToViewAll = onNavigateToViewAll
     )
-}
-
-private class AndroidViewAllSeerrSource(
-    private val repository: SeerrRepository
-) : ViewAllSeerrSource {
-    override fun isConnected(scopeId: String): Boolean =
-        repository.getSavedConnectionInfo(scopeId)?.isVerified == true
-
-    override suspend fun getStudios(
-        scopeId: String,
-        studioId: String,
-        limit: Int,
-        startIndex: Int
-    ): Result<QueryResult<BaseItemDto>> =
-        repository.getStudios(scopeId, studioId, limit, startIndex)
-
-    override suspend fun getNetworks(
-        scopeId: String,
-        networkId: String,
-        limit: Int,
-        startIndex: Int
-    ): Result<QueryResult<BaseItemDto>> =
-        repository.getNetworks(scopeId, networkId, limit, startIndex)
 }

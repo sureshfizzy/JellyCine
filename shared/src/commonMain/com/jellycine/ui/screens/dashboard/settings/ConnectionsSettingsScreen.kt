@@ -88,12 +88,9 @@ fun ConnectionsSettingsScreen(
     if (showSeerrDialog) {
         SeerrConnectionDialog(
             connectionState = uiState.seerr,
-            isBusy = uiState.seerr.status == SeerrConnectionStatus.CONNECTING ||
-                uiState.seerr.status == SeerrConnectionStatus.CHECKING,
+            isBusy = uiState.seerr.isBusy,
             onDismiss = {
-                if (uiState.seerr.status != SeerrConnectionStatus.CONNECTING &&
-                    uiState.seerr.status != SeerrConnectionStatus.CHECKING
-                ) {
+                if (!uiState.seerr.isBusy) {
                     showSeerrDialog = false
                 }
             },

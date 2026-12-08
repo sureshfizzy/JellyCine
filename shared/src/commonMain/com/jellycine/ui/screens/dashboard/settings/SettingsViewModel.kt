@@ -26,7 +26,13 @@ data class SeerrUiState(
     val status: SeerrConnectionStatus = SeerrConnectionStatus.DISCONNECTED,
     val hasSavedConnection: Boolean = false,
     val message: String? = null
-)
+) {
+    val isBusy: Boolean
+        get() = status == SeerrConnectionStatus.CONNECTING || status == SeerrConnectionStatus.CHECKING
+    val isConnected: Boolean
+        get() = hasSavedConnection &&
+            (status == SeerrConnectionStatus.CONNECTED || status == SeerrConnectionStatus.CHECKING)
+}
 
 data class SeerrRequestedItemsUiState(
     val mediaType: String? = null,

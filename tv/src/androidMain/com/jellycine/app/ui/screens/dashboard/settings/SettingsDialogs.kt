@@ -3,15 +3,21 @@ package com.jellycine.app.ui.screens.dashboard.settings
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
@@ -19,7 +25,10 @@ import com.google.zxing.*
 import com.google.zxing.qrcode.QRCodeWriter
 import com.jellycine.app.ui.screens.dashboard.media.*
 import com.jellycine.shared.R
+import com.jellycine.ui.screens.dashboard.settings.*
 import com.jellycine.ui.theme.AppColors
+
+private val SeerrKeyboardLift = 200.dp
 
 internal data class SettingsLink(
     val title: String,
@@ -59,6 +68,7 @@ private fun SettingsDrawer(
 private fun SettingsPopup(
     width: Dp,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(
@@ -66,7 +76,7 @@ private fun SettingsPopup(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .width(width)
                 .background(AppColors.Surface, RoundedCornerShape(24.dp))
                 .padding(24.dp),
@@ -275,6 +285,163 @@ internal fun LogoutConfirmDialog(
             cancelFocusRequester.requestFocus()
         }
     }
+}
+
+@Composable
+internal fun SeerrDialog(
+    seerr: SeerrUiState,
+    onDismiss: () -> Unit,
+    onConnect: (serverUrl: String, username: String, password: String) -> Unit,
+    onDisconnect: () -> Unit,
+    onRefreshStatus: () -> Unit
+) {
+    var serverUrl by rememberSaveable(seerr.serverUrl) { mutableStateOf(seerr.serverUrl.orEmpty()) }
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    val isConnected = seerr.isConnected
+    val canSubmit = !seerr.isBusy && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()
+    val submit = { if (canSubmit) onConnect(serverUrl, username, password) }
+    val firstFocusRequester = remember { FocusRequester() }
+    var isTyping by remember { mutableStateOf(false) }
+
+    SettingsPopup(
+        width = if (isConnected) 460.dp else 600.dp,
+        onDismiss = onDismiss,
+        modifier = Modifier.padding(bottom = if (isTyping && !isConnected) SeerrKeyboardLift else 0.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Link,
+                contentDescription = null,
+                tint = seerrAccentColor(seerr.status),
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(seerrAccentColor(seerr.status).copy(alpha = 0.15f), RoundedCornerShape(11.dp))
+                    .padding(10.dp)
+            )
+            Column {
+                SettingsText(stringResource(R.string.settings_seerr_dialog_title), 18.sp, FontWeight.Bold)
+                SettingsText(seerrSubtitle(seerr), 12.sp, color = MutedText, maxLines = 2)
+            }
+        }
+
+        if (isConnected) {
+            SettingsText(seerr.serverUrl.orEmpty(), 12.sp, color = MutedText)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsChip(
+                    label = stringResource(R.string.settings_seerr_refresh_status),
+                    modifier = Modifier.focusRequester(firstFocusRequester),
+                    onClick = onRefreshStatus
+                )
+                SettingsChip(
+                    label = stringResource(R.string.settings_seerr_disconnect),
+                    onClick = onDisconnect
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.onFocusChanged { isTyping = it.hasFocus },
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SeerrField(
+                    value = serverUrl,
+                    onValueChange = { serverUrl = it },
+                    label = R.string.server_url,
+                    icon = Icons.Rounded.Dns,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(firstFocusRequester),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SeerrField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = R.string.settings_seerr_login_identifier,
+                        icon = Icons.Rounded.Person,
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next)
+                    )
+                    SeerrField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = R.string.password,
+                        icon = Icons.Rounded.Lock,
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                }
+            }
+            seerr.message
+                ?.takeIf { seerr.status == SeerrConnectionStatus.ERROR && it.isNotBlank() }
+                ?.let { message -> SettingsText(message, 12.sp, color = AppColors.DangerLight, maxLines = 2) }
+            SettingsChip(
+                label = stringResource(
+                    if (seerr.hasSavedConnection) {
+                        R.string.settings_seerr_reconnect
+                    } else {
+                        R.string.settings_seerr_connect_button
+                    }
+                ),
+                color = if (canSubmit) Color.White else MutedText,
+                onClick = submit
+            )
+        }
+
+        LaunchedEffect(isConnected) {
+            firstFocusRequester.requestFocus()
+        }
+    }
+}
+
+@Composable
+private fun SeerrField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: Int,
+    icon: ImageVector,
+    keyboardOptions: KeyboardOptions,
+    modifier: Modifier = Modifier,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+        singleLine = true,
+        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+        cursorBrush = SolidColor(Color.White),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .height(46.dp)
+                    .background(Color.White.copy(alpha = if (isFocused) 0.10f else 0.06f), shape)
+                    .border(2.dp, if (isFocused) Color.White else Color.Transparent, shape)
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(icon, contentDescription = null, tint = MutedText, modifier = Modifier.size(18.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    SettingsText(stringResource(label), 10.sp, color = MutedText)
+                    innerTextField()
+                }
+            }
+        }
+    )
 }
 
 @Composable

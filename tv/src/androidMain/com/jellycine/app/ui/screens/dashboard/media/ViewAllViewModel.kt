@@ -15,6 +15,8 @@ private const val PAGE_SIZE = VIEW_ALL_COLUMNS * 8
 class ViewAllViewModel(private val context: Context) : ViewModel() {
 
     private val mediaRepository: MediaRepository by lazy { MediaRepositoryProvider.getInstance(context) }
+    private val authRepository by lazy { AuthRepositoryProvider.getInstance(context) }
+    private val seerr by lazy { SeerrRepository(context) }
 
     private val _uiState = MutableStateFlow(ViewAllUiState())
     val uiState: StateFlow<ViewAllUiState> = _uiState.asStateFlow()
@@ -250,6 +252,18 @@ class ViewAllViewModel(private val context: Context) : ViewModel() {
             )
         }
         val state = _uiState.value
+        if (current.contentType.isSeerrCatalog()) {
+            return@withContext mediaRepository.getSeerrCatalogItems(
+                contentType = current.contentType,
+                catalogId = current.parentId.orEmpty(),
+                scopeId = authRepository.getActiveSessionSnapshot().activeServerId.orEmpty(),
+                seerr = seerr,
+                sortBy = state.sortBy,
+                sortOrder = state.sortOrder,
+                startIndex = startIndex,
+                limit = limit
+            )
+        }
         mediaRepository.getViewAllItems(
             contentType = current.contentType,
             parentId = current.parentId,

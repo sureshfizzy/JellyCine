@@ -23,8 +23,8 @@ import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
+import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.auth.*
-import com.jellycine.ui.screens.dashboard.home.AccountOverview
 import com.jellycine.ui.screens.screentime.ScreenTimePeriod
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -79,6 +79,12 @@ fun DashboardContainer(
         }
     )
     val isNetworkAvailable = networkStatus.isAvailable
+    val seerrRepository = remember(appContext) { SeerrRepository(appContext) }
+    SeerrConnectionRefresh(
+        isNetworkAvailable = isNetworkAvailable,
+        authRepository = AuthRepositoryProvider.getInstance(appContext),
+        seerrRepository = seerrRepository
+    )
     val destinations = remember(isNetworkAvailable) {
         if (isNetworkAvailable) onlineDestinations() else offlineDestinations()
     }

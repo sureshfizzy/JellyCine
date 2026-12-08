@@ -43,9 +43,7 @@ fun SeerrConnectionDialog(
         serverUrlInput.isNotBlank() &&
         usernameInput.isNotBlank() &&
         passwordInput.isNotBlank()
-    val showDisconnectDialog = connectionState.hasSavedConnection &&
-        (connectionState.status == SeerrConnectionStatus.CONNECTED ||
-            connectionState.status == SeerrConnectionStatus.CHECKING)
+    val showDisconnectDialog = connectionState.isConnected
 
     AmoledDialogFrame(
         dismissOnRequest = !isBusy,

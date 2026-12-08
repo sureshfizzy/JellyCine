@@ -76,7 +76,7 @@ internal fun ViewAllScreen(
     val isWatchedViewAll = parentId == WATCHED_VIEW_ALL_PARENT_ID
     val isWatchedEpisodeViewAll = isWatchedViewAll && contentType == ContentType.EPISODES
     val isSmartRow = contentType == ContentType.SMART_ROW
-    val showsBrowseControls = !isWatchedViewAll && !isSmartRow
+    val showsBrowseControls = !isWatchedViewAll && !isSmartRow && !contentType.isSeerrCatalog()
     var openPanel by remember { mutableStateOf<ViewAllPanel?>(null) }
 
     val displayItems = remember(uiState.items) {
@@ -439,7 +439,7 @@ internal fun PosterCard(
         label = "poster_dim"
     )
 
-    val imageUrl = rememberImageUrl(
+    val imageUrl = item.imageUrl?.takeIf { it.isNotBlank() } ?: rememberImageUrl(
         itemId = item.seriesId?.takeIf { item.type == "Episode" && it.isNotBlank() } ?: item.id,
         width = 300,
         height = 450,

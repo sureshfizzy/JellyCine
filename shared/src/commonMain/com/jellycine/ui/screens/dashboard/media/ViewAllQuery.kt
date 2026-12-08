@@ -29,6 +29,42 @@ fun List<BaseItemDto>.matchingAllGenres(genres: Set<String>): List<BaseItemDto> 
     return filter { item -> item.genres.orEmpty().toSet().containsAll(genres) }
 }
 
+suspend fun MediaRepository.getSeerrCatalogItems(
+    contentType: ContentType,
+    catalogId: String,
+    scopeId: String,
+    seerr: SeerrRepository?,
+    sortBy: String,
+    sortOrder: String,
+    startIndex: Int,
+    limit: Int
+): Result<QueryResult<BaseItemDto>> {
+    val isStudio = contentType == ContentType.SEERR_STUDIO
+    if (seerr?.getSavedConnectionInfo(scopeId)?.isVerified == true) {
+        return if (isStudio) {
+            seerr.getStudios(scopeId, catalogId, limit, startIndex)
+        } else {
+            seerr.getNetworks(scopeId, catalogId, limit, startIndex)
+        }
+    }
+    val catalogItem = if (isStudio) SeerrCatalog.studioById(catalogId) else SeerrCatalog.networkById(catalogId)
+    val matchNames = catalogItem?.localMatchNames.orEmpty()
+    val studioIds = if (matchNames.isEmpty()) emptyList() else resolveStudioIds(matchNames)
+    if (studioIds.isEmpty()) {
+        return Result.success(QueryResult(items = emptyList(), totalRecordCount = 0, startIndex = 0))
+    }
+    return getUserItems(
+        includeItemTypes = if (isStudio) "Movie" else "Series",
+        studioIds = studioIds.joinToString(","),
+        recursive = true,
+        sortBy = sortBy,
+        sortOrder = sortOrder,
+        limit = limit,
+        startIndex = startIndex,
+        fields = "ChildCount,RecursiveItemCount,EpisodeCount,Genres,CommunityRating,CriticRating,ProductionYear,Overview,UserData,ProviderIds"
+    )
+}
+
 suspend fun MediaRepository.getViewAllItems(
     contentType: ContentType,
     parentId: String?,
