@@ -612,6 +612,7 @@ fun Dashboard(
                             trailerLanguage = trailerLanguage,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
+                            onPlay = onNavigateToPlayer,
                             onCategorySelected = { category ->
                                 selectedCategory = category
                             },

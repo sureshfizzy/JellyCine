@@ -56,6 +56,7 @@ fun FeatureTab(
     trailerLanguage: String = "",
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
+    onPlay: (String) -> Unit = {},
     onCategorySelected: (String) -> Unit = {},
     sidebarFocusRequester: FocusRequester? = null,
     initialChipFocusRequester: FocusRequester? = null,
@@ -67,6 +68,8 @@ fun FeatureTab(
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val resolvedHeroActionFocusRequester = heroActionFocusRequester ?: remember { FocusRequester() }
     val heroReturnTarget = rememberTvReturnTarget("hero", resolvedHeroActionFocusRequester)
+    val scope = rememberCoroutineScope()
+    val favoriteById = remember { mutableStateMapOf<String, Boolean>() }
     val imageCacheByItemId = remember { mutableStateMapOf<String, FeatureCardImages>() }
     val preloadedItemIds = remember { mutableStateListOf<String>() }
     var stableFeaturedItems by remember(selectedCategory) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
@@ -302,8 +305,44 @@ fun FeatureTab(
                 resolvedFeaturedItems.value.isNotEmpty() -> {
                     val activeItem = resolvedFeaturedItems.value.getOrNull(currentHeroIndex)
                     if (activeItem != null) {
+                        val activeId = activeItem.id
+                        LaunchedEffect(activeId) {
+                            if (activeId != null && activeId !in favoriteById) {
+                                mediaRepository.getItemById(activeId).getOrNull()?.let {
+                                    favoriteById[activeId] = it.userData?.isFavorite == true
+                                }
+                            }
+                        }
                         FeatureHeroCard(
                             item = activeItem,
+                            isFavorite = activeId?.let { favoriteById[it] }
+                                ?: (activeItem.userData?.isFavorite == true),
+                            onPlay = {
+                                scope.launch {
+                                    val playItemId = if (activeItem.type == "Series" && activeId != null) {
+                                        mediaRepository.getNextUpItems(seriesId = activeId, limit = 1)
+                                            .getOrNull()?.firstOrNull()?.id
+                                            ?: mediaRepository.getEpisodes(seriesId = activeId, limit = 1)
+                                                .getOrNull()?.firstOrNull()?.id
+                                    } else {
+                                        activeId
+                                    }
+                                    playItemId?.let {
+                                        heroReturnTarget.markSelected()
+                                        onPlay(it)
+                                    }
+                                }
+                            },
+                            onToggleFavorite = {
+                                if (activeId != null) {
+                                    val target = !(favoriteById[activeId] ?: (activeItem.userData?.isFavorite == true))
+                                    scope.launch {
+                                        if (mediaRepository.setFavoriteStatus(activeId, target).isSuccess) {
+                                            favoriteById[activeId] = target
+                                        }
+                                    }
+                                }
+                            },
                             trailerUrl = (localizedTrailerUrl ?: activeItem.remoteTrailers?.firstOrNull()?.url)
                                 ?.takeIf { autoplayTrailersEnabled && !trailerCompleted },
                             trailerVisible = trailerVisible,
@@ -461,6 +500,9 @@ private fun CategoryBubbleTabs(
 @Composable
 private fun FeatureHeroCard(
     item: BaseItemDto,
+    isFavorite: Boolean,
+    onPlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
     trailerUrl: String?,
     trailerVisible: Boolean,
     onTrailerCompleted: () -> Unit,
@@ -829,11 +871,11 @@ private fun FeatureHeroCard(
                                 right = favoriteFocusRequester
                                 down = belowContentFocusRequester ?: FocusRequester.Default
                             },
-                        onClick = onClick
+                        onClick = onPlay
                     )
 
                     FeatureHeroCircleButton(
-                        icon = Icons.Rounded.FavoriteBorder,
+                        icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favorite",
                         onFocusChanged = { isFocused ->
                             if (isFocused) onHeroZoneFocused?.invoke()
@@ -846,7 +888,7 @@ private fun FeatureHeroCard(
                                 right = moreInfoFocusRequester
                                 down = belowContentFocusRequester ?: FocusRequester.Default
                             },
-                        onClick = {}
+                        onClick = onToggleFavorite
                     )
 
                     FeatureHeroCircleButton(
