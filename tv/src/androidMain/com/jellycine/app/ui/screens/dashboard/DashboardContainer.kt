@@ -17,6 +17,7 @@ import androidx.navigation.compose.*
 import com.jellycine.app.ui.screens.dashboard.favorites.Favorites
 import com.jellycine.app.ui.screens.dashboard.home.Dashboard
 import com.jellycine.app.ui.screens.dashboard.media.Discover
+import com.jellycine.app.ui.screens.dashboard.memory.Memory
 import com.jellycine.app.ui.screens.dashboard.search.SearchContainer
 import com.jellycine.app.ui.screens.dashboard.settings.Settings
 import com.jellycine.data.model.BaseItemDto
@@ -24,6 +25,7 @@ import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
 import com.jellycine.ui.screens.auth.*
 import com.jellycine.ui.screens.dashboard.home.AccountOverview
+import com.jellycine.ui.screens.screentime.ScreenTimePeriod
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -41,6 +43,8 @@ fun DashboardContainer(
     onNavigateToDetail: (BaseItemDto) -> Unit = {},
     onNavigateToMergedDetail: (BaseItemDto) -> Unit = onNavigateToDetail,
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> },
+    onNavigateToGenre: (String, String, String, String) -> Unit = { _, _, _, _ -> },
+    onNavigateToScreenTime: (ScreenTimePeriod) -> Unit = {},
     onNavigateToPlayer: (String) -> Unit = {},
     onNavigateToPlayerSettings: () -> Unit = {},
     onNavigateToSubtitleSettings: () -> Unit = {},
@@ -125,7 +129,8 @@ fun DashboardContainer(
                 DashboardDestination.Home.route,
                 DashboardDestination.Settings.route,
                 DashboardDestination.Library.route,
-                DashboardDestination.Favorites.route
+                DashboardDestination.Favorites.route,
+                DashboardDestination.Memory.route
             ) && previousRoute != currentRoute
         ) {
             navController.visibleEntries.first { entries -> entries.size == 1 }
@@ -212,6 +217,20 @@ fun DashboardContainer(
                     ) {
                         Box(modifier = Modifier.padding(start = TvNavInset)) {
                             Favorites(onItemClick = onNavigateToDetail)
+                        }
+                    }
+
+                    composable(
+                        route = DashboardDestination.Memory.route,
+                        enterTransition = { dashboardEnterTransition() },
+                        exitTransition = { dashboardExitTransition() }
+                    ) {
+                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                            Memory(
+                                onItemClick = onNavigateToDetail,
+                                onOpenScreenTime = onNavigateToScreenTime,
+                                onOpenGenre = onNavigateToGenre
+                            )
                         }
                     }
 

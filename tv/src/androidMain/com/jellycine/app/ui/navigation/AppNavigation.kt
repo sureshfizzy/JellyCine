@@ -13,6 +13,8 @@ import com.jellycine.app.ui.screens.auth.AuthScreen
 import com.jellycine.app.ui.screens.detail.*
 import com.jellycine.app.ui.screens.dashboard.settings.*
 import com.jellycine.app.ui.screens.player.PlayerScreen
+import com.jellycine.app.ui.screens.dashboard.screentime.ScreenTime
+import com.jellycine.ui.screens.screentime.ScreenTimePeriod
 import com.jellycine.auth.AuthStateManager
 import com.jellycine.data.model.ContentType
 import androidx.media3.common.util.UnstableApi
@@ -265,6 +267,16 @@ fun AppNavigation() {
                         }
                         navController.navigate(route)
                     },
+                    onNavigateToGenre = { contentType, parentId, title, genre ->
+                        val encodedTitle = java.net.URLEncoder.encode(title, "UTF-8")
+                        val encodedGenre = android.net.Uri.encode(genre)
+                        navController.navigate(
+                            "viewall/$contentType?parentId=$parentId&title=$encodedTitle&genre=$encodedGenre"
+                        )
+                    },
+                    onNavigateToScreenTime = { period ->
+                        navController.navigate("screen_time/${period.name}")
+                    },
                     onNavigateToPlayer = { itemId ->
                         navController.navigate("player/$itemId")
                     }
@@ -389,7 +401,7 @@ fun AppNavigation() {
             }
 
             composable(
-                "viewall/{contentType}?parentId={parentId}&title={title}",
+                "viewall/{contentType}?parentId={parentId}&title={title}&genre={genre}",
                 arguments = listOf(
                     navArgument("contentType") { type = NavType.StringType },
                     navArgument("parentId") {
@@ -400,6 +412,11 @@ fun AppNavigation() {
                     navArgument("title") {
                         type = NavType.StringType
                         defaultValue = "View All"
+                    },
+                    navArgument("genre") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
                     }
                 ),
                 enterTransition = { textTransition(450) },
@@ -419,6 +436,7 @@ fun AppNavigation() {
                     contentType = contentType,
                     parentId = parentId,
                     title = title,
+                    initialGenre = backStackEntry.arguments?.getString("genre"),
                     onNavigateToViewAll = { rowType, rowId, rowTitle ->
                         val encodedTitle = java.net.URLEncoder.encode(rowTitle, "UTF-8")
                         navController.navigate("viewall/$rowType?parentId=${rowId.orEmpty()}&title=$encodedTitle")
@@ -433,6 +451,29 @@ fun AppNavigation() {
                             val mergeVersions = parentId == com.jellycine.ui.screens.dashboard.media.WATCHED_VIEW_ALL_PARENT_ID
                             navController.navigate("detail/$itemId${if (mergeVersions) "?mergeVersions=true" else ""}")
                         }
+                    }
+                )
+            }
+
+            composable(
+                "screen_time/{period}",
+                arguments = listOf(navArgument("period") { type = NavType.StringType }),
+                enterTransition = { textTransition(450) },
+                exitTransition = { textExitTransition(350) }
+            ) { backStackEntry ->
+                val period = ScreenTimePeriod.entries
+                    .firstOrNull { it.name == backStackEntry.arguments?.getString("period") }
+                    ?: ScreenTimePeriod.WEEK
+
+                ScreenTime(
+                    initialPeriod = period,
+                    onItemClick = { itemId ->
+                        navController.navigate("detail/$itemId?mergeVersions=true")
+                    },
+                    onDestinationSelected = { destination ->
+                        navController.getBackStackEntry("dashboard")
+                            .savedStateHandle[DASHBOARD_ROUTE_KEY] = destination.route
+                        navController.popBackStack("dashboard", inclusive = false)
                     }
                 )
             }

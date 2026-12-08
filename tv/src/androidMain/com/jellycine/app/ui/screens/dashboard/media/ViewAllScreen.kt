@@ -45,6 +45,7 @@ internal fun ViewAllScreen(
     parentId: String? = null,
     title: String = "",
     embedded: Boolean = false,
+    initialGenre: String? = null,
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> },
     onDestinationSelected: (DashboardDestination) -> Unit = {},
     onItemClick: (BaseItemDto) -> Unit
@@ -54,6 +55,7 @@ internal fun ViewAllScreen(
             contentType = contentType,
             libraryId = parentId.removePrefix(LIBRARY_VIEW_ALL_PREFIX),
             title = title,
+            initialGenre = initialGenre,
             onNavigateToViewAll = onNavigateToViewAll,
             onDestinationSelected = onDestinationSelected,
             onItemClick = onItemClick

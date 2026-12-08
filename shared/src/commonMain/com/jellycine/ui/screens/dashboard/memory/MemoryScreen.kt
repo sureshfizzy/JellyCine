@@ -29,19 +29,19 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.*
 import com.jellycine.ui.theme.AppColors
 
-private const val MIN_TASTE_TITLES = 10
-private val GenreColors = listOf(AppColors.SkyLight, AppColors.CyanPale, AppColors.CyanLight, AppColors.CyanDark)
+const val MIN_TASTE_TITLES = 10
+val GenreColors = listOf(AppColors.SkyLight, AppColors.CyanPale, AppColors.CyanLight, AppColors.CyanDark)
 private val CardShape = RoundedCornerShape(12.dp)
 private val Pill = RoundedCornerShape(50)
 
-private val BaseItemDto.title: String get() = seriesName ?: name.orEmpty()
+val BaseItemDto.title: String get() = seriesName ?: name.orEmpty()
 
 /** Episodes use their series artwork. */
-private val BaseItemDto.artworkId: String? get() = seriesId ?: id
+val BaseItemDto.artworkId: String? get() = seriesId ?: id
 
-private class PeriodLabels(val title: StringResource, val comparedTo: StringResource, val fallbackNote: StringResource?)
+class PeriodLabels(val title: StringResource, val comparedTo: StringResource, val fallbackNote: StringResource?)
 
-private val ScreenTimePeriod.labels: PeriodLabels
+val ScreenTimePeriod.labels: PeriodLabels
     get() = when (this) {
         ScreenTimePeriod.WEEK ->
             PeriodLabels(Res.string.memory_period_week, Res.string.memory_vs_last_week, null)
@@ -164,7 +164,6 @@ private fun OnThisDay(
     var selected by remember { mutableStateOf(0) }
     val entry = entries[selected.coerceIn(0, entries.lastIndex)]
     val item = entry.item
-    val yearsAgo = currentLocalDate().year - entry.date.year
     val backdrop = rememberImageUrl(
         itemId = item.artworkId, imageType = "Backdrop", width = 900, quality = 80,
         enableImageEnhancers = false, mediaRepository = mediaRepository
@@ -188,8 +187,7 @@ private fun OnThisDay(
             )
             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                 Text(
-                    if (yearsAgo == 1) stringResource(Res.string.memory_year_ago_today)
-                    else stringResource(Res.string.memory_years_ago_today, yearsAgo),
+                    yearsAgoText(entry),
                     fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppColors.CyanPale
                 )
                 Text(
@@ -197,7 +195,7 @@ private fun OnThisDay(
                     color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "${formatFullDate(entry.date)} · ${formatRuntime(item.runTimeTicks)}",
+                    watchedOnText(entry),
                     fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f)
                 )
                 if (entries.size > 1) {
@@ -252,7 +250,7 @@ private fun ScreenTimeSummary(summary: ScreenTimeUiState?, onOpen: (ScreenTimePe
 }
 
 @Composable
-private fun DeltaPill(deltaMinutes: Long, period: ScreenTimePeriod) {
+fun DeltaPill(deltaMinutes: Long, period: ScreenTimePeriod) {
     val comparedTo = stringResource(period.labels.comparedTo)
     val color = when {
         deltaMinutes > 0 -> AppColors.Mint
@@ -272,14 +270,7 @@ private fun DeltaPill(deltaMinutes: Long, period: ScreenTimePeriod) {
 
 @Composable
 private fun Sparkline(period: ScreenTimePeriod, stats: ScreenTimeStats) {
-    val values = stats.dailyBreakdown.groupBy { day ->
-        val date = LocalDate.fromEpochDays(day.dateEpochDay.toInt())
-        when (period) {
-            ScreenTimePeriod.WEEK -> date.day
-            ScreenTimePeriod.MONTH -> weekOfMonth(date)
-            ScreenTimePeriod.YEAR -> date.month.ordinal
-        }
-    }.values.map { days -> days.sumOf { it.minutes } }
+    val values = minutesPerBar(period, stats)
     val peak = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
 
     Row(Modifier.height(36.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
@@ -295,7 +286,42 @@ private fun Sparkline(period: ScreenTimePeriod, stats: ScreenTimeStats) {
     }
 }
 
-private val DayPart.sentence: StringResource
+fun minutesPerBar(period: ScreenTimePeriod, stats: ScreenTimeStats): List<Long> =
+    stats.dailyBreakdown.groupBy { day ->
+        val date = LocalDate.fromEpochDays(day.dateEpochDay.toInt())
+        when (period) {
+            ScreenTimePeriod.WEEK -> date.day
+            ScreenTimePeriod.MONTH -> weekOfMonth(date)
+            ScreenTimePeriod.YEAR -> date.month.ordinal
+        }
+    }.values.map { days -> days.sumOf { it.minutes } }
+
+@Composable
+fun yearsAgoText(entry: PlayedEntry): String {
+    val yearsAgo = currentLocalDate().year - entry.date.year
+    return if (yearsAgo == 1) stringResource(Res.string.memory_year_ago_today)
+    else stringResource(Res.string.memory_years_ago_today, yearsAgo)
+}
+
+fun watchedOnText(entry: PlayedEntry): String =
+    "${formatFullDate(entry.date)} · ${formatRuntime(entry.item.runTimeTicks)}"
+
+fun openTasteGenre(
+    library: BaseItemDto,
+    genre: String,
+    watched: List<BaseItemDto>,
+    onOpenGenre: (String, String, String, String) -> Unit
+) {
+    SmartRowRegistry.putWatched(genre, watched)
+    onOpenGenre(viewAllContentType(library.collectionType), libraryViewAllParentId(library).orEmpty(), library.name.orEmpty(), genre)
+}
+
+fun tasteLibrary(libraries: List<BaseItemDto>, picks: List<BaseItemDto>): BaseItemDto? =
+    libraries.firstOrNull {
+        it.collectionType == if (picks.firstOrNull()?.type == "Movie") "movies" else "tvshows"
+    }
+
+val DayPart.sentence: StringResource
     get() = when (this) {
         DayPart.MORNING -> Res.string.memory_taste_mornings
         DayPart.AFTERNOON -> Res.string.memory_taste_afternoons
@@ -303,7 +329,7 @@ private val DayPart.sentence: StringResource
         DayPart.NIGHT -> Res.string.memory_taste_nights
     }
 
-private val TasteRange.label: StringResource
+val TasteRange.label: StringResource
     get() = when (this) {
         TasteRange.MONTH -> Res.string.memory_taste_range_month
         TasteRange.YEAR -> Res.string.memory_taste_range_year
@@ -374,15 +400,8 @@ private fun Taste(
                 }
                 GenreChip(taste.genres, picked) { picked = it }
                 val picks = taste.picks[selected].orEmpty()
-                val library = libraries.firstOrNull {
-                    it.collectionType == if (picks.firstOrNull()?.type == "Movie") "movies" else "tvshows"
-                }
-                val openGenre = library?.let { lib ->
-                    {
-                        SmartRowRegistry.putWatched(selected, picks)
-                        onOpenGenre(viewAllContentType(lib.collectionType), libraryViewAllParentId(lib).orEmpty(), lib.name.orEmpty(), selected)
-                    }
-                }
+                val library = tasteLibrary(libraries, picks)
+                val openGenre = library?.let { { openTasteGenre(it, selected, picks, onOpenGenre) } }
                 PickedTitles(stringResource(Res.string.memory_taste_picks, selected), selected, picks, openGenre, mediaRepository, onItemClick)
             } else if (picker != null) {
                 GenreChip(picker.genres.map { it.first to null }, picked) { picked = it }
@@ -390,10 +409,7 @@ private fun Taste(
                     val library = picker.library
                     PickedTitles(
                         stringResource(Res.string.memory_taste_top_rated, name), name, titles,
-                        {
-                            SmartRowRegistry.putWatched(name, emptyList())
-                            onOpenGenre(viewAllContentType(library.collectionType), libraryViewAllParentId(library).orEmpty(), library.name.orEmpty(), name)
-                        },
+                        { openTasteGenre(library, name, emptyList(), onOpenGenre) },
                         mediaRepository, onItemClick
                     )
                 }

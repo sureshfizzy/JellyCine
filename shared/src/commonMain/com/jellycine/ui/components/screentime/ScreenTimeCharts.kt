@@ -1,7 +1,7 @@
 package com.jellycine.ui.components.screentime
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -23,7 +23,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val SubtextColor = Color.White.copy(alpha = 0.68f)
 
-internal data class ChartBucket(val label: String, val minutes: Long)
+data class ChartBucket(val label: String, val minutes: Long)
 
 fun dailyBucketAt(dailyData: List<DailyWatchTime>, index: Int): Pair<String, Long>? =
     aggregateBuckets(dailyData).getOrNull(index)?.let { it.label to it.minutes }
@@ -39,8 +39,7 @@ fun DailyBreakdownChart(
     val textMeasurer = rememberTextMeasurer()
     val buckets = aggregateBuckets(dailyData)
     val maxMinutes = buckets.maxOfOrNull { it.minutes } ?: 1L
-    val activeBuckets = buckets.filter { it.minutes > 0 }
-    val averageMinutes = if (activeBuckets.size >= 3) activeBuckets.sumOf { it.minutes } / activeBuckets.size else 0L
+    val averageMinutes = averageMinutes(buckets)
     val averageLabel = stringResource(Res.string.screen_time_average_short, formatMinutes(averageMinutes))
 
     val barStartX = remember { mutableFloatStateOf(0f) }
@@ -187,7 +186,12 @@ fun DailyBreakdownChart(
     }
 }
 
-internal fun aggregateBuckets(dailyData: List<DailyWatchTime>): List<ChartBucket> {
+fun averageMinutes(buckets: List<ChartBucket>): Long {
+    val active = buckets.filter { it.minutes > 0 }
+    return if (active.size >= 3) active.sumOf { it.minutes } / active.size else 0L
+}
+
+fun aggregateBuckets(dailyData: List<DailyWatchTime>): List<ChartBucket> {
     if (dailyData.isEmpty()) return emptyList()
 
     val days = dailyData.size

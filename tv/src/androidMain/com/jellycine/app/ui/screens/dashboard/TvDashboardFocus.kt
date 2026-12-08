@@ -3,6 +3,9 @@ package com.jellycine.app.ui.screens.dashboard
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.first
 
 @Stable
 internal class TvDashboardFocusState(
@@ -35,7 +38,9 @@ internal fun rememberTvReturnTarget(key: String): TvReturnTarget {
     val focusRequester = remember { FocusRequester() }
     val isReturning = remember(key) { returnKey?.value == key }
     if (isReturning) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(Unit) {
+            lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             focusRequester.requestFocus()
             withFrameNanos {}
             focusRequester.requestFocus()

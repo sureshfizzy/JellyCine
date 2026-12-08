@@ -12,8 +12,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -38,6 +37,7 @@ internal fun LibraryScreen(
     contentType: ContentType,
     libraryId: String,
     title: String,
+    initialGenre: String? = null,
     onNavigateToViewAll: (String, String?, String) -> Unit,
     onDestinationSelected: (DashboardDestination) -> Unit,
     onItemClick: (BaseItemDto) -> Unit
@@ -51,8 +51,11 @@ internal fun LibraryScreen(
         LibraryViewModel(mediaRepository, libraryId, movies, hideWatched, spotlight = false, carousel = false)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var tab by rememberSaveable(libraryId) { mutableStateOf(LibraryTab.FOR_YOU) }
-    var genre by rememberSaveable(libraryId) { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable(libraryId, initialGenre) {
+        mutableStateOf(if (initialGenre != null) LibraryTab.GENRES else LibraryTab.FOR_YOU)
+    }
+    var genre by rememberSaveable(libraryId, initialGenre) { mutableStateOf(initialGenre) }
+    var initialGenreFocused by rememberSaveable(libraryId, initialGenre) { mutableStateOf(false) }
     val returnKey = rememberSaveable(libraryId) { mutableStateOf<String?>(null) }
     val forYouState = rememberLazyListState()
     val genresState = rememberLazyGridState()
@@ -74,9 +77,9 @@ internal fun LibraryScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (returnKey.value == null) tabFocus.requestFocus()
+        if (returnKey.value == null && initialGenre == null) tabFocus.requestFocus()
     }
-    BackHandler(enabled = openGenre != null) {
+    BackHandler(enabled = openGenre != null && openGenre != initialGenre) {
         returnKey.value = "genre:$openGenre"
         genre = null
     }
@@ -142,12 +145,23 @@ internal fun LibraryScreen(
 
                 when {
                     openGenre != null -> {
-                        val rows = rememberGenreRows(libraryId, openGenre, genreItems.orEmpty(), movies, hideWatched, mediaRepository).orEmpty()
+                        val rows = rememberGenreRows(
+                            libraryId,
+                            openGenre,
+                            genreItems.orEmpty(),
+                            movies,
+                            hideWatched,
+                            mediaRepository,
+                            if (openGenre == initialGenre) SmartRowRegistry.watched(openGenre) else emptyList()
+                        ).orEmpty()
                         val firstFocus = remember { FocusRequester() }
-                        LaunchedEffect(openGenre) {
-                            if (returnKey.value == "genre:$openGenre") {
+                        val hasItems = !genreItems.isNullOrEmpty()
+                        LaunchedEffect(openGenre, hasItems) {
+                            val openedDirectly = openGenre == initialGenre && !initialGenreFocused && hasItems
+                            if (openedDirectly || returnKey.value == "genre:$openGenre") {
                                 withFrameNanos {}
-                                firstFocus.requestFocus()
+                                runCatching { firstFocus.requestFocus() }
+                                if (openedDirectly) initialGenreFocused = true
                                 returnKey.value = null
                             }
                         }

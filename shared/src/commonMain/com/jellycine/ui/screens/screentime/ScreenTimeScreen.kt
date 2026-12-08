@@ -24,7 +24,7 @@ import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
 import kotlinx.datetime.*
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.*
 import com.jellycine.ui.theme.AppColors
 
 private const val TYPE_MOVIE = "Movie"
@@ -45,15 +45,7 @@ fun ScreenTimeScreen(
     var hourFilter by remember { mutableStateOf<Int?>(null) }
 
     val timeFilteredItems = remember(state.items, dayFilter, hourFilter, state.stats?.dailyBreakdown) {
-        var items = state.items
-        dayFilter?.let { items = itemsInDayBucket(items, it, state.stats?.dailyBreakdown.orEmpty()) }
-        hourFilter?.let { index ->
-            val range = hourRanges.getOrNull(index)
-            if (range != null) {
-                items = items.filter { item -> parseItemHour(item.screenTimeDateString())?.let { it in range } == true }
-            }
-        }
-        items
+        filterWatched(state.items, dayFilter, hourFilter, state.stats?.dailyBreakdown.orEmpty())
     }
 
     val entries = remember(timeFilteredItems) { groupWatchedItems(timeFilteredItems) }
@@ -99,20 +91,8 @@ fun ScreenTimeScreen(
                     year = state.year,
                     monthOffset = state.monthOffset,
                     weekOffset = state.weekOffset,
-                    onPrevious = {
-                        when (state.period) {
-                            ScreenTimePeriod.WEEK -> viewModel.loadScreenTime(state.period, state.year, weekOffset = state.weekOffset - 1)
-                            ScreenTimePeriod.MONTH -> viewModel.loadScreenTime(state.period, state.year, state.monthOffset - 1)
-                            ScreenTimePeriod.YEAR -> viewModel.loadScreenTime(state.period, state.year - 1)
-                        }
-                    },
-                    onNext = {
-                        when (state.period) {
-                            ScreenTimePeriod.WEEK -> viewModel.loadScreenTime(state.period, state.year, weekOffset = state.weekOffset + 1)
-                            ScreenTimePeriod.MONTH -> viewModel.loadScreenTime(state.period, state.year, state.monthOffset + 1)
-                            ScreenTimePeriod.YEAR -> viewModel.loadScreenTime(state.period, state.year + 1)
-                        }
-                    }
+                    onPrevious = { viewModel.shiftRange(state, -1) },
+                    onNext = { viewModel.shiftRange(state, 1) }
                 )
             }
             item {
@@ -159,11 +139,7 @@ fun ScreenTimeScreen(
                     item { SectionCard(content = dailyChart) }
                 }
 
-                val hasFilter = dayFilter != null || hourFilter != null
-                val filteredTotal = if (hasFilter) timeFilteredItems.sumOf { it.runMinutes() } else stats.totalMinutes
-                val filteredShows = if (hasFilter) timeFilteredItems.filter { it.type == TYPE_EPISODE }.sumOf { it.runMinutes() } else stats.showMinutes
-                val filteredMovies = if (hasFilter) timeFilteredItems.filter { it.type == TYPE_MOVIE }.sumOf { it.runMinutes() } else stats.movieMinutes
-                val showDelta = !hasFilter && stats.totalDelta != 0L && stats.totalDelta != stats.totalMinutes
+                val totals = watchTotals(stats, timeFilteredItems, dayFilter != null || hourFilter != null)
 
                 item {
                     Row(
@@ -172,20 +148,20 @@ fun ScreenTimeScreen(
                     ) {
                         StatCard(
                             label = stringResource(Res.string.screen_time_total),
-                            value = formatMinutes(filteredTotal),
-                            delta = if (showDelta) formatDelta(stats.totalDelta) else null,
+                            value = formatMinutes(totals.total),
+                            delta = totals.delta?.let(::formatDelta),
                             compact = true,
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         StatCard(
                             label = stringResource(Res.string.screen_time_shows),
-                            value = formatMinutes(filteredShows),
+                            value = formatMinutes(totals.shows),
                             compact = true,
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         StatCard(
                             label = stringResource(Res.string.screen_time_movies),
-                            value = formatMinutes(filteredMovies),
+                            value = formatMinutes(totals.movies),
                             compact = true,
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
@@ -214,7 +190,7 @@ fun ScreenTimeScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${if (entries.size == 1) stringResource(Res.string.screen_time_title_one) else stringResource(Res.string.screen_time_titles, entries.size)} · ${formatMinutes(timeFilteredItems.sumOf { it.runMinutes() })}",
+                                text = watchedSummary(entries.size, timeFilteredItems),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.7f)
                             )
@@ -268,12 +244,7 @@ private fun ScreenTimeChip(label: String, selected: Boolean, modifier: Modifier 
 private fun PeriodSelector(selected: ScreenTimePeriod, onSelect: (ScreenTimePeriod) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenTimePeriod.entries.forEach { period ->
-            val label = when (period) {
-                ScreenTimePeriod.WEEK -> stringResource(Res.string.screen_time_period_week)
-                ScreenTimePeriod.MONTH -> stringResource(Res.string.screen_time_period_month)
-                ScreenTimePeriod.YEAR -> stringResource(Res.string.screen_time_period_year)
-            }
-            ScreenTimeChip(label, selected == period, Modifier.weight(1f)) { onSelect(period) }
+            ScreenTimeChip(stringResource(period.chipLabel), selected == period, Modifier.weight(1f)) { onSelect(period) }
         }
     }
 }
@@ -287,31 +258,9 @@ private fun DateRangeSubtitle(
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {}
 ) {
-    val today = currentLocalDate()
-    val todayLabel = stringResource(Res.string.screen_time_today)
-    val (rangeStart, rangeEnd) = resolveRange(period, today, year, monthOffset, weekOffset)
-
-    val text = when (period) {
-        ScreenTimePeriod.WEEK, ScreenTimePeriod.MONTH -> {
-            val isCurrent = if (period == ScreenTimePeriod.WEEK) weekOffset == 0 else monthOffset == 0
-            "${formatFullDate(rangeStart)}  –  ${if (isCurrent) todayLabel else formatFullDate(rangeEnd)}"
-        }
-        ScreenTimePeriod.YEAR -> if (year == today.year) "$year – $todayLabel" else year.toString()
-    }
-    val canGoNext = when (period) {
-        ScreenTimePeriod.WEEK -> weekOffset < 0
-        ScreenTimePeriod.MONTH -> monthOffset < 0
-        ScreenTimePeriod.YEAR -> year < today.year
-    }
-    val canGoPrevious = when (period) {
-        ScreenTimePeriod.WEEK -> {
-            val currentWeekStart = weekStartOf(today)
-            val monthFirstWeekStart = weekStartOf(LocalDate(today.year, today.month, 1))
-            val minWeekOffset = -(monthFirstWeekStart.daysUntil(currentWeekStart) / 7)
-            weekOffset > minWeekOffset
-        }
-        else -> true
-    }
+    val text = screenTimeRangeText(period, year, monthOffset, weekOffset)
+    val canGoNext = hasNextRange(period, year, monthOffset, weekOffset)
+    val canGoPrevious = hasPreviousRange(period, weekOffset)
 
     Row(
         modifier = Modifier.fillMaxWidth().height(24.dp),
@@ -327,6 +276,42 @@ private fun DateRangeSubtitle(
             modifier = Modifier.padding(horizontal = 8.dp)
         )
         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = if (canGoNext) Color.White else Color.White.copy(alpha = 0.3f), modifier = Modifier.size(18.dp).clickable(enabled = canGoNext) { onNext() })
+    }
+}
+
+@Composable
+fun screenTimeRangeText(period: ScreenTimePeriod, year: Int, monthOffset: Int, weekOffset: Int): String {
+    val today = currentLocalDate()
+    val todayLabel = stringResource(Res.string.screen_time_today)
+    val (rangeStart, rangeEnd) = resolveRange(period, today, year, monthOffset, weekOffset)
+    return when (period) {
+        ScreenTimePeriod.WEEK, ScreenTimePeriod.MONTH -> {
+            val isCurrent = if (period == ScreenTimePeriod.WEEK) weekOffset == 0 else monthOffset == 0
+            "${formatFullDate(rangeStart)}  –  ${if (isCurrent) todayLabel else formatFullDate(rangeEnd)}"
+        }
+        ScreenTimePeriod.YEAR -> if (year == today.year) "$year – $todayLabel" else year.toString()
+    }
+}
+
+fun hasNextRange(period: ScreenTimePeriod, year: Int, monthOffset: Int, weekOffset: Int): Boolean =
+    when (period) {
+        ScreenTimePeriod.WEEK -> weekOffset < 0
+        ScreenTimePeriod.MONTH -> monthOffset < 0
+        ScreenTimePeriod.YEAR -> year < currentLocalDate().year
+    }
+
+fun hasPreviousRange(period: ScreenTimePeriod, weekOffset: Int): Boolean {
+    if (period != ScreenTimePeriod.WEEK) return true
+    val today = currentLocalDate()
+    val monthFirstWeekStart = weekStartOf(LocalDate(today.year, today.month, 1))
+    return weekOffset > -(monthFirstWeekStart.daysUntil(weekStartOf(today)) / 7)
+}
+
+fun ScreenTimeViewModel.shiftRange(state: ScreenTimeUiState, step: Int) {
+    when (state.period) {
+        ScreenTimePeriod.WEEK -> loadScreenTime(state.period, state.year, weekOffset = state.weekOffset + step)
+        ScreenTimePeriod.MONTH -> loadScreenTime(state.period, state.year, state.monthOffset + step)
+        ScreenTimePeriod.YEAR -> loadScreenTime(state.period, state.year + step)
     }
 }
 
@@ -365,9 +350,7 @@ private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel, on
     ) {
         WatchedPoster(item, viewModel)
         Column(modifier = Modifier.weight(1f)) {
-            val title = if (item.type == TYPE_EPISODE) {
-                listOfNotNull(item.seriesName, episodeLabel(item).ifEmpty { null }).joinToString(" · ").ifEmpty { item.name ?: "" }
-            } else item.name ?: ""
+            val title = watchedTitle(item)
             Text(title, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (item.type == TYPE_EPISODE && !item.name.isNullOrBlank()) {
                 Text(item.name!!, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -380,9 +363,9 @@ private fun WatchedItemRow(item: BaseItemDto, viewModel: ScreenTimeViewModel, on
     }
 }
 
-private class WatchedEntry(val key: String, val episodes: List<BaseItemDto>, val latest: BaseItemDto)
+class WatchedEntry(val key: String, val episodes: List<BaseItemDto>, val latest: BaseItemDto)
 
-private fun groupWatchedItems(items: List<BaseItemDto>): List<WatchedEntry> {
+fun groupWatchedItems(items: List<BaseItemDto>): List<WatchedEntry> {
     val entries = mutableListOf<WatchedEntry>()
     val seriesAt = mutableMapOf<String, Int>()
     items.forEach { item ->
@@ -409,6 +392,66 @@ private fun episodeLabel(item: BaseItemDto) = buildString {
     item.indexNumber?.let { append("E$it") }
 }
 
+fun episodeTitle(item: BaseItemDto): String =
+    listOf(episodeLabel(item), item.name.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
+
+fun watchedTitle(item: BaseItemDto): String =
+    if (item.type == TYPE_EPISODE) {
+        listOfNotNull(item.seriesName, episodeLabel(item).ifEmpty { null }).joinToString(" · ").ifEmpty { item.name.orEmpty() }
+    } else item.name.orEmpty()
+
+@Composable
+fun episodesSummary(episodes: List<BaseItemDto>): String {
+    val seasons = episodes.mapNotNull { it.parentIndexNumber }.distinct().sorted().joinToString(", ") { "S$it" }
+    return listOf(stringResource(Res.string.screen_time_episode_count, episodes.size), seasons)
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
+}
+
+@Composable
+fun watchedSummary(titleCount: Int, items: List<BaseItemDto>): String {
+    val count = if (titleCount == 1) stringResource(Res.string.screen_time_title_one)
+    else stringResource(Res.string.screen_time_titles, titleCount)
+    return "$count · ${formatMinutes(items.sumOf { it.runMinutes() })}"
+}
+
+val ScreenTimePeriod.chipLabel: StringResource
+    get() = when (this) {
+        ScreenTimePeriod.WEEK -> Res.string.screen_time_period_week
+        ScreenTimePeriod.MONTH -> Res.string.screen_time_period_month
+        ScreenTimePeriod.YEAR -> Res.string.screen_time_period_year
+    }
+
+class WatchTotals(val total: Long, val shows: Long, val movies: Long, val delta: Long?)
+
+fun watchTotals(stats: ScreenTimeStats, filtered: List<BaseItemDto>, hasFilter: Boolean): WatchTotals =
+    if (hasFilter) {
+        WatchTotals(
+            total = filtered.sumOf { it.runMinutes() },
+            shows = filtered.filter { it.type == TYPE_EPISODE }.sumOf { it.runMinutes() },
+            movies = filtered.filter { it.type == TYPE_MOVIE }.sumOf { it.runMinutes() },
+            delta = null
+        )
+    } else {
+        WatchTotals(
+            total = stats.totalMinutes,
+            shows = stats.showMinutes,
+            movies = stats.movieMinutes,
+            delta = stats.totalDelta.takeIf { it != 0L && it != stats.totalMinutes }
+        )
+    }
+
+fun filterWatched(
+    items: List<BaseItemDto>,
+    dayFilter: Int?,
+    hourFilter: Int?,
+    dailyBreakdown: List<DailyWatchTime>
+): List<BaseItemDto> {
+    val inDay = dayFilter?.let { itemsInDayBucket(items, it, dailyBreakdown) } ?: items
+    val range = hourFilter?.let { hourRanges.getOrNull(it) } ?: return inDay
+    return inDay.filter { item -> parseItemHour(item.screenTimeDateString())?.let { it in range } == true }
+}
+
 @Composable
 private fun WatchedPoster(item: BaseItemDto, viewModel: ScreenTimeViewModel) {
     var posterUrl by remember(item.id) { mutableStateOf<String?>(null) }
@@ -429,9 +472,6 @@ private fun SeriesRow(entry: WatchedEntry, viewModel: ScreenTimeViewModel, onIte
     val latest = entry.latest
     var expanded by remember(entry.key) { mutableStateOf(false) }
     val watchedDate = remember(latest.userData?.lastPlayedDate) { parseWatchedDate(latest.userData?.lastPlayedDate) }
-    val seasons = remember(entry.episodes) {
-        entry.episodes.mapNotNull { it.parentIndexNumber }.distinct().sorted().joinToString(", ") { "S$it" }
-    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -448,7 +488,7 @@ private fun SeriesRow(entry: WatchedEntry, viewModel: ScreenTimeViewModel, onIte
             Column(modifier = Modifier.weight(1f)) {
                 Text(latest.seriesName ?: latest.name ?: "", style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOf(stringResource(Res.string.screen_time_episode_count, entry.episodes.size), seasons).filter { it.isNotEmpty() }.joinToString(" · "),
+                    episodesSummary(entry.episodes),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.6f)
                 )
@@ -464,14 +504,13 @@ private fun SeriesRow(entry: WatchedEntry, viewModel: ScreenTimeViewModel, onIte
         }
         if (expanded) {
             entry.episodes.forEach { ep ->
-                val label = episodeLabel(ep)
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { (ep.seriesId ?: ep.id)?.let(onItemClick) }.padding(top = 10.dp, start = 56.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        listOf(label, ep.name.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
+                        episodeTitle(ep),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
@@ -509,7 +548,7 @@ private fun parseItemDate(dateStr: String?) = parseScreenTimeDateTime(dateStr)?.
 
 private fun parseItemHour(dateStr: String?) = parseScreenTimeDateTime(dateStr)?.hour
 
-private fun itemsInDayBucket(
+fun itemsInDayBucket(
     items: List<BaseItemDto>,
     bucketIndex: Int,
     dailyBreakdown: List<DailyWatchTime>
@@ -538,7 +577,7 @@ private fun getDaysForBucket(
 
 private val peakLabels = arrayOf("Morning", "Afternoon", "Evening", "Night")
 
-private fun computePeakHoursFromItems(items: List<BaseItemDto>): List<PeakHourBucket> {
+fun computePeakHoursFromItems(items: List<BaseItemDto>): List<PeakHourBucket> {
     val hours = items.mapNotNull { parseItemHour(it.screenTimeDateString()) }
     return hourRanges.mapIndexed { i, range -> PeakHourBucket(peakLabels[i], hours.count { it in range }) }
 }

@@ -69,6 +69,13 @@ internal sealed class DashboardDestination(
         unselectedIcon = Icons.Rounded.FavoriteBorder
     )
 
+    data object Memory : DashboardDestination(
+        route = "dashboard_memory",
+        labelRes = R.string.dashboard_memory,
+        selectedIcon = Icons.Rounded.CalendarMonth,
+        unselectedIcon = Icons.Rounded.CalendarMonth
+    )
+
     data object Settings : DashboardDestination(
         route = "dashboard_settings",
         labelRes = R.string.settings,
@@ -83,6 +90,7 @@ internal fun onlineDestinations(): List<DashboardDestination> = listOf(
     DashboardDestination.Home,
     DashboardDestination.Library,
     DashboardDestination.Favorites,
+    DashboardDestination.Memory,
     DashboardDestination.Settings
 )
 
