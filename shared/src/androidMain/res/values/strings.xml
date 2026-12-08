@@ -566,9 +566,13 @@
     <string name="settings_unknown_username">Unknown</string>
     <string name="settings_watching">Watching</string>
     <string name="settings_tap_to_switch">Tap to switch</string>
+    <string name="settings_hold_ok">Hold OK</string>
+    <string name="settings_switch">Switch</string>
     <string name="settings_remove_saved_account">Remove Saved Account</string>
     <string name="settings_remove_saved_account_message">Remove %1$s on %2$s?</string>
     <string name="settings_remove">Remove</string>
+    <string name="settings_remove_user_title">Remove %1$s?</string>
+    <string name="settings_remove_user_message">%1$s will need to sign in again on this TV.</string>
     <string name="settings_milliseconds">Milliseconds</string>
     <string name="settings_allowed_range_ms">Allowed range: %1$d-%2$d ms</string>
     <string name="settings_enter_valid_milliseconds">Enter a valid value in milliseconds.</string>

@@ -311,6 +311,7 @@ fun Settings(
         currentServerName = uiState.serverName,
         currentServerUrl = uiState.serverUrl,
         isSwitching = serverSwitchUiState.isBusy,
+        tvLayout = true,
         onAddServer = onAddServer,
         onAddUser = onAddUser,
         onServerSelected = { server, dismissDialog ->

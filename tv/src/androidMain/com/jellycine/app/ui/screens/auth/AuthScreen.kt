@@ -156,6 +156,7 @@ fun AuthScreen(
                 dismissServerDialogOnRequest = false,
                 dismissUserDialogOnRequest = true,
                 showServerCloseAction = false,
+                tvLayout = true,
                 onServerDialogDismiss = {},
                 onUserDialogDismiss = {
                     if (displaySavedServers) {

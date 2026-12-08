@@ -23,6 +23,7 @@ fun AmoledDialogFrame(
     dismissOnRequest: Boolean,
     onDismiss: () -> Unit,
     topPadding: Dp = 0.dp,
+    maxWidth: Dp = 880.dp,
     content: @Composable () -> Unit
 ) {
     val scrimInteractionSource = remember { MutableInteractionSource() }
@@ -53,9 +54,9 @@ fun AmoledDialogFrame(
         ) {
             Box(
                 modifier = Modifier
+                    .widthIn(max = maxWidth)
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = topPadding)
-                    .widthIn(max = 880.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = topPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Box(

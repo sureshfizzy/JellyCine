@@ -277,7 +277,6 @@ fun DashboardContainer(
         visible = showAccountMenu,
         serverSwitchDialogsState = serverSwitchDialogsState,
         onDismiss = { showAccountMenu = false },
-        onLogout = onLogout,
         onAddServer = onAddServer,
         onAddUser = onAddUser
     )
@@ -288,14 +287,12 @@ private fun TvAccountMenu(
     visible: Boolean,
     serverSwitchDialogsState: ServerSwitchDialogsState,
     onDismiss: () -> Unit,
-    onLogout: () -> Unit,
     onAddServer: () -> Unit,
     onAddUser: (serverUrl: String, serverName: String?) -> Unit
 ) {
     val context = LocalContext.current
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
-    val scope = rememberCoroutineScope()
     val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
         ServerSwitchViewModel(context.applicationContext as Application)
     }
@@ -304,41 +301,23 @@ private fun TvAccountMenu(
         initial = authRepository.getActiveSessionSnapshot()
     )
 
-    if (visible) {
-        val persistedSnapshot = remember { mediaRepository.getPersistedHomeSnapshot() }
-        val username = sessionSnapshot.username ?: persistedSnapshot?.username
-        val serverName = sessionSnapshot.serverName ?: persistedSnapshot?.serverName
-        val serverUrl = sessionSnapshot.serverUrl ?: persistedSnapshot?.serverUrl
-        val usersForCurrentServer = sessionSnapshot.savedServers
-            .filter { savedServer ->
-                serverUrl != null && sameServerUrl(savedServer.serverUrl, serverUrl)
-            }
-            .sortedWith(
-                compareByDescending<SavedServer> {
-                    it.id == sessionSnapshot.activeServerId
-                }.thenBy { it.username.lowercase() }
-            )
-
-        AccountOverview(
-            userName = username,
-            serverName = serverName,
-            profileImageUrl = sessionSnapshot.profileImageUrl(persistedSnapshot),
-            serverTypeRaw = sessionSnapshot.serverType,
-            canChangeUser = usersForCurrentServer.isNotEmpty(),
-            onDismiss = onDismiss,
-            onChangeUser = {
-                onDismiss()
-                serverSwitchDialogsState.openUsers(serverName, usersForCurrentServer)
-            },
-            onLogout = {
-                onDismiss()
-                scope.launch {
-                    authRepository.logout()
-                    mediaRepository.clearPersistedHomeSnapshot()
-                    onLogout()
+    LaunchedEffect(visible) {
+        if (visible) {
+            val persistedSnapshot = mediaRepository.getPersistedHomeSnapshot()
+            val serverName = sessionSnapshot.serverName ?: persistedSnapshot?.serverName
+            val serverUrl = sessionSnapshot.serverUrl ?: persistedSnapshot?.serverUrl
+            val usersForCurrentServer = sessionSnapshot.savedServers
+                .filter { savedServer ->
+                    serverUrl != null && sameServerUrl(savedServer.serverUrl, serverUrl)
                 }
-            }
-        )
+                .sortedWith(
+                    compareByDescending<SavedServer> {
+                        it.id == sessionSnapshot.activeServerId
+                    }.thenBy { it.username.lowercase() }
+                )
+            onDismiss()
+            serverSwitchDialogsState.openUsers(serverName, usersForCurrentServer)
+        }
     }
 
     ServerSwitchDialogsHost(
@@ -348,6 +327,7 @@ private fun TvAccountMenu(
         currentServerName = sessionSnapshot.serverName,
         currentServerUrl = sessionSnapshot.serverUrl,
         isSwitching = serverSwitchUiState.isBusy,
+        tvLayout = true,
         onAddServer = onAddServer,
         onAddUser = onAddUser,
         onServerSelected = { server, dismissDialog ->
