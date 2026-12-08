@@ -65,6 +65,7 @@ fun DashboardContainer(
     var showAccountMenu by rememberSaveable { mutableStateOf(false) }
     val serverSwitchDialogsState = rememberServerSwitchDialogsState()
     val returnFocusKey = rememberSaveable { mutableStateOf<String?>(null) }
+    val sidebarReturn = rememberTvReturnTarget("sidebar", dashboardFocus.sidebar, returnFocusKey)
 
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
@@ -278,7 +279,10 @@ fun DashboardContainer(
         serverSwitchDialogsState = serverSwitchDialogsState,
         onDismiss = { showAccountMenu = false },
         onAddServer = onAddServer,
-        onAddUser = onAddUser
+        onAddUser = { serverUrl, serverName ->
+            sidebarReturn.markSelected()
+            onAddUser(serverUrl, serverName)
+        }
     )
 }
 

@@ -33,9 +33,11 @@ internal class TvReturnTarget(
 )
 
 @Composable
-internal fun rememberTvReturnTarget(key: String): TvReturnTarget {
-    val returnKey = LocalTvReturnFocus.current
-    val focusRequester = remember { FocusRequester() }
+internal fun rememberTvReturnTarget(
+    key: String,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    returnKey: MutableState<String?>? = LocalTvReturnFocus.current
+): TvReturnTarget {
     val isReturning = remember(key) { returnKey?.value == key }
     if (isReturning) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle

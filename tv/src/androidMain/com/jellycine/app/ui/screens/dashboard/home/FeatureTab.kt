@@ -28,6 +28,7 @@ import coil3.compose.*
 import coil3.imageLoader
 import coil3.request.*
 import com.jellycine.app.ui.screens.dashboard.TvNavInset
+import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
 import com.jellycine.shared.R
 import com.jellycine.util.image.imageTagFor
 import com.jellycine.data.model.*
@@ -65,6 +66,7 @@ fun FeatureTab(
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
     val resolvedHeroActionFocusRequester = heroActionFocusRequester ?: remember { FocusRequester() }
+    val heroReturnTarget = rememberTvReturnTarget("hero", resolvedHeroActionFocusRequester)
     val imageCacheByItemId = remember { mutableStateMapOf<String, FeatureCardImages>() }
     val preloadedItemIds = remember { mutableStateListOf<String>() }
     var stableFeaturedItems by remember(selectedCategory) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
@@ -319,7 +321,10 @@ fun FeatureTab(
                                     resolvedHeroActionFocusRequester.requestFocus()
                                 }
                             },
-                            onClick = { onItemClick(activeItem) },
+                            onClick = {
+                                heroReturnTarget.markSelected()
+                                onItemClick(activeItem)
+                            },
                             heroHeight = heroHeight,
                             modifier = Modifier.fillMaxSize()
                         )
