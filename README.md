@@ -30,21 +30,54 @@
 
 ## Screenshots
 
+### Phone
+
 <div align="center">
-  <img src="docs/screenshots/home-smart-rows.jpg" alt="Smart rows on Home" width="19%" />
-  <img src="docs/screenshots/discover.jpg" alt="Discover" width="19%" />
-  <img src="docs/screenshots/suggestions.jpg" alt="Search suggestions" width="19%" />
-  <img src="docs/screenshots/memory.jpg" alt="Memory" width="19%" />
-  <img src="docs/screenshots/screen-time.jpg" alt="Screen Time" width="19%" />
+  <img src="docs/screenshots/home-smart-rows.jpg" alt="Smart rows on Home" width="18%" />
+  <img src="docs/screenshots/discover.jpg" alt="Discover" width="18%" />
+  <img src="docs/screenshots/suggestions.jpg" alt="Search suggestions" width="18%" />
+  <img src="docs/screenshots/memory.jpg" alt="Memory" width="18%" />
+  <img src="docs/screenshots/screen-time.jpg" alt="Screen Time" width="18%" />
 </div>
 
 <div align="center">
-  <img src="docs/screenshots/library-tabs-for-you.jpg" alt="Library Tabs" width="19%" />
-  <img src="docs/screenshots/library-spotlight.jpg" alt="Library Spotlight" width="19%" />
-  <img src="docs/screenshots/library-tabs-genres.jpg" alt="Genres" width="19%" />
-  <img src="docs/screenshots/settings-home-layout.jpg" alt="Home Layout" width="19%" />
-  <img src="docs/screenshots/settings-interface.jpg" alt="Interface settings" width="19%" />
+  <img src="docs/screenshots/library-tabs-for-you.jpg" alt="Library Tabs" width="18%" />
+  <img src="docs/screenshots/library-spotlight.jpg" alt="Library Spotlight" width="18%" />
+  <img src="docs/screenshots/library-tabs-genres.jpg" alt="Genres" width="18%" />
+  <img src="docs/screenshots/settings-home-layout.jpg" alt="Home Layout" width="18%" />
+  <img src="docs/screenshots/settings-interface.jpg" alt="Interface settings" width="18%" />
 </div>
+
+<br>
+
+<details>
+<summary><b>TV</b></summary>
+
+<div align="center">
+  <img src="docs/screenshots/tv-home.jpg" alt="TV Home" width="48%" />
+  <img src="docs/screenshots/tv-movies.jpg" alt="TV Movies" width="48%" />
+</div>
+
+<div align="center">
+  <img src="docs/screenshots/tv-shows.jpg" alt="TV Shows" width="48%" />
+  <img src="docs/screenshots/tv-discover.jpg" alt="TV Discover" width="48%" />
+</div>
+
+<div align="center">
+  <img src="docs/screenshots/tv-search.jpg" alt="TV Search" width="48%" />
+  <img src="docs/screenshots/tv-detail.jpg" alt="TV Details" width="48%" />
+</div>
+
+<div align="center">
+  <img src="docs/screenshots/tv-favorites.jpg" alt="TV Favorites" width="48%" />
+  <img src="docs/screenshots/tv-memory.jpg" alt="TV Memory" width="48%" />
+</div>
+
+<div align="center">
+  <img src="docs/screenshots/tv-screentime.jpg" alt="TV Screen Time" width="48%" />
+</div>
+
+</details>
 
 ---
 
