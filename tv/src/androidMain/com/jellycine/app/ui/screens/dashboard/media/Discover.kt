@@ -435,16 +435,19 @@ private fun RecommendationRail(
                 DisposableEffect(cardFocus) {
                     onDispose { if (lastCard.value === cardFocus) lastCard.value = null }
                 }
+                val returnTarget = rememberTvReturnTarget("discover:${section.title}:${item.id}", cardFocus)
                 LibraryItemCard(
                     item = item,
-                    cardModifier = Modifier
-                        .focusRequester(cardFocus)
+                    cardModifier = returnTarget.modifier
                         .onFocusChanged { if (it.isFocused) lastCard.value = cardFocus }
                         .then(if (index == 0) Modifier.focusRequester(rowEntryFocusRequester) else Modifier),
                     mediaRepository = mediaRepository,
                     disableImageEnhancers = disablePosterEnhancers || isWatchedFeed,
                     watchedFeedStyle = isWatchedFeed,
-                    onClick = { onItemClick(item) }
+                    onClick = {
+                        returnTarget.markSelected()
+                        onItemClick(item)
+                    }
                 )
             }
         }
