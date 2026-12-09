@@ -31,6 +31,7 @@ interface PlayerEngine {
     fun selectAudioTrack(trackId: String)
     fun selectSubtitleTrack(trackId: String, externalUrl: String?)
     fun setZoomMode(enabled: Boolean)
+    fun setStretchMode(enabled: Boolean) = Unit
     fun applySubtitlePreferences()
     fun release()
 }

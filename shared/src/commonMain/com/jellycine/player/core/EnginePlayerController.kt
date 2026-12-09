@@ -387,6 +387,7 @@ class EnginePlayerController(
     private fun setAspectRatioMode(index: Int) {
         aspectRatioIndex = index.coerceIn(0, ASPECT_RATIO_MODES.lastIndex)
         engine.setZoomMode(aspectRatioIndex == 1)
+        engine.setStretchMode(aspectRatioIndex == 2)
         _playerState.value = _playerState.value.copy(
             aspectRatioMode = ASPECT_RATIO_MODES[aspectRatioIndex],
             videoScale = 1f,
@@ -416,6 +417,6 @@ class EnginePlayerController(
     }
 
     private companion object {
-        val ASPECT_RATIO_MODES = listOf("Fit", "Zoom")
+        val ASPECT_RATIO_MODES = listOf("Fit", "Zoom", "Stretch")
     }
 }

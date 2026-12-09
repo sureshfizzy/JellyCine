@@ -160,14 +160,19 @@ class MpvPlayerController(
     override fun setZoomMode(enabled: Boolean) {
         if (released) return
         if (enabled) {
-            mpv.setOptionString("panscan", "1")
+            mpv.setPropertyString("panscan", "1")
             mpv.setOptionString("sub-use-margins", "yes")
             mpv.setOptionString("sub-ass-force-margins", "yes")
         } else {
-            mpv.setOptionString("panscan", "0")
+            mpv.setPropertyString("panscan", "0")
             mpv.setOptionString("sub-use-margins", "no")
             mpv.setOptionString("sub-ass-force-margins", "no")
         }
+    }
+
+    override fun setStretchMode(enabled: Boolean) {
+        if (released) return
+        mpv.setPropertyString("keepaspect", if (enabled) "no" else "yes")
     }
 
     override fun applySubtitlePreferences() {

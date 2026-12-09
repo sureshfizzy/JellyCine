@@ -1047,7 +1047,7 @@ class PlayerViewModel(
 
     // Aspect ratio states
     private var currentAspectRatio by mutableIntStateOf(0)
-    private val aspectRatioModes = listOf("Fit", "Zoom")
+    private val aspectRatioModes = listOf("Fit", "Zoom", "Stretch")
 
     // Keep track of ExoPlayer resize mode
     private var currentResizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -1063,6 +1063,7 @@ class PlayerViewModel(
         currentResizeMode = when (currentAspectRatio) {
             0 -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT // Respects video aspect ratio
             1 -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM // Fills screen, crops if needed
+            2 -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
             else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
 
