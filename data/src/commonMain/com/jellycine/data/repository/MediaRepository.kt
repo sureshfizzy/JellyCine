@@ -917,8 +917,10 @@ class MediaRepository(
             limit = limit,
             startIndex = startIndex,
             filters = "IsFavorite",
-            fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,IndexNumber,ParentIndexNumber,ProductionYear,RunTimeTicks,Overview,DateCreated"
-        )
+            fields = "SeriesName,SeriesId,EpisodeCount,RecursiveItemCount,ChildCount,IndexNumber,ParentIndexNumber,ProductionYear,RunTimeTicks,Overview,DateCreated,ProviderIds"
+        ).map { result ->
+            result.copy(items = result.items?.distinctBy { it.mergeVersionKey() })
+        }
     }
 
     suspend fun getFeaturedItems(includeItemTypes: String, parentId: String? = null): Result<QueryResult<BaseItemDto>> {

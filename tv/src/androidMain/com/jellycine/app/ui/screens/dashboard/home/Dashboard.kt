@@ -205,28 +205,7 @@ fun Dashboard(
 
     val lazyColumnState = dashboardScrollState ?: rememberLazyListState()
     val density = LocalDensity.current
-    val dashboardBringIntoViewSpec = remember(density) {
-        val leadingSpace = with(density) { 56.dp.toPx() }
-        val trailingSpace = with(density) { 88.dp.toPx() }
-        object : BringIntoViewSpec {
-            override val scrollAnimationSpec: AnimationSpec<Float> =
-                tween(240, easing = FastOutSlowInEasing)
-
-            override fun calculateScrollDistance(
-                offset: Float,
-                size: Float,
-                containerSize: Float
-            ): Float {
-                val leadingDistance = offset - leadingSpace
-                val trailingDistance = offset + size - (containerSize - trailingSpace)
-                return when {
-                    leadingDistance < 0f -> leadingDistance
-                    trailingDistance > 0f -> minOf(trailingDistance, leadingDistance)
-                    else -> 0f
-                }
-            }
-        }
-    }
+    val dashboardBringIntoViewSpec = remember(density) { edgeSpec(density) }
 
     CompositionLocalProvider(LocalQueryManager provides queryManager) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides dashboardBringIntoViewSpec) {
@@ -1381,6 +1360,7 @@ internal fun LibraryItemCard(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = if (isFocused && landscapeLayout) BorderStroke(3.dp, Color.White) else null,
             onClick = onClick
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1609,6 +1589,29 @@ private fun CatalogRow(
                     onItemClick(it)
                 }
             )
+        }
+    }
+}
+
+internal fun edgeSpec(density: Density): BringIntoViewSpec {
+    val leadingSpace = with(density) { 56.dp.toPx() }
+    val trailingSpace = with(density) { 88.dp.toPx() }
+    return object : BringIntoViewSpec {
+        override val scrollAnimationSpec: AnimationSpec<Float> =
+            tween(240, easing = FastOutSlowInEasing)
+
+        override fun calculateScrollDistance(
+            offset: Float,
+            size: Float,
+            containerSize: Float
+        ): Float {
+            val leadingDistance = offset - leadingSpace
+            val trailingDistance = offset + size - (containerSize - trailingSpace)
+            return when {
+                leadingDistance < 0f -> leadingDistance
+                trailingDistance > 0f -> minOf(trailingDistance, leadingDistance)
+                else -> 0f
+            }
         }
     }
 }

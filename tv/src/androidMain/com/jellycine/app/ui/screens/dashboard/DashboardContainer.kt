@@ -138,7 +138,7 @@ fun DashboardContainer(
                 DashboardDestination.Library.route,
                 DashboardDestination.Favorites.route,
                 DashboardDestination.Memory.route
-            ) && previousRoute != currentRoute
+            ) && previousRoute != currentRoute && returnFocusKey.value == null
         ) {
             navController.visibleEntries.first { entries -> entries.size == 1 }
             var attempts = 0

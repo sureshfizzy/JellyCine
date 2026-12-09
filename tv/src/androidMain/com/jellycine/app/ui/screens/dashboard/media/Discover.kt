@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,12 +40,14 @@ private data class RecommendationFeedState(
     val error: String?
 )
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Discover(
     onItemClick: (BaseItemDto) -> Unit = {},
     onWatchedItemClick: (BaseItemDto) -> Unit = onItemClick,
     onNavigateToViewAll: (ContentType, String?, String) -> Unit = { _, _, _ -> }
 ) {
+    val lastCard = remember { mutableStateOf<FocusRequester?>(null) }
     var sections by remember { mutableStateOf<List<RecommendationSectionUi>>(emptyList()) }
     var watchedSections by remember { mutableStateOf<List<RecommendationSectionUi>>(emptyList()) }
     var feed by rememberSaveable { mutableStateOf(DiscoverFeed.RECOMMENDATIONS) }
@@ -172,7 +175,7 @@ fun Discover(
 
                     isLoading || hasAnySections -> {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().focusProperties { enter = { lastCard.value ?: FocusRequester.Default } },
                             contentPadding = PaddingValues(bottom = 110.dp)
                         ) {
                             item(key = "discover_feed_pills") {
@@ -199,6 +202,7 @@ fun Discover(
                                         mediaRepository = mediaRepository,
                                         disablePosterEnhancers = disablePosterEnhancers,
                                         isWatchedFeed = showWatchedTab,
+                                        lastCard = lastCard,
                                         onViewAllClick = {
                                             onNavigateToViewAll(viewAllContentType, WATCHED_VIEW_ALL_PARENT_ID, section.title)
                                         },
@@ -372,6 +376,7 @@ private fun RecommendationRail(
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
     isWatchedFeed: Boolean,
+    lastCard: MutableState<FocusRequester?>,
     onViewAllClick: () -> Unit,
     onItemClick: (BaseItemDto) -> Unit
 ) {
@@ -414,7 +419,9 @@ private fun RecommendationRail(
             }
         }
 
+        val rowEntryFocusRequester = remember { FocusRequester() }
         LazyRow(
+            modifier = Modifier.focusRestorer(rowEntryFocusRequester).focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
         ) {
@@ -423,9 +430,17 @@ private fun RecommendationRail(
                 key = { index, item ->
                     "${item.id ?: item.name ?: section.title}_$index"
                 }
-            ) { _, item ->
+            ) { index, item ->
+                val cardFocus = remember { FocusRequester() }
+                DisposableEffect(cardFocus) {
+                    onDispose { if (lastCard.value === cardFocus) lastCard.value = null }
+                }
                 LibraryItemCard(
                     item = item,
+                    cardModifier = Modifier
+                        .focusRequester(cardFocus)
+                        .onFocusChanged { if (it.isFocused) lastCard.value = cardFocus }
+                        .then(if (index == 0) Modifier.focusRequester(rowEntryFocusRequester) else Modifier),
                     mediaRepository = mediaRepository,
                     disableImageEnhancers = disablePosterEnhancers || isWatchedFeed,
                     watchedFeedStyle = isWatchedFeed,

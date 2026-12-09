@@ -1,92 +1,73 @@
 package com.jellycine.app.ui.screens.dashboard.favorites
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.tooling.preview.*
+import androidx.compose.ui.unit.*
+import com.jellycine.app.ui.screens.dashboard.*
+import com.jellycine.app.ui.screens.dashboard.home.*
+import com.jellycine.data.model.*
+import com.jellycine.data.repository.*
 import com.jellycine.shared.R
-import com.jellycine.util.image.ImageSkeleton
-import com.jellycine.util.image.JellyfinPosterImage
-import com.jellycine.util.image.rememberImageUrl
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.repository.MediaRepository
-import com.jellycine.data.repository.MediaRepositoryProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
-import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.components.common.*
+import com.jellycine.ui.theme.*
+import com.jellycine.util.image.*
+import kotlinx.coroutines.*
 
+private var cachedFavorites: List<BaseItemDto> = emptyList()
+private var savedListIndex = 0
+private var savedListOffset = 0
+
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Favorites(
     onItemClick: (BaseItemDto) -> Unit = {}
 ) {
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
+    val disablePosterEnhancers = disableEmbyPosterEnhancers()
 
-    var favorites by remember { mutableStateOf<List<BaseItemDto>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    var favorites by remember { mutableStateOf(cachedFavorites) }
+    var isLoading by remember { mutableStateOf(cachedFavorites.isEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    val returnKey = LocalTvReturnFocus.current?.value
+    val returningFromDetail = remember { returnKey?.startsWith("favorite:") == true }
+    val lastCard = remember { mutableStateOf<FocusRequester?>(null) }
+    val listState = remember {
+        if (returningFromDetail) LazyListState(savedListIndex, savedListOffset) else LazyListState()
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                savedListIndex = index
+                savedListOffset = offset
+            }
+    }
 
     LaunchedEffect(refreshKey) {
-        isLoading = true
+        isLoading = favorites.isEmpty()
         error = null
         val result = withContext(Dispatchers.IO) { mediaRepository.getFavoriteItems() }
         result.fold(
             onSuccess = { queryResult ->
                 favorites = queryResult.items.orEmpty()
+                cachedFavorites = favorites
                 isLoading = false
             },
             onFailure = { throwable ->
@@ -108,26 +89,17 @@ fun Favorites(
             .background(Color.Black)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.Black
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
-                    Text(
-                        text = stringResource(R.string.favorites),
-                        color = Color.White,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            CompactPageHeader(
+                title = stringResource(R.string.favorites),
+                includeStatusBarsPadding = false
+            )
 
             when {
                 isLoading -> {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 120.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(3) { sectionIndex ->
                             TierSkeleton(sectionIndex = sectionIndex)
@@ -231,9 +203,9 @@ fun Favorites(
 
                 else -> {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 120.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp)
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().focusProperties { enter = { lastCard.value ?: FocusRequester.Default } },
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         if (movies.isNotEmpty()) {
                             item {
@@ -241,6 +213,8 @@ fun Favorites(
                                     title = stringResource(R.string.movies),
                                     items = movies,
                                     mediaRepository = mediaRepository,
+                                    disablePosterEnhancers = disablePosterEnhancers,
+                                    lastCard = lastCard,
                                     onItemClick = onItemClick
                                 )
                             }
@@ -252,6 +226,8 @@ fun Favorites(
                                     title = stringResource(R.string.search_results_shows),
                                     items = shows,
                                     mediaRepository = mediaRepository,
+                                    disablePosterEnhancers = disablePosterEnhancers,
+                                    lastCard = lastCard,
                                     onItemClick = onItemClick
                                 )
                             }
@@ -263,6 +239,9 @@ fun Favorites(
                                     title = stringResource(R.string.search_results_episodes),
                                     items = episodes,
                                     mediaRepository = mediaRepository,
+                                    disablePosterEnhancers = disablePosterEnhancers,
+                                    isEpisodes = true,
+                                    lastCard = lastCard,
                                     onItemClick = onItemClick
                                 )
                             }
@@ -274,201 +253,69 @@ fun Favorites(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FavoriteTierSection(
     title: String,
     items: List<BaseItemDto>,
     mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    isEpisodes: Boolean = false,
+    lastCard: MutableState<FocusRequester?>,
     onItemClick: (BaseItemDto) -> Unit
 ) {
-    Column {
-        RowTitle(title = title)
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            itemsIndexed(
-                items = items,
-                key = { index, item ->
-                    "${item.id ?: "${item.name}_${item.type}_${item.indexNumber ?: index}"}_$index"
-                }
-            ) { _, item ->
-                FavoriteItemCard(
-                    item = item,
-                    mediaRepository = mediaRepository,
-                    modifier = Modifier.width(148.dp),
-                    onClick = {
-                        if (item.id != null) onItemClick(item)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowTitle(
-    title: String
-) {
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 8.dp)
+    ) {
         Text(
             text = title,
             color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp)
         )
-    }
-}
 
-@Composable
-private fun FavoriteItemCard(
-    item: BaseItemDto,
-    mediaRepository: MediaRepository,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val context = LocalContext.current
-
-    val targetImageId = remember(item) {
-        when (item.type) {
-            "Episode" -> item.seriesId ?: item.parentPrimaryImageItemId ?: item.id
-            else -> item.id
-        }
-    }
-    var isPosterLoading by remember(targetImageId) { mutableStateOf(targetImageId != null) }
-    var hasPosterError by remember(targetImageId) { mutableStateOf(false) }
-    val imageUrl = rememberImageUrl(
-        itemId = targetImageId,
-        width = 320,
-        height = 480,
-        quality = 90,
-        mediaRepository = mediaRepository
-    )
-
-    val title = when (item.type) {
-        "Series" -> item.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.favorites_show_fallback)
-        "Episode" -> {
-            val episodeCode = episodeCode(item, stringResource(R.string.favorites_episode_code_fallback))
-            val episodeName = item.name?.takeIf { it.isNotBlank() }
-            episodeName ?: episodeCode
-        }
-        else -> item.name ?: stringResource(R.string.search_result_unknown_title)
-    }
-
-    val subtitle = when (item.type) {
-        "Movie" -> buildString {
-            item.productionYear?.let { append(it) }
-            formatRuntime(item.runTimeTicks)?.let { runtime ->
-                if (isNotEmpty()) append(" - ")
-                append(runtime)
-            }
-        }.ifBlank { stringResource(R.string.suggestions_type_movie) }
-        "Series" -> buildString {
-            item.productionYear?.let { append(it) }
-            val episodeCount = item.episodeCount ?: item.recursiveItemCount ?: item.childCount
-            if (episodeCount != null && episodeCount > 0) {
-                if (isNotEmpty()) append(" - ")
-                append(pluralStringResource(R.plurals.favorites_episode_count_short, episodeCount, episodeCount))
-            }
-        }.ifBlank { stringResource(R.string.favorites_show_fallback) }
-        "Episode" -> {
-            val show = item.seriesName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.favorites_series_fallback)
-            stringResource(
-                R.string.favorites_episode_subtitle,
-                show,
-                episodeCode(item, stringResource(R.string.favorites_episode_code_fallback))
-            )
-        }
-        else -> item.name ?: ""
-    }
-
-    Column(modifier = modifier) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.68f),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            onClick = onClick
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (imageUrl != null && !hasPosterError) {
-                    JellyfinPosterImage(
-                        imageUrl = imageUrl,
-                        contentDescription = title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        context = context,
-                        onLoadingStateChange = { isLoading ->
-                            isPosterLoading = isLoading
-                        },
-                        onErrorStateChange = { hasError ->
-                            hasPosterError = hasError
-                            if (hasError) {
-                                isPosterLoading = false
+        val rowEntryFocusRequester = remember { FocusRequester() }
+        val density = LocalDensity.current
+        val bringIntoViewSpec = remember(density) { edgeSpec(density) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoViewSpec) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().focusRestorer(rowEntryFocusRequester).focusGroup(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                itemsIndexed(
+                    items = items,
+                    key = { index, item ->
+                        "${item.id ?: "${item.name}_${item.type}_${item.indexNumber ?: index}"}_$index"
+                    }
+                ) { index, item ->
+                    val cardFocus = remember { FocusRequester() }
+                    DisposableEffect(cardFocus) {
+                        onDispose { if (lastCard.value === cardFocus) lastCard.value = null }
+                    }
+                    val returnTarget = rememberTvReturnTarget("favorite:$title:${item.id}", cardFocus)
+                    LibraryItemCard(
+                        item = item,
+                        cardModifier = returnTarget.modifier.onFocusChanged { if (it.isFocused) lastCard.value = cardFocus }.then(
+                            if (index == 0) Modifier.focusRequester(rowEntryFocusRequester) else Modifier
+                        ),
+                        mediaRepository = mediaRepository,
+                        disableImageEnhancers = disablePosterEnhancers || isEpisodes,
+                        watchedFeedStyle = isEpisodes,
+                        onClick = {
+                            if (item.id != null) {
+                                returnTarget.markSelected()
+                                onItemClick(item)
                             }
                         }
                     )
                 }
-
-                if (imageUrl == null && targetImageId != null) {
-                    ImageSkeleton(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                } else if (imageUrl != null && isPosterLoading && !hasPosterError) {
-                    ImageSkeleton(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                } else if (targetImageId == null || hasPosterError) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(AppColors.SurfaceNavyRaised, AppColors.SurfaceDim)
-                                )
-                            )
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))
-                            )
-                        )
-                        .height(52.dp)
-                )
-
             }
         }
-
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            lineHeight = 16.sp,
-            modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp)
-        )
-        Text(
-            text = subtitle,
-            color = Color.White.copy(alpha = 0.68f),
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            lineHeight = 14.sp,
-            modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp)
-        )
     }
 }
 
@@ -488,7 +335,7 @@ private fun TierSkeleton(sectionIndex: Int) {
     Column {
         Box(
             modifier = Modifier
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .fillMaxWidth(0.55f)
                 .height(22.dp)
                 .background(
@@ -500,7 +347,7 @@ private fun TierSkeleton(sectionIndex: Int) {
         Spacer(modifier = Modifier.height(10.dp))
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(4) {
@@ -540,16 +387,6 @@ private fun TierSkeleton(sectionIndex: Int) {
     }
 }
 
-private fun episodeCode(item: BaseItemDto, fallbackLabel: String): String {
-    val season = item.parentIndexNumber
-    val episode = item.indexNumber
-    return if (season != null && episode != null) {
-        "S${season.toString().padStart(2, '0')}E${episode.toString().padStart(2, '0')}"
-    } else {
-        fallbackLabel
-    }
-}
-
 private fun isMovieFavorite(item: BaseItemDto): Boolean {
     return item.type == "Movie"
 }
@@ -560,14 +397,6 @@ private fun isEpisodeFavorite(item: BaseItemDto): Boolean {
 
 private fun isShowFavorite(item: BaseItemDto): Boolean {
     return item.type == "Series"
-}
-
-private fun formatRuntime(ticks: Long?): String? {
-    val totalMinutes = ticks?.let { (it / 600000000.0).roundToInt() } ?: return null
-    if (totalMinutes <= 0) return null
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
 @Preview(showBackground = true)

@@ -1,11 +1,17 @@
 package com.jellycine.app.ui.screens.dashboard
 
+import androidx.compose.foundation.relocation.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
-import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.layout.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.unit.*
+import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 @Stable
 internal class TvDashboardFocusState(
@@ -39,18 +45,27 @@ internal fun rememberTvReturnTarget(
     returnKey: MutableState<String?>? = LocalTvReturnFocus.current
 ): TvReturnTarget {
     val isReturning = remember(key) { returnKey?.value == key }
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val labelSpace = with(LocalDensity.current) { 72.dp.toPx() }
     if (isReturning) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(Unit) {
+            runCatching { focusRequester.requestFocus() }
             lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             focusRequester.requestFocus()
             withFrameNanos {}
             focusRequester.requestFocus()
             returnKey?.value = null
+            delay(300)
+            bringIntoView.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + labelSpace))
         }
     }
     return TvReturnTarget(
-        modifier = Modifier.focusRequester(focusRequester),
+        modifier = Modifier
+            .focusRequester(focusRequester)
+            .bringIntoViewRequester(bringIntoView)
+            .onSizeChanged { size = it },
         markSelected = { returnKey?.value = key }
     )
 }
