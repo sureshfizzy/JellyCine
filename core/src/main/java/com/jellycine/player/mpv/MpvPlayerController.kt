@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.*
 import android.os.*
 import android.view.Surface
+import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import org.jellycine.mpv.MPVLib
@@ -20,6 +21,13 @@ class MpvPlayerController(
     companion object {
         private const val DATASPACE_V0_SRGB = 142671872
         private const val DATASPACE_BT2020_PQ = 163971072
+        private val SPDIF_ENCODINGS = listOf(
+            "ac3" to AudioFormat.ENCODING_AC3,
+            "eac3" to AudioFormat.ENCODING_E_AC3,
+            "dts" to AudioFormat.ENCODING_DTS,
+            "dts-hd" to AudioFormat.ENCODING_DTS_HD,
+            "truehd" to AudioFormat.ENCODING_DOLBY_TRUEHD
+        )
     }
 
     private object IdleListener : PlayerEngineListener {
@@ -121,6 +129,7 @@ class MpvPlayerController(
         pendingSubtitleUrls = subtitleUrls
         pendingSelectedSubtitleUrl = selectedSubtitleUrl
         mpv.setPropertyBoolean("pause", true)
+        mpv.setPropertyString("audio-spdif", audioSpdifCodecs())
         listener.onBuffering()
         val loadOptions = buildList {
             startPositionSeconds?.let { add("start=$it") }
@@ -381,6 +390,25 @@ class MpvPlayerController(
         playWhenReady = false
         mpv.setPropertyBoolean("pause", true)
         listener.onPlayWhenReadyChanged(false)
+    }
+
+    private fun audioSpdifCodecs(): String {
+        if (playerPreferences.getAudioTranscodeMode() != AudioTranscodeMode.PASSTHROUGH) return ""
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ""
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+            .build()
+        return SPDIF_ENCODINGS
+            .filter { (_, encoding) ->
+                val format = AudioFormat.Builder()
+                    .setEncoding(encoding)
+                    .setSampleRate(48000)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_5POINT1)
+                    .build()
+                AudioTrack.isDirectPlaybackSupported(format, attributes)
+            }
+            .joinToString(",") { (codec, _) -> codec }
     }
 
     private fun configureMpv() {
