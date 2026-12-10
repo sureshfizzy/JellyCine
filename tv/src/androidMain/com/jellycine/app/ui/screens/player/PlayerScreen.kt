@@ -462,6 +462,7 @@ fun PlayerScreen(
         it != PlayerControl.SETTINGS || hasPlaybackSettings
     }
     var controlsWereShown by remember { mutableStateOf(false) }
+    var backHidesControls by remember { mutableStateOf(false) }
     var controlsHaveFocus by remember { mutableStateOf(false) }
 
     val showControlsOverlay = {
@@ -548,6 +549,17 @@ fun PlayerScreen(
             .background(Color.Black)
             .focusRequester(rootFocusRequester)
             .onPreviewKeyEvent { event ->
+                if (event.key == Key.Back && !dialogboxOpen) {
+                    if (event.type == KeyEventType.KeyDown && showControls) {
+                        backHidesControls = true
+                        hideControlsOverlay()
+                        return@onPreviewKeyEvent true
+                    }
+                    if (event.type == KeyEventType.KeyUp && backHidesControls) {
+                        backHidesControls = false
+                        return@onPreviewKeyEvent true
+                    }
+                }
                 if (event.type != KeyEventType.KeyDown || dialogboxOpen) {
                     return@onPreviewKeyEvent false
                 }
