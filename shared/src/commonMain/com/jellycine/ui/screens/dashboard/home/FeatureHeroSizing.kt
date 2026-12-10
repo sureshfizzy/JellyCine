@@ -3,6 +3,7 @@ package com.jellycine.ui.screens.dashboard.home
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jellycine.preferences.Preferences
+import com.jellycine.ui.components.common.isTabletScreen
 
 internal data class FeatureHeroSizing(
     val height: Dp,
@@ -50,11 +51,15 @@ internal fun FeatureHeroSizing.carouselSidePadding(screenWidth: Dp, cardWidth: D
 
 internal fun featureHeroSizing(
     heightMode: String,
+    screenWidth: Dp,
     screenHeight: Dp
 ): FeatureHeroSizing {
+    val tabletLandscape = isTabletScreen(screenWidth, screenHeight) && screenWidth > screenHeight
+    val reference = if (tabletLandscape) screenWidth else screenHeight
+    val maxHeight = if (tabletLandscape) screenHeight * 0.85f else Dp.Infinity
     return when (heightMode) {
         Preferences.FEATURE_CAROUSEL_HEIGHT_SMALL -> FeatureHeroSizing(
-            height = (screenHeight * 0.25f).coerceIn(180.dp, 260.dp),
+            height = (reference * 0.25f).coerceIn(180.dp, 260.dp),
             logoHeight = 48.dp,
             logoWidthFraction = 0.56f,
             logoFallbackHeight = 22.dp,
@@ -76,7 +81,7 @@ internal fun featureHeroSizing(
             carouselItemSpacing = 10.dp
         )
         Preferences.FEATURE_CAROUSEL_HEIGHT_MEDIUM -> FeatureHeroSizing(
-            height = (screenHeight * 0.48f).coerceIn(320.dp, 520.dp),
+            height = (reference * 0.48f).coerceIn(320.dp, 520.dp).coerceAtMost(maxHeight),
             logoHeight = 76.dp,
             logoWidthFraction = 0.72f,
             logoFallbackHeight = 26.dp,
@@ -98,7 +103,7 @@ internal fun featureHeroSizing(
             carouselItemSpacing = 0.dp
         )
         else -> FeatureHeroSizing(
-            height = (screenHeight * 0.76f).coerceIn(520.dp, 820.dp),
+            height = (reference * 0.76f).coerceIn(520.dp, 820.dp).coerceAtMost(maxHeight),
             logoHeight = 96.dp,
             logoWidthFraction = 0.82f,
             logoFallbackHeight = 30.dp,

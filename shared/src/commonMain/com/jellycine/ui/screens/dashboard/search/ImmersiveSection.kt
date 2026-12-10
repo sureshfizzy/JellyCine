@@ -214,7 +214,7 @@ fun suggestionsShimmerBrush(): Brush {
 @Composable
 private fun SuggestionsShimmer() {
     val brush = suggestionsShimmerBrush()
-    if (isTabletLayout(containerWidthDp())) {
+    if (isTabletScreen(containerWidthDp(), containerHeightDp())) {
         TabletShimmer(brush)
         return
     }

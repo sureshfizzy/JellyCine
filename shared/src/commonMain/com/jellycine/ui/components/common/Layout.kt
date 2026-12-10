@@ -23,6 +23,9 @@ fun containerHeightDp(): Dp {
 
 fun isTabletLayout(screenWidthDp: Dp): Boolean = screenWidthDp >= 600.dp
 
+fun isTabletScreen(screenWidthDp: Dp, screenHeightDp: Dp): Boolean =
+    minOf(screenWidthDp, screenHeightDp) >= 600.dp
+
 fun isTabletDetailLayout(screenWidthDp: Dp, screenHeightDp: Dp): Boolean =
     isTabletLayout(screenWidthDp) && screenWidthDp > screenHeightDp
 

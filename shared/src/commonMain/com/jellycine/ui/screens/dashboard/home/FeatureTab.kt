@@ -193,9 +193,10 @@ fun FeatureTab(
         screenHeight
     ) { mutableStateOf(false) }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val heroSizing = remember(screenHeight, carouselHeight, statusBarTop) {
+    val heroSizing = remember(screenWidth, screenHeight, carouselHeight, statusBarTop) {
         val sizing = featureHeroSizing(
             heightMode = carouselHeight,
+            screenWidth = screenWidth,
             screenHeight = screenHeight
         )
         if (sizing.carouselTopPadding > 0.dp) {

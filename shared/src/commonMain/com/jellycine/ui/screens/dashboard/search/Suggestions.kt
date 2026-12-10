@@ -59,8 +59,8 @@ private class TabletLayout(
 @Composable
 private fun tabletLayout(): TabletLayout? {
     val width = containerWidthDp()
-    if (!isTabletLayout(width)) return null
     val height = containerHeightDp()
+    if (!isTabletScreen(width, height)) return null
     val coverflow = width > height
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
         if (coverflow) CoverflowTopReserve else PortraitTopReserve
@@ -98,7 +98,7 @@ fun SuggestionsStoriesView(
     suggestions: List<BaseItemDto>,
     onItemClick: (BaseItemDto) -> Unit,
     background: @Composable (BaseItemDto) -> Unit = { item ->
-        if (isTabletLayout(containerWidthDp())) {
+        if (isTabletScreen(containerWidthDp(), containerHeightDp())) {
             SuggestionBackdrop(item = item, mediaRepository = mediaRepository)
         } else {
             SuggestionsBackground(item = item, mediaRepository = mediaRepository)
