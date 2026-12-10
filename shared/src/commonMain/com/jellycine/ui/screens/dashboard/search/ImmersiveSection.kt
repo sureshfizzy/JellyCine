@@ -17,7 +17,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.*
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
-import com.jellycine.ui.components.common.containerHeightDp
+import com.jellycine.ui.components.common.*
 import com.jellycine.util.image.logoImage
 import com.jellycine.util.platformBitmapConfig
 import kotlinx.coroutines.launch
@@ -214,6 +214,10 @@ fun suggestionsShimmerBrush(): Brush {
 @Composable
 private fun SuggestionsShimmer() {
     val brush = suggestionsShimmerBrush()
+    if (isTabletLayout(containerWidthDp())) {
+        TabletShimmer(brush)
+        return
+    }
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(Modifier.fillMaxSize().background(AppColors.SurfaceDim)) {
