@@ -263,7 +263,7 @@ fun seerrSubtitle(connectionState: SeerrUiState): String {
 
 fun seerrAccentColor(status: SeerrConnectionStatus): Color {
     return when (status) {
-        SeerrConnectionStatus.CONNECTED -> AppColors.Teal
+        SeerrConnectionStatus.CONNECTED -> AppColors.Green
         SeerrConnectionStatus.CONNECTING,
         SeerrConnectionStatus.CHECKING -> AppColors.Sky
         SeerrConnectionStatus.ERROR -> AppColors.Orange
@@ -276,8 +276,8 @@ fun SeerrStatusChip(status: SeerrConnectionStatus) {
     val (label, containerColor, contentColor) = when (status) {
         SeerrConnectionStatus.CONNECTED -> Triple(
             stringResource(Res.string.settings_seerr_status_connected),
-            AppColors.Teal.copy(alpha = 0.14f),
-            AppColors.Teal
+            AppColors.Green.copy(alpha = 0.14f),
+            AppColors.Green
         )
 
         SeerrConnectionStatus.CONNECTING,

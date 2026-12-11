@@ -610,7 +610,7 @@ private fun SeerrRequestLimitsRow(
             Icon(
                 imageVector = Icons.Rounded.Link,
                 contentDescription = null,
-                tint = AppColors.Teal,
+                tint = AppColors.Green,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -702,7 +702,7 @@ private fun SeerrLimitStat(
 }
 
 @Composable
-private fun formatSeerrLimit(limit: Int?, days: Int?): String {
+fun formatSeerrLimit(limit: Int?, days: Int?): String {
     if (limit == null || limit <= 0) {
         return stringResource(Res.string.settings_seerr_unlimited)
     }

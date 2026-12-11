@@ -396,31 +396,18 @@ internal fun SettingsChip(
     icon: ImageVector? = null,
     color: Color = Color.White
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(20.dp)
-    val contentColor = if (isFocused) Color.Black else color
-
-    Row(
-        modifier = modifier
-            .height(30.dp)
-            .onFocusChanged { state -> isFocused = state.isFocused }
-            .clip(shape)
-            .background(if (isFocused) Color.White else Color.Transparent)
-            .border(2.dp, if (isFocused) Color.White else Color.White.copy(alpha = 0.15f), shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    ToolbarChip(onClick = onClick, modifier = modifier) { contentColor ->
+        val tint = if (color == Color.White) contentColor else color
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = contentColor,
+                tint = tint,
                 modifier = Modifier.size(16.dp)
             )
+            Spacer(modifier = Modifier.width(6.dp))
         }
-        SettingsText(label, 13.sp, color = contentColor)
+        ChipText(label, tint)
     }
 }
 

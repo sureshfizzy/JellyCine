@@ -69,6 +69,8 @@ private fun SettingsPopup(
     width: Dp,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = AppColors.Surface,
+    borderColor: Color = Color.Transparent,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(
@@ -78,7 +80,8 @@ private fun SettingsPopup(
         Column(
             modifier = modifier
                 .width(width)
-                .background(AppColors.Surface, RoundedCornerShape(24.dp))
+                .background(containerColor, RoundedCornerShape(24.dp))
+                .border(1.dp, borderColor, RoundedCornerShape(24.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -358,6 +361,7 @@ internal fun SeerrDialog(
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     val isConnected = seerr.isConnected
+    val accent = seerrAccentColor(seerr.status)
     val canSubmit = !seerr.isBusy && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()
     val submit = { if (canSubmit) onConnect(serverUrl, username, password) }
     val firstFocusRequester = remember { FocusRequester() }
@@ -366,6 +370,8 @@ internal fun SeerrDialog(
     SettingsPopup(
         width = if (isConnected) 460.dp else 600.dp,
         onDismiss = onDismiss,
+        containerColor = Color.Black,
+        borderColor = Color.White.copy(alpha = 0.12f),
         modifier = Modifier.padding(bottom = if (isTyping && !isConnected) SeerrKeyboardLift else 0.dp)
     ) {
         Row(
@@ -376,28 +382,66 @@ internal fun SeerrDialog(
             Icon(
                 imageVector = Icons.Rounded.Link,
                 contentDescription = null,
-                tint = seerrAccentColor(seerr.status),
+                tint = accent,
                 modifier = Modifier
                     .size(38.dp)
-                    .background(seerrAccentColor(seerr.status).copy(alpha = 0.15f), RoundedCornerShape(11.dp))
+                    .background(accent.copy(alpha = 0.15f), RoundedCornerShape(11.dp))
                     .padding(10.dp)
             )
             Column {
-                SettingsText(stringResource(R.string.settings_seerr_dialog_title), 18.sp, FontWeight.Bold)
+                SettingsText(
+                    stringResource(if (isConnected) R.string.settings_seerr else R.string.settings_seerr_dialog_title),
+                    18.sp,
+                    FontWeight.Bold
+                )
                 SettingsText(seerrSubtitle(seerr), 12.sp, color = MutedText, maxLines = 2)
             }
         }
 
         if (isConnected) {
-            SettingsText(seerr.serverUrl.orEmpty(), 12.sp, color = MutedText)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                SeerrDetailRow(
+                    label = stringResource(R.string.settings_seerr_detail_status),
+                    value = stringResource(R.string.settings_seerr_status_connected),
+                    valueColor = accent
+                )
+                SeerrDetailRow(
+                    label = stringResource(R.string.settings_seerr_detail_server),
+                    value = seerr.serverUrl.orEmpty().removePrefix("https://").removePrefix("http://")
+                )
+                seerr.serverVersion?.takeIf { it.isNotBlank() }?.let { version ->
+                    SeerrDetailRow(
+                        label = stringResource(R.string.settings_seerr_detail_version),
+                        value = version
+                    )
+                }
+                seerr.requestLimits?.let { limits ->
+                    SeerrDetailRow(
+                        label = stringResource(R.string.settings_seerr_movie_limit),
+                        value = formatSeerrLimit(limits.movieQuotaLimit, limits.movieQuotaDays)
+                    )
+                    SeerrDetailRow(
+                        label = stringResource(R.string.settings_seerr_tv_limit),
+                        value = formatSeerrLimit(limits.tvQuotaLimit, limits.tvQuotaDays)
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SettingsChip(
                     label = stringResource(R.string.settings_seerr_refresh_status),
+                    icon = Icons.Rounded.Refresh,
                     modifier = Modifier.focusRequester(firstFocusRequester),
                     onClick = onRefreshStatus
                 )
                 SettingsChip(
                     label = stringResource(R.string.settings_seerr_disconnect),
+                    icon = Icons.Rounded.LinkOff,
+                    color = MaterialTheme.colorScheme.error,
                     onClick = onDisconnect
                 )
             }
@@ -456,6 +500,24 @@ internal fun SeerrDialog(
         LaunchedEffect(isConnected) {
             firstFocusRequester.requestFocus()
         }
+    }
+}
+
+@Composable
+private fun SeerrDetailRow(
+    label: String,
+    value: String,
+    valueColor: Color = Color.White
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingsText(label, 13.sp, color = MutedText)
+        SettingsText(value, 13.sp, FontWeight.SemiBold, color = valueColor)
     }
 }
 

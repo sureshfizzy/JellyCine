@@ -132,6 +132,7 @@ fun DashboardContainer(
 
     var previousRoute by remember { mutableStateOf(currentRoute) }
     LaunchedEffect(currentRoute) {
+        if (previousRoute != currentRoute) returnFocusKey.value = null
         if (currentRoute in setOf(
                 DashboardDestination.Home.route,
                 DashboardDestination.Settings.route,
