@@ -1,6 +1,8 @@
 package com.jellycine.app.ui.screens.dashboard.media
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,13 +29,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.jellycine.ui.components.common.ShimmerPosterCard
+import com.jellycine.ui.components.common.ShimmerPosterRail
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -63,7 +66,6 @@ import com.jellycine.ui.theme.AppColors
 
 internal enum class DiscoverFeed { RECOMMENDATIONS, WATCHED, AWARDS }
 
-private const val ACCENT = 0xFFE86E2F
 private const val GRID_HYDRATE_LIMIT = 80
 
 private sealed interface AwardView {
@@ -331,9 +333,12 @@ private fun CategoryRail(
             .fillMaxWidth()
             .padding(top = 12.dp, bottom = 4.dp)
     ) {
+        var headerFocused by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .onFocusChanged { headerFocused = it.isFocused }
+                .background(if (headerFocused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
                 .clickable(onClick = onViewAll)
                 .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -379,7 +384,17 @@ private fun TitleGrid(
     onItemClick: (BaseItemDto) -> Unit
 ) {
     if (items == null) {
-        LoadingBox(); return
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 110.dp),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
+            userScrollEnabled = false
+        ) {
+            gridItems(List(12) { it }) { ShimmerPosterCard(width = 116.dp) }
+        }
+        return
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 110.dp),
@@ -404,11 +419,18 @@ private fun AwardTvCard(
 ) {
     val posterUrl = remember(item.posterUrl) { item.posterUrl?.takeIf { it.isNotBlank() } }
     val cardShape = RoundedCornerShape(10.dp)
+    var isFocused by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.width(116.dp).clickable(onClick = onClick)) {
+    Column(
+        modifier = Modifier
+            .width(116.dp)
+            .onFocusChanged { isFocused = it.isFocused }
+            .clickable(onClick = onClick)
+    ) {
         Card(
             modifier = Modifier.fillMaxWidth().height(166.dp),
             shape = cardShape,
+            border = if (isFocused) BorderStroke(3.dp, Color.White) else null,
             colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceRaised)
         ) {
             Box(modifier = Modifier.fillMaxSize().clip(cardShape)) {
@@ -493,37 +515,26 @@ private fun PillRow(content: LazyListScope.() -> Unit) {
 
 @Composable
 private fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) Color.White else Color.White.copy(alpha = 0.12f),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color.Black else Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
+    ToolbarChip(onClick = onClick, isSelected = selected) { color ->
+        ChipText(label, color)
     }
 }
 
 @Composable
 private fun LoadingBox() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = Color(ACCENT))
+    Column(modifier = Modifier.fillMaxSize().padding(top = 6.dp)) {
+        repeat(3) { ShimmerPosterRail() }
     }
 }
 
 @Composable
 private fun RailLoading() {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
-        contentAlignment = Alignment.Center
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        userScrollEnabled = false
     ) {
-        CircularProgressIndicator(color = Color(ACCENT), strokeWidth = 2.dp, modifier = Modifier.padding(4.dp))
+        items(count = 5) { ShimmerPosterCard(width = 116.dp) }
     }
 }
 
