@@ -1287,6 +1287,7 @@ internal fun LibraryItemCard(
     disableImageEnhancers: Boolean = false,
     useLandscapeLayout: Boolean = false,
     watchedFeedStyle: Boolean = false,
+    expandOnFocus: Boolean = true,
     onClick: () -> Unit = {}
 ) {
     val stableItem = remember(item.id, item.userData) { StableBaseItem.from(item) }
@@ -1304,7 +1305,8 @@ internal fun LibraryItemCard(
 
     var isFocused by remember(item.id) { mutableStateOf(false) }
 
-    val expanded = isFocused && !landscapeLayout
+    val expandable = expandOnFocus && !landscapeLayout
+    val expanded = isFocused && expandable
 
     // Dimensions
     val baseWidth = if (landscapeLayout) 200.dp else 112.dp
@@ -1325,7 +1327,7 @@ internal fun LibraryItemCard(
     }
 
     // Preload logo for expanded state
-    val preloadLogoUrl = if (!landscapeLayout) {
+    val preloadLogoUrl = if (expandable) {
         rememberImageUrl(
             itemId = stableItem.seriesId?.takeIf { it.isNotBlank() } ?: stableItem.id,
             imageType = "Logo",
@@ -1360,7 +1362,7 @@ internal fun LibraryItemCard(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = if (isFocused && landscapeLayout) BorderStroke(3.dp, Color.White) else null,
+            border = if (isFocused && !expandable) BorderStroke(3.dp, Color.White) else null,
             onClick = onClick
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1388,7 +1390,7 @@ internal fun LibraryItemCard(
                 )
 
                 // Expanded overlay: backdrop + gradient + logo
-                if (!landscapeLayout) {
+                if (expandable) {
                     Box(modifier = Modifier.fillMaxSize().graphicsLayer {
                         alpha = (expandProgress * 2f).coerceAtMost(1f)
                         compositingStrategy = CompositingStrategy.ModulateAlpha
