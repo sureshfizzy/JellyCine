@@ -53,7 +53,7 @@ private fun SettingsDrawer(
                     .align(Alignment.CenterEnd)
                     .width(320.dp)
                     .fillMaxHeight()
-                    .background(AppColors.Surface)
+                    .background(Color.Black)
                     .then(contentModifier)
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -128,6 +128,65 @@ internal fun SettingsOptionDrawer(
             selectedFocusRequester.requestFocus()
         }
     }
+}
+
+internal class OptionChoice(
+    val title: String,
+    val options: List<String>,
+    val selected: String,
+    val onSelected: (String) -> Unit
+)
+
+internal fun <T> optionChoice(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelected: (T) -> Unit
+) = OptionChoice(
+    title = title,
+    options = options.map { it.second },
+    selected = options.firstOrNull { it.first == selected }?.second.orEmpty(),
+    onSelected = { label -> options.firstOrNull { it.second == label }?.let { onSelected(it.first) } }
+)
+
+internal fun <T> choiceRow(
+    key: String,
+    icon: ImageVector,
+    accentColor: Color,
+    title: String,
+    value: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    choice: MutableState<OptionChoice?>,
+    summary: String? = null,
+    enabled: Boolean = true,
+    onSelected: (T) -> Unit
+) = SettingsRow(
+    key = key,
+    icon = icon,
+    accentColor = accentColor,
+    title = title,
+    summary = summary,
+    value = value,
+    control = SettingsControl.Picker,
+    enabled = enabled,
+    onClick = { choice.value = optionChoice(title, options, selected, onSelected) }
+)
+
+@Composable
+internal fun OptionChoiceDrawer(choice: MutableState<OptionChoice?>) {
+    val active = choice.value ?: return
+    val onDismiss = { choice.value = null }
+    SettingsOptionDrawer(
+        title = active.title,
+        options = active.options,
+        selected = active.selected,
+        onSelected = { label ->
+            active.onSelected(label)
+            onDismiss()
+        },
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

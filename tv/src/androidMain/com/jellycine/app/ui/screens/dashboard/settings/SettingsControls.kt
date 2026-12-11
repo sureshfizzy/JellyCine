@@ -3,6 +3,7 @@ package com.jellycine.app.ui.screens.dashboard.settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -12,8 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
+import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,8 +45,6 @@ internal fun themeMusicLabel(mode: String): Int = when (mode) {
 }
 
 internal fun <T> List<T>.after(current: T): T = this[(indexOf(current) + 1) % size]
-
-internal fun List<Int>.nextAbove(current: Int): Int = firstOrNull { it > current } ?: first()
 
 internal fun Modifier.onHorizontalKeys(onMove: ((Int) -> Unit)?): Modifier = onPreviewKeyEvent { event ->
     val direction = when (event.key) {
@@ -115,6 +116,13 @@ internal fun SettingsContent(
     onLanguage: () -> Unit
 ) {
     val firstQuickSettingFocusRequester = remember { FocusRequester() }
+    var quickRowSize by remember { mutableStateOf(Size.Zero) }
+    val quickRowResponder = remember {
+        object : BringIntoViewResponder {
+            override fun calculateRectForParent(localRect: Rect) = Rect(Offset.Zero, quickRowSize)
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -148,7 +156,12 @@ internal fun SettingsContent(
         )
 
         SettingsLabel(stringResource(R.string.settings_quick_settings))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .onSizeChanged { quickRowSize = it.toSize() }
+                .bringIntoViewResponder(quickRowResponder),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             quickSettings.forEachIndexed { index, setting ->
                 QuickSettingCard(
                     setting = setting,

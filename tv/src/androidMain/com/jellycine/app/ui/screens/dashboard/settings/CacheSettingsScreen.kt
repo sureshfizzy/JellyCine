@@ -24,6 +24,7 @@ fun CacheSettingsScreen() {
     val context = LocalContext.current
     val viewModel: SettingsViewModel = viewModel { createSettingsViewModel(context) }
     val uiState by viewModel.uiState.collectAsState()
+    val choice = remember { mutableStateOf<OptionChoice?>(null) }
 
     SettingsPage(
         title = stringResource(R.string.settings_cache),
@@ -42,22 +43,22 @@ fun CacheSettingsScreen() {
                         control = SettingsControl.Toggle(uiState.imageCachingEnabled),
                         onClick = { viewModel.setImageCachingEnabled(!uiState.imageCachingEnabled) }
                     ),
-                    SettingsRow(
+                    choiceRow(
                         key = "cache_size",
                         icon = Icons.Rounded.SdCard,
                         accentColor = AppColors.BlueLight,
                         title = stringResource(R.string.cache_settings_cache_size),
                         value = imageCacheSizeLabel(uiState.imageMemoryCacheMb),
-                        control = SettingsControl.Cycle,
+                        options = ImageCacheSizes.map { it to imageCacheSizeLabel(it) },
+                        selected = uiState.imageMemoryCacheMb,
+                        choice = choice,
                         enabled = uiState.imageCachingEnabled,
-                        onClick = {
-                            viewModel.setImageMemoryCacheMb(
-                                ImageCacheSizes.nextAbove(uiState.imageMemoryCacheMb)
-                            )
-                        }
+                        onSelected = viewModel::setImageMemoryCacheMb
                     )
                 )
             )
         )
     )
+
+    OptionChoiceDrawer(choice)
 }

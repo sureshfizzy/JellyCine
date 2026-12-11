@@ -42,28 +42,10 @@ fun PlayerSettingsScreen() {
     val viewModel: PlayerSettingsViewModel = viewModel { createPlayerSettingsViewModel(context) }
     val uiState by viewModel.uiState.collectAsState()
     var showQualityDrawer by remember { mutableStateOf(false) }
+    val choice = remember { mutableStateOf<OptionChoice?>(null) }
     var stepper by remember { mutableStateOf<PlayerStepper?>(null) }
     val seekingColor = MaterialTheme.colorScheme.error
     val mpvActive = uiState.playerEngine == PlayerPreferences.PLAYER_ENGINE_MPV
-
-    fun cycleRow(
-        key: String,
-        icon: ImageVector,
-        accentColor: Color,
-        title: String,
-        value: String,
-        enabled: Boolean = true,
-        onClick: () -> Unit
-    ) = SettingsRow(
-        key = key,
-        icon = icon,
-        accentColor = accentColor,
-        title = title,
-        value = value,
-        control = SettingsControl.Cycle,
-        enabled = enabled,
-        onClick = onClick
-    )
 
     fun toggleRow(
         key: String,
@@ -84,54 +66,56 @@ fun PlayerSettingsScreen() {
         onClick = { onChange(!checked) }
     )
 
-    val engineRow = cycleRow(
+    val engineRow = SettingsRow(
         key = "engine",
         icon = Icons.Rounded.VideoSettings,
         accentColor = AppColors.Orange,
         title = stringResource(R.string.player_settings_player_engine),
-        value = uiState.playerEngine
-    ) {
-        viewModel.setPlayerEngine(PlayerPreferences.PLAYER_ENGINE_OPTIONS.after(uiState.playerEngine))
-    }
+        value = uiState.playerEngine,
+        control = SettingsControl.Cycle,
+        onClick = {
+            viewModel.setPlayerEngine(PlayerPreferences.PLAYER_ENGINE_OPTIONS.after(uiState.playerEngine))
+        }
+    )
     val playerGroup = SettingsGroup(
         key = "player",
         icon = Icons.Rounded.PlayCircle,
         title = stringResource(R.string.player_settings_section_player),
         rows = listOfNotNull(
             engineRow,
-            cycleRow(
+            choiceRow(
                 key = "mpv_decoder",
                 icon = Icons.Rounded.Speed,
                 accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_mpv_hardware_decoding),
-                value = AndroidHardwareDecodingOptions.labelFor(uiState.mpvHardwareDecoding)
-            ) {
-                viewModel.setMpvHardwareDecoding(
-                    AndroidHardwareDecodingOptions.map { it.value }.after(uiState.mpvHardwareDecoding)
-                )
-            }.takeIf { mpvActive },
-            cycleRow(
+                value = AndroidHardwareDecodingOptions.labelFor(uiState.mpvHardwareDecoding),
+                options = AndroidHardwareDecodingOptions.map { it.value to it.label },
+                selected = uiState.mpvHardwareDecoding,
+                choice = choice,
+                onSelected = viewModel::setMpvHardwareDecoding
+            ).takeIf { mpvActive },
+            choiceRow(
                 key = "mpv_video_output",
                 icon = Icons.Rounded.VideoSettings,
                 accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_mpv_video_output),
-                value = uiState.mpvVideoOutput
-            ) {
-                viewModel.setMpvVideoOutput(
-                    PlayerPreferences.MPV_VIDEO_OUTPUT_OPTIONS.after(uiState.mpvVideoOutput)
-                )
-            }.takeIf { mpvActive },
-            cycleRow(
+                value = uiState.mpvVideoOutput,
+                options = PlayerPreferences.MPV_VIDEO_OUTPUT_OPTIONS.map { it to it },
+                selected = uiState.mpvVideoOutput,
+                choice = choice,
+                onSelected = viewModel::setMpvVideoOutput
+            ).takeIf { mpvActive },
+            choiceRow(
                 key = "mpv_audio_output",
                 icon = Icons.Rounded.AudioFile,
                 accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_mpv_audio_output),
-                value = AndroidAudioOutputOptions.labelFor(uiState.mpvAudioOutput)
-            ) {
-                viewModel.setMpvAudioOutput(
-                    AndroidAudioOutputOptions.map { it.value }.after(uiState.mpvAudioOutput)
-                )
-            }.takeIf { mpvActive }
+                value = AndroidAudioOutputOptions.labelFor(uiState.mpvAudioOutput),
+                options = AndroidAudioOutputOptions.map { it.value to it.label },
+                selected = uiState.mpvAudioOutput,
+                choice = choice,
+                onSelected = viewModel::setMpvAudioOutput
+            ).takeIf { mpvActive }
         )
     )
 
@@ -140,28 +124,28 @@ fun PlayerSettingsScreen() {
         icon = Icons.Rounded.Tune,
         title = "Rendering",
         rows = listOf(
-            cycleRow(
+            choiceRow(
                 key = "upscale",
                 icon = Icons.Rounded.Tune,
                 accentColor = AppColors.Amber,
                 title = "Upscale Filter",
-                value = uiState.mpvUpscaleFilter
-            ) {
-                viewModel.setMpvUpscaleFilter(
-                    PlayerPreferences.MPV_UPSCALE_FILTER_OPTIONS.after(uiState.mpvUpscaleFilter)
-                )
-            },
-            cycleRow(
+                value = uiState.mpvUpscaleFilter,
+                options = PlayerPreferences.MPV_UPSCALE_FILTER_OPTIONS.map { it to it },
+                selected = uiState.mpvUpscaleFilter,
+                choice = choice,
+                onSelected = viewModel::setMpvUpscaleFilter
+            ),
+            choiceRow(
                 key = "downscale",
                 icon = Icons.Rounded.Tune,
                 accentColor = AppColors.Amber,
                 title = "Downscale Filter",
-                value = uiState.mpvDownscaleFilter
-            ) {
-                viewModel.setMpvDownscaleFilter(
-                    PlayerPreferences.MPV_DOWNSCALE_FILTER_OPTIONS.after(uiState.mpvDownscaleFilter)
-                )
-            },
+                value = uiState.mpvDownscaleFilter,
+                options = PlayerPreferences.MPV_DOWNSCALE_FILTER_OPTIONS.map { it to it },
+                selected = uiState.mpvDownscaleFilter,
+                choice = choice,
+                onSelected = viewModel::setMpvDownscaleFilter
+            ),
             toggleRow(
                 key = "hdr_to_sdr",
                 icon = Icons.Rounded.HdrOn,
@@ -170,18 +154,18 @@ fun PlayerSettingsScreen() {
                 checked = uiState.mpvHdrToSdrTonemapping,
                 onChange = viewModel::setMpvHdrToSdrTonemapping
             ),
-            cycleRow(
+            choiceRow(
                 key = "tone_mapping",
                 icon = Icons.Rounded.Contrast,
                 accentColor = AppColors.Amber,
                 title = "Tone Mapping",
                 value = uiState.mpvToneMapping,
-                enabled = uiState.mpvHdrToSdrTonemapping
-            ) {
-                viewModel.setMpvToneMapping(
-                    PlayerPreferences.MPV_TONE_MAPPING_OPTIONS.after(uiState.mpvToneMapping)
-                )
-            },
+                options = PlayerPreferences.MPV_TONE_MAPPING_OPTIONS.map { it to it },
+                selected = uiState.mpvToneMapping,
+                choice = choice,
+                enabled = uiState.mpvHdrToSdrTonemapping,
+                onSelected = viewModel::setMpvToneMapping
+            ),
             toggleRow(
                 key = "dynamic_peak",
                 icon = Icons.Rounded.WbSunny,
@@ -252,18 +236,16 @@ fun PlayerSettingsScreen() {
             null
         },
         if (uiState.isAudioTranscodingAllowed) {
-            SettingsRow(
+            choiceRow(
                 key = "audio",
                 icon = Icons.Rounded.AudioFile,
                 accentColor = AppColors.Purple,
                 title = stringResource(R.string.player_settings_audio_quality),
                 value = uiState.audioTranscodeMode,
-                control = SettingsControl.Cycle,
-                onClick = {
-                    viewModel.setAudioTranscodeMode(
-                        PlayerPreferences.AUDIO_TRANSCODE_MODE_OPTIONS.after(uiState.audioTranscodeMode)
-                    )
-                }
+                options = PlayerPreferences.AUDIO_TRANSCODE_MODE_OPTIONS.map { it to it },
+                selected = uiState.audioTranscodeMode,
+                choice = choice,
+                onSelected = viewModel::setAudioTranscodeMode
             )
         } else {
             null
@@ -281,14 +263,16 @@ fun PlayerSettingsScreen() {
         icon = Icons.Rounded.VideoSettings,
         title = stringResource(R.string.player_settings_section_video),
         rows = listOfNotNull(
-            SettingsRow(
+            choiceRow(
                 key = "decoder",
                 icon = Icons.Rounded.VideoSettings,
                 accentColor = AppColors.Orange,
                 title = stringResource(R.string.player_settings_decoder_priority),
                 value = decoderPriorityLabel(uiState.decoderPriority),
-                control = SettingsControl.Cycle,
-                onClick = { viewModel.setDecoderPriority(DecoderPriorities.after(uiState.decoderPriority)) }
+                options = DecoderPriorities.map { it to decoderPriorityLabel(it) },
+                selected = uiState.decoderPriority,
+                choice = choice,
+                onSelected = viewModel::setDecoderPriority
             ).takeUnless { mpvActive },
             SettingsRow(
                 key = "maximized",
@@ -302,6 +286,9 @@ fun PlayerSettingsScreen() {
         )
     )
 
+    val seekIntervalOptions = SeekIntervals.map {
+        it to stringResource(R.string.player_settings_seek_interval_value, it)
+    }
     val seekingGroup = SettingsGroup(
         key = "seeking",
         icon = Icons.Rounded.FastForward,
@@ -325,7 +312,7 @@ fun PlayerSettingsScreen() {
                 control = SettingsControl.Toggle(uiState.chapterMarkersEnabled),
                 onClick = { viewModel.setChapterMarkersEnabled(!uiState.chapterMarkersEnabled) }
             ),
-            SettingsRow(
+            choiceRow(
                 key = "seek_backward",
                 icon = Icons.Rounded.FastRewind,
                 accentColor = seekingColor,
@@ -335,14 +322,12 @@ fun PlayerSettingsScreen() {
                     R.string.player_settings_seek_interval_value,
                     uiState.seekBackwardIntervalSeconds
                 ),
-                control = SettingsControl.Cycle,
-                onClick = {
-                    viewModel.setSeekBackwardIntervalSeconds(
-                        SeekIntervals.after(uiState.seekBackwardIntervalSeconds)
-                    )
-                }
+                options = seekIntervalOptions,
+                selected = uiState.seekBackwardIntervalSeconds,
+                choice = choice,
+                onSelected = viewModel::setSeekBackwardIntervalSeconds
             ),
-            SettingsRow(
+            choiceRow(
                 key = "seek_forward",
                 icon = Icons.Rounded.FastForward,
                 accentColor = seekingColor,
@@ -352,12 +337,10 @@ fun PlayerSettingsScreen() {
                     R.string.player_settings_seek_interval_value,
                     uiState.seekForwardIntervalSeconds
                 ),
-                control = SettingsControl.Cycle,
-                onClick = {
-                    viewModel.setSeekForwardIntervalSeconds(
-                        SeekIntervals.after(uiState.seekForwardIntervalSeconds)
-                    )
-                }
+                options = seekIntervalOptions,
+                selected = uiState.seekForwardIntervalSeconds,
+                choice = choice,
+                onSelected = viewModel::setSeekForwardIntervalSeconds
             )
         )
     )
@@ -417,6 +400,8 @@ fun PlayerSettingsScreen() {
             cacheGroup
         )
     )
+
+    OptionChoiceDrawer(choice)
 
     if (showQualityDrawer) {
         SettingsOptionDrawer(

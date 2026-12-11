@@ -62,6 +62,7 @@ fun Settings(
 
     var showSeerrDialog by remember { mutableStateOf(false) }
     var showQualityDrawer by remember { mutableStateOf(false) }
+    val choice = remember { mutableStateOf<OptionChoice?>(null) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     val activeSavedServer = remember(uiState.savedServers, uiState.activeServerId) {
         uiState.savedServers.firstOrNull { it.id == uiState.activeServerId }
@@ -120,6 +121,10 @@ fun Settings(
         control = SettingsControl.Toggle(playerState.chapterMarkersEnabled),
         onClick = { playerViewModel.setChapterMarkersEnabled(!playerState.chapterMarkersEnabled) }
     )
+    val subtitleSizeTitle = "${stringResource(R.string.subtitle_settings_title)} · " +
+        stringResource(R.string.subtitle_settings_text_size)
+    val themeMusicTitle = stringResource(R.string.interface_theme_music)
+    val themeMusicOptions = ThemeMusicModes.map { it to stringResource(themeMusicLabel(it)) }
     val quickSettings = listOf(
         if (isVideoTranscodingAllowed) streamingQualitySetting else chapterMarkersSetting,
         QuickSetting(
@@ -144,23 +149,33 @@ fun Settings(
         QuickSetting(
             icon = Icons.Rounded.FormatSize,
             accentColor = AppColors.Indigo,
-            label = "${stringResource(R.string.subtitle_settings_title)} · " +
-                stringResource(R.string.subtitle_settings_text_size),
+            label = subtitleSizeTitle,
             value = subtitleSize,
-            control = SettingsControl.Cycle,
+            control = SettingsControl.Picker,
             onClick = {
-                subtitleSize = PlayerPreferences.SUBTITLE_TEXT_SIZE_OPTIONS.after(subtitleSize)
-                playerPreferences.setSubtitleTextSize(subtitleSize)
+                choice.value = optionChoice(
+                    title = subtitleSizeTitle,
+                    options = PlayerPreferences.SUBTITLE_TEXT_SIZE_OPTIONS.map { it to it },
+                    selected = subtitleSize
+                ) {
+                    subtitleSize = it
+                    playerPreferences.setSubtitleTextSize(it)
+                }
             }
         ),
         QuickSetting(
             icon = Icons.Rounded.MusicNote,
             accentColor = AppColors.Purple,
-            label = stringResource(R.string.interface_theme_music),
+            label = themeMusicTitle,
             value = stringResource(themeMusicLabel(themeMusicMode)),
-            control = SettingsControl.Cycle,
+            control = SettingsControl.Picker,
             onClick = {
-                preferences.setThemeMusicMode(ThemeMusicModes.after(themeMusicMode))
+                choice.value = optionChoice(
+                    title = themeMusicTitle,
+                    options = themeMusicOptions,
+                    selected = themeMusicMode,
+                    onSelected = preferences::setThemeMusicMode
+                )
             }
         )
     )
@@ -268,6 +283,8 @@ fun Settings(
             onDismiss = { showQualityDrawer = false }
         )
     }
+
+    OptionChoiceDrawer(choice)
 
     if (showSeerrDialog) {
         SeerrDialog(

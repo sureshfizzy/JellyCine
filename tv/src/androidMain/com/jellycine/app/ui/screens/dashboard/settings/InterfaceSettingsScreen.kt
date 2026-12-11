@@ -64,6 +64,7 @@ fun InterfaceSettingsScreen() {
     val seerrNetworksEnabled by preferences.SeerrNetworksEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isSeerrNetworksEnabled())
     var showVolumeDrawer by remember { mutableStateOf(false) }
+    val choice = remember { mutableStateOf<OptionChoice?>(null) }
 
     val homeGroup = SettingsGroup(
         key = "home",
@@ -133,17 +134,17 @@ fun InterfaceSettingsScreen() {
         icon = Icons.Rounded.ViewAgenda,
         title = stringResource(R.string.settings_home_layout),
         rows = listOf(
-            SettingsRow(
+            choiceRow(
                 key = "recently_added",
                 icon = Icons.Rounded.ViewAgenda,
                 accentColor = AppColors.Purple,
                 title = stringResource(R.string.home_layout_recently_added),
                 summary = stringResource(R.string.home_layout_recently_added_subtitle),
                 value = stringResource(RecentlyAddedLabels.getValue(recentlyAddedLayout)),
-                control = SettingsControl.Cycle,
-                onClick = {
-                    preferences.setRecentlyAddedLayout(RecentlyAddedLabels.keys.toList().after(recentlyAddedLayout))
-                }
+                options = RecentlyAddedLabels.map { (layout, label) -> layout to stringResource(label) },
+                selected = recentlyAddedLayout,
+                choice = choice,
+                onSelected = preferences::setRecentlyAddedLayout
             ),
             SettingsRow(
                 key = "hide_watched",
@@ -162,17 +163,17 @@ fun InterfaceSettingsScreen() {
         icon = Icons.Rounded.GridView,
         title = stringResource(R.string.settings_library_layout),
         rows = listOf(
-            SettingsRow(
+            choiceRow(
                 key = "library_layout_style",
                 icon = Icons.Rounded.GridView,
                 accentColor = AppColors.Teal,
                 title = stringResource(R.string.library_layout_style),
                 summary = stringResource(R.string.settings_library_layout_subtitle),
                 value = stringResource(LibraryLayoutLabels.getValue(libraryLayout)),
-                control = SettingsControl.Cycle,
-                onClick = {
-                    preferences.setLibraryLayout(LibraryLayoutLabels.keys.toList().after(libraryLayout))
-                }
+                options = LibraryLayoutLabels.map { (layout, label) -> layout to stringResource(label) },
+                selected = libraryLayout,
+                choice = choice,
+                onSelected = preferences::setLibraryLayout
             )
         )
     )
@@ -182,15 +183,17 @@ fun InterfaceSettingsScreen() {
         icon = Icons.Rounded.Movie,
         title = stringResource(R.string.settings_section_details),
         rows = listOfNotNull(
-            SettingsRow(
+            choiceRow(
                 key = "theme_music",
                 icon = Icons.Rounded.MusicNote,
                 accentColor = AppColors.Purple,
                 title = stringResource(R.string.interface_theme_music),
                 summary = stringResource(R.string.interface_theme_music_subtitle),
                 value = stringResource(themeMusicLabel(themeMusicMode)),
-                control = SettingsControl.Cycle,
-                onClick = { preferences.setThemeMusicMode(ThemeMusicModes.after(themeMusicMode)) }
+                options = ThemeMusicModes.map { it to stringResource(themeMusicLabel(it)) },
+                selected = themeMusicMode,
+                choice = choice,
+                onSelected = preferences::setThemeMusicMode
             ),
             SettingsRow(
                 key = "theme_music_volume",
@@ -203,7 +206,7 @@ fun InterfaceSettingsScreen() {
                 enabled = themeMusicMode != Preferences.THEME_MUSIC_NO,
                 onClick = { showVolumeDrawer = true }
             ),
-            SettingsRow(
+            choiceRow(
                 key = "trailer_language",
                 icon = Icons.Rounded.Translate,
                 accentColor = AppColors.Purple,
@@ -211,13 +214,11 @@ fun InterfaceSettingsScreen() {
                 summary = stringResource(R.string.interface_trailer_language_subtitle),
                 value = TrailerLanguageOptions.firstOrNull { it.first == trailerLanguage }?.second
                     ?: trailerLanguageAppLabel,
-                control = SettingsControl.Cycle,
-                onClick = {
-                    preferences.setTrailerLanguage(
-                        (listOf(Preferences.TRAILER_LANGUAGE_APP) + TrailerLanguageOptions.map { it.first })
-                            .after(trailerLanguage)
-                    )
-                }
+                options = listOf(Preferences.TRAILER_LANGUAGE_APP to trailerLanguageAppLabel) +
+                    TrailerLanguageOptions,
+                selected = trailerLanguage,
+                choice = choice,
+                onSelected = preferences::setTrailerLanguage
             ),
             SettingsRow(
                 key = "merge_versions",
@@ -248,6 +249,8 @@ fun InterfaceSettingsScreen() {
         title = stringResource(R.string.settings_interface),
         groups = listOf(homeGroup, homeLayoutGroup, libraryLayoutGroup, detailsGroup)
     )
+
+    OptionChoiceDrawer(choice)
 
     if (showVolumeDrawer) {
         SettingsStepperDrawer(
