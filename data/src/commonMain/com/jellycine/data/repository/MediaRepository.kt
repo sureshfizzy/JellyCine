@@ -1190,10 +1190,30 @@ class MediaRepository(
                                     emptyList()
                                 }
 
+                            val episodeAddedDates = if (library.collectionType == "tvshows") {
+                                runCatching {
+                                    session.api.getUserItems(
+                                        userId = session.userId,
+                                        parentId = libraryId,
+                                        includeItemTypes = "Episode",
+                                        recursive = true,
+                                        sortBy = "DateCreated",
+                                        sortOrder = "Descending",
+                                        limit = itemsPerLibrary * 5,
+                                        fields = "SeriesId,DateCreated"
+                                    ).body()?.items.orEmpty()
+                                }.getOrDefault(emptyList()).reversed().associate { it.seriesId to it.dateCreated }
+                            } else {
+                                emptyMap()
+                            }
+
                             val items = latestItems
                                 .asSequence()
                                 .filter { it.id != null && !it.name.isNullOrBlank() }
                                 .distinctBy { it.id }
+                                .map { item ->
+                                    episodeAddedDates[item.id]?.let { item.copy(dateLastMediaAdded = it) } ?: item
+                                }
                                 .toList()
 
                             HomeLibrarySectionData(

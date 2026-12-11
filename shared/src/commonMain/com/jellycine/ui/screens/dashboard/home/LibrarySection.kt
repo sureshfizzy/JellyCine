@@ -217,7 +217,9 @@ fun BurstLibrarySection(
 fun List<HomeLibrarySectionUi>.mergedRecentlyAdded(): List<BaseItemDto> =
     flatMap { it.items }
         .distinctBy { it.id }
-        .sortedByDescending { it.dateCreated.orEmpty() }
+        .sortedByDescending { it.addedDate().orEmpty() }
+
+private fun BaseItemDto.addedDate(): String? = dateLastMediaAdded ?: dateCreated
 
 fun mergedLibrarySection(items: List<BaseItemDto>) = HomeLibrarySectionUi(
     libraryId = "",
@@ -235,7 +237,7 @@ fun dateLibrarySection(bucket: Int, items: List<BaseItemDto>): HomeLibrarySectio
 fun List<BaseItemDto>.groupedByAddedAge(): List<Pair<Int, List<BaseItemDto>>> {
     val today = currentLocalDate()
     val buckets = groupBy {
-        val age = parseScreenTimeDateTime(it.dateCreated)?.date?.daysUntil(today)
+        val age = parseScreenTimeDateTime(it.addedDate())?.date?.daysUntil(today)
         when {
             age == null || age >= RecentItemMaxAgeDays -> 2
             age <= 0 -> 0
