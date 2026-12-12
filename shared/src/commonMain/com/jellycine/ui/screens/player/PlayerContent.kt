@@ -19,7 +19,6 @@ import com.jellycine.player.core.*
 import com.jellycine.player.core.PlayerConstants.CONTROLS_AUTO_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.GESTURE_INDICATOR_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY
-import com.jellycine.player.core.PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
 import kotlinx.coroutines.delay
@@ -129,6 +128,7 @@ fun PlayerContent(
 
     val hasPlaybackSettings = playerState.isVideoTranscodingAllowed || playerState.isAudioTranscodingAllowed
     val playbackDuration = controller.getDuration()
+    val canWatchNextEpisode = !nextEpisodeId.isNullOrBlank() && onWatchNextEpisode != null
     val activeSkippableSegment = remember(
         skipIntroEnabled,
         playerState.isLocked,
@@ -141,6 +141,7 @@ fun PlayerContent(
         playerState.previewStartMs,
         playerState.previewEndMs,
         playbackDuration,
+        canWatchNextEpisode,
         uiState.currentPosition
     ) {
         if (!skipIntroEnabled || playerState.isLocked) {
@@ -148,13 +149,13 @@ fun PlayerContent(
         } else {
             playerState.findActiveSkippableSegment(
                 positionMs = uiState.currentPosition,
-                durationMs = playbackDuration
+                durationMs = playbackDuration,
+                creditsFallbackMs = if (canWatchNextEpisode) PlayerConstants.CREDITS_FALLBACK_DURATION else 0L
             )
         }
     }
     val activeCreditsSegment = activeSkippableSegment?.takeIf { it.type == SkippableSegmentType.CREDITS }
     val canWatchPreviousEpisode = !previousEpisodeId.isNullOrBlank() && onWatchPreviousEpisode != null
-    val canWatchNextEpisode = !nextEpisodeId.isNullOrBlank() && onWatchNextEpisode != null
 
     LaunchedEffect(activeCreditsSegment?.startMs, activeCreditsSegment?.endMs) {
         if (activeCreditsSegment == null) dismissedCreditsPrompt = false
@@ -496,12 +497,11 @@ internal fun BoxScope.PlayerOverlayHost(
             return@LaunchedEffect
         }
 
-        var elapsedMs = 0L
-        while (elapsedMs < NEXT_EPISODE_AUTOPLAY_DELAY) {
+        val startNanos = withFrameNanos { it }
+        while (nextEpisodeButtonProgress < 1f) {
+            val elapsedMs = (withFrameNanos { it } - startNanos) / 1_000_000L
             nextEpisodeButtonProgress =
-                elapsedMs.toFloat() / NEXT_EPISODE_AUTOPLAY_DELAY.toFloat()
-            delay(NEXT_EPISODE_PROGRESS_UPDATE_DELAY)
-            elapsedMs += NEXT_EPISODE_PROGRESS_UPDATE_DELAY
+                (elapsedMs.toFloat() / NEXT_EPISODE_AUTOPLAY_DELAY.toFloat()).coerceAtMost(1f)
         }
 
         nextEpisodeButtonProgress = 1f
@@ -598,8 +598,7 @@ internal fun BoxScope.PlayerOverlayHost(
 
     AnimatedVisibility(
         visible = activeSkippableSegment != null &&
-            activeSkippableSegment.type != SkippableSegmentType.CREDITS &&
-            uiState.controlsVisible,
+            activeSkippableSegment.type != SkippableSegmentType.CREDITS,
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = Modifier
@@ -670,7 +669,7 @@ internal fun BoxScope.PlayerOverlayHost(
             if (canWatchNextEpisode) {
                 NextEpisodeProgressPill(
                     label = stringResource(Res.string.player_watch_next_episode),
-                    progressFraction = nextEpisodeButtonProgress,
+                    progressFraction = { nextEpisodeButtonProgress },
                     onClick = {
                         resetAutoHideTimer()
                         onWatchNextEpisode()
@@ -706,11 +705,10 @@ internal fun BoxScope.PlayerOverlayHost(
 @Composable
 fun NextEpisodeProgressPill(
     label: String,
-    progressFraction: Float,
+    progressFraction: () -> Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val clampedProgress = progressFraction.coerceIn(0f, 1f)
     val pillShape = RoundedCornerShape(999.dp)
 
     Box(
@@ -718,6 +716,7 @@ fun NextEpisodeProgressPill(
             .clip(pillShape)
             .drawBehind {
                 drawRect(color = Color.Black.copy(alpha = 0.44f))
+                val clampedProgress = progressFraction().coerceIn(0f, 1f)
                 if (clampedProgress > 0f) {
                     drawRect(
                         color = Color.White,
@@ -731,6 +730,7 @@ fun NextEpisodeProgressPill(
                 color = Color.White.copy(alpha = 0.12f),
                 shape = pillShape
             )
+            .heightIn(min = 40.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -738,7 +738,7 @@ fun NextEpisodeProgressPill(
             text = label,
             fontSize = 14.sp,
             modifier = Modifier.drawWithContent {
-                val progressEdge = (size.width * clampedProgress).coerceIn(0f, size.width)
+                val progressEdge = (size.width * progressFraction().coerceIn(0f, 1f)).coerceIn(0f, size.width)
                 clipRect(left = progressEdge) {
                     this@drawWithContent.drawContent()
                 }
@@ -750,7 +750,7 @@ fun NextEpisodeProgressPill(
             text = label,
             fontSize = 14.sp,
             modifier = Modifier.drawWithContent {
-                val progressEdge = (size.width * clampedProgress).coerceIn(0f, size.width)
+                val progressEdge = (size.width * progressFraction().coerceIn(0f, 1f)).coerceIn(0f, size.width)
                 val overlapPx = 1.dp.toPx()
                 clipRect(right = (progressEdge + overlapPx).coerceAtMost(size.width)) {
                     this@drawWithContent.drawContent()

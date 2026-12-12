@@ -14,14 +14,24 @@ data class SkippableSegmentAction(
     val seekToMs: Long
 )
 
-fun PlayerState.findActiveSkippableSegment(positionMs: Long, durationMs: Long): SkippableSegmentAction? {
+fun PlayerState.findActiveSkippableSegment(
+    positionMs: Long,
+    durationMs: Long,
+    creditsFallbackMs: Long = 0L
+): SkippableSegmentAction? {
     if (durationMs <= 0L) return null
 
     return listOfNotNull(
         candidateSegment(SkippableSegmentType.RECAP, recapStartMs, recapEndMs, positionMs, durationMs),
         candidateSegment(SkippableSegmentType.INTRO, introStartMs, introEndMs, positionMs, durationMs),
         candidateSegment(SkippableSegmentType.PREVIEW, previewStartMs, previewEndMs, positionMs, durationMs),
-        candidateSegment(SkippableSegmentType.CREDITS, creditsStartMs, creditsEndMs, positionMs, durationMs)
+        candidateSegment(
+            SkippableSegmentType.CREDITS,
+            creditsStartMs ?: (durationMs - creditsFallbackMs).takeIf { creditsFallbackMs > 0L && it > 0L },
+            creditsEndMs.takeIf { creditsStartMs != null },
+            positionMs,
+            durationMs
+        )
     ).maxByOrNull { it.startMs }
 }
 

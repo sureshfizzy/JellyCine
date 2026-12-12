@@ -19,7 +19,7 @@ object PlayerConstants {
     const val CONTROLS_AUTO_HIDE_DELAY = 5000L
     const val GESTURE_INDICATOR_HIDE_DELAY = 2000L
     const val NEXT_EPISODE_AUTOPLAY_DELAY = 10_000L
-    const val NEXT_EPISODE_PROGRESS_UPDATE_DELAY = 16L
+    const val CREDITS_FALLBACK_DURATION = 30_000L
     
     // Player preferences defaults
     const val DEFAULT_BRIGHTNESS = 0.5f

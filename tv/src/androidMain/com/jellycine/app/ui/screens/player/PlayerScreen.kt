@@ -245,6 +245,7 @@ fun PlayerScreen(
         playerState.isAudioTranscodingAllowed
     val playbackDuration = viewModel.getDuration()
     val chapterMarkers = if (chapterMarkersEnabled) playerState.chapterMarkers else emptyList()
+    val canWatchNextEpisode = !nextEpisodeId.isNullOrBlank() && onWatchNextEpisode != null
     val activeSkippableSegment = remember(
         skipIntroEnabled,
         playerState.recapStartMs,
@@ -256,6 +257,7 @@ fun PlayerScreen(
         playerState.previewStartMs,
         playerState.previewEndMs,
         playbackDuration,
+        canWatchNextEpisode,
         uiState.currentPosition
     ) {
         if (!skipIntroEnabled) {
@@ -263,7 +265,8 @@ fun PlayerScreen(
         } else {
             playerState.findActiveSkippableSegment(
                 positionMs = uiState.currentPosition,
-                durationMs = playbackDuration
+                durationMs = playbackDuration,
+                creditsFallbackMs = if (canWatchNextEpisode) PlayerConstants.CREDITS_FALLBACK_DURATION else 0L
             )
         }
     }
@@ -271,7 +274,6 @@ fun PlayerScreen(
         it.type == SkippableSegmentType.CREDITS
     }
     val canWatchPreviousEpisode = !previousEpisodeId.isNullOrBlank() && onWatchPreviousEpisode != null
-    val canWatchNextEpisode = !nextEpisodeId.isNullOrBlank() && onWatchNextEpisode != null
     var nextEpisodeButtonProgress by remember(
         activeCreditsSegment?.startMs,
         activeCreditsSegment?.endMs,
@@ -299,12 +301,12 @@ fun PlayerScreen(
             return@LaunchedEffect
         }
 
-        var elapsedMs = 0L
-        while (elapsedMs < PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY) {
+        val startNanos = withFrameNanos { it }
+        while (nextEpisodeButtonProgress < 1f) {
+            val elapsedMs = (withFrameNanos { it } - startNanos) / 1_000_000L
             nextEpisodeButtonProgress =
-                elapsedMs.toFloat() / PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY.toFloat()
-            delay(PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY)
-            elapsedMs += PlayerConstants.NEXT_EPISODE_PROGRESS_UPDATE_DELAY
+                (elapsedMs.toFloat() / PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY.toFloat())
+                    .coerceAtMost(1f)
         }
 
         nextEpisodeButtonProgress = 1f
@@ -443,7 +445,7 @@ fun PlayerScreen(
     val dialogboxOpen = showAudioTrackDialog || showSubtitleTrackDialog ||
         showStreamingQualityDialog || showAudioTranscodingDialog || showMediaInfo
     val showControls = uiState.controlsVisible && !dialogboxOpen
-    val skipPromptVisible = showControls &&
+    val skipPromptVisible = !dialogboxOpen &&
         activeSkippableSegment != null &&
         activeSkippableSegment.type != SkippableSegmentType.CREDITS
     val creditsPromptVisible = activeCreditsSegment != null &&
@@ -573,7 +575,7 @@ fun PlayerScreen(
                         resetAutoHideTimer()
                         false
                     }
-                    creditsPromptVisible -> when (event.key) {
+                    promptVisible -> when (event.key) {
                         Key.DirectionUp, Key.DirectionDown -> {
                             returnControl = PlayerControl.PLAY_PAUSE
                             showControlsOverlay()
@@ -753,12 +755,12 @@ fun PlayerScreen(
         }
 
         val promptModifier = Modifier.focusProperties {
-            if (showControls) down = playPauseFocusRequester
+            if (showControls) up = playPauseFocusRequester
         }
 
         val promptPlacement = Modifier
-            .align(Alignment.TopEnd)
-            .padding(end = 48.dp, top = 34.dp)
+            .align(Alignment.BottomEnd)
+            .padding(end = 48.dp, bottom = if (showControls) 150.dp else 56.dp)
 
         AnimatedVisibility(
             visible = skipPromptVisible,
@@ -817,15 +819,16 @@ fun PlayerScreen(
                     }
                     NextEpisodeProgressPill(
                         label = stringResource(R.string.player_watch_next_episode),
-                        progressFraction = nextEpisodeButtonProgress,
+                        progressFraction = { nextEpisodeButtonProgress },
                         onClick = watchNextEpisode,
                         modifier = promptModifier
+                            .height(40.dp)
                             .focusRequester(promptFocusRequester)
                             .then(focusLift(isFocused, scale = 1.07f))
                             .onFocusChanged { isFocused = it.isFocused }
                             .onSelectKey(watchNextEpisode)
                             .border(
-                                width = 3.dp,
+                                width = 2.dp,
                                 color = if (isFocused) Color.White else Color.Transparent,
                                 shape = CircleShape
                             )
