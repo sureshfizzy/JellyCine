@@ -62,22 +62,25 @@ import com.jellycine.resources.jellycine_logo
 import com.jellycine.resources.search_result_unknown_title
 import com.jellycine.util.image.imageTagFor
 import com.jellycine.util.platformBitmapConfig
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import com.jellycine.ui.theme.AppColors
 
-private data class FeatureCardImages(
+data class FeatureCardImages(
     val lowBackdropUrl: String?,
     val backdropUrl: String?,
     val logoUrl: String?,
     val versionKey: String? = null
 )
+
+class FeatureHeroState {
+    val imageCacheByItemId = mutableStateMapOf<String, FeatureCardImages>()
+    val preloadedItemIds = mutableStateListOf<String>()
+    val shownItemsByCategory = mutableMapOf<String, List<BaseItemDto>>()
+}
 
 private val TOP_BAR_CLEARANCE = 80.dp
 
@@ -87,6 +90,7 @@ fun FeatureTab(
     imageHeaders: Map<String, String>,
     modifier: Modifier = Modifier,
     featuredItems: List<BaseItemDto> = emptyList(),
+    lastShownItems: List<BaseItemDto> = emptyList(),
     isLoading: Boolean = true,
     error: String? = null,
     selectedCategory: String = HomeCategory.HOME,
@@ -96,6 +100,8 @@ fun FeatureTab(
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
     trailerPlayer: (@Composable (url: String, modifier: Modifier, onCompleted: () -> Unit) -> Unit)? = null,
+    onFeaturedShown: ((List<BaseItemDto>) -> Unit)? = null,
+    heroState: FeatureHeroState = remember { FeatureHeroState() },
     topBar: @Composable () -> Unit = {}
 ) {
     val context = LocalPlatformContext.current
@@ -116,25 +122,40 @@ fun FeatureTab(
         screenHeight
     ) { LazyListState() }
     val featuredFlingBehavior = rememberSnapFlingBehavior(lazyListState = featuredRowState)
-    val imageCacheByItemId = remember { mutableStateMapOf<String, FeatureCardImages>() }
-    val preloadedItemIds = remember { mutableStateListOf<String>() }
-    var stableFeaturedItems by remember(selectedCategory) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
+    val imageCacheByItemId = heroState.imageCacheByItemId
+    val preloadedItemIds = heroState.preloadedItemIds
+    val seededItems = remember(selectedCategory) {
+        (heroState.shownItemsByCategory[selectedCategory] ?: lastShownItems).filter(::hasFeatureHeroAssets)
+    }
+    var stableFeaturedItems by remember(selectedCategory) { mutableStateOf(seededItems) }
+    var seedWaitExpired by remember(selectedCategory) {
+        mutableStateOf(seededItems.isEmpty() || seededItems.first().id.orEmpty() in preloadedItemIds)
+    }
+    LaunchedEffect(seededItems) {
+        if (seededItems.isEmpty()) return@LaunchedEffect
+        delay(1_500L)
+        seedWaitExpired = true
+    }
     val metadataQualifiedFeaturedItems = remember(featuredItems) {
         derivedStateOf {
             featuredItems.filter(::hasFeatureHeroAssets)
         }
     }
-    val visibleRealIndex by remember(featuredRowState) {
+    val centeredCardIndex by remember(featuredRowState) {
         derivedStateOf {
-            val size = stableFeaturedItems.size
-            if (size == 0) -1 else featuredRowState.firstVisibleItemIndex % size
+            val layoutInfo = featuredRowState.layoutInfo
+            if (layoutInfo.visibleItemsInfo.isEmpty()) return@derivedStateOf featuredRowState.firstVisibleItemIndex
+            val viewportCenter = layoutInfo.viewportStartOffset + layoutInfo.viewportSize.width / 2
+            layoutInfo.visibleItemsInfo.minByOrNull { item ->
+                val itemCenter = item.offset + item.size / 2
+                abs(itemCenter - viewportCenter)
+            }?.index ?: featuredRowState.firstVisibleItemIndex
         }
     }
     val resolvedFeaturedItems = remember(
         metadataQualifiedFeaturedItems.value,
         stableFeaturedItems,
-        preloadedItemIds.size,
-        visibleRealIndex
+        preloadedItemIds.size
     ) {
         derivedStateOf {
             val targetItems = metadataQualifiedFeaturedItems.value
@@ -142,10 +163,11 @@ fun FeatureTab(
             if (stableFeaturedItems.isEmpty()) return@derivedStateOf targetItems
 
             val stableSize = stableFeaturedItems.size
+            val heldIndices = featuredRowState.layoutInfo.visibleItemsInfo.map { it.index % stableSize }.toSet()
             buildList(stableSize) {
                 for (i in 0 until stableSize) {
                     val target = targetItems.getOrNull(i)
-                    if (target != null && target.id.orEmpty() in preloadedItemIds && i != visibleRealIndex) {
+                    if (target != null && target.id.orEmpty() in preloadedItemIds && i !in heldIndices) {
                         add(target)
                     } else {
                         add(stableFeaturedItems[i])
@@ -155,12 +177,28 @@ fun FeatureTab(
         }
     }
 
-    LaunchedEffect(metadataQualifiedFeaturedItems.value, preloadedItemIds.size) {
+    LaunchedEffect(metadataQualifiedFeaturedItems.value, preloadedItemIds.size, centeredCardIndex) {
         val targetItems = metadataQualifiedFeaturedItems.value
         if (targetItems.isNotEmpty() && targetItems.all { it.id.orEmpty() in preloadedItemIds }) {
-            stableFeaturedItems = targetItems
+            stableFeaturedItems = if (stableFeaturedItems.size == targetItems.size) {
+                resolvedFeaturedItems.value
+            } else {
+                targetItems
+            }
         }
     }
+
+    LaunchedEffect(resolvedFeaturedItems.value, centeredCardIndex) {
+        val shown = resolvedFeaturedItems.value
+        if (shown.isEmpty() || !shown.all { it.id.orEmpty() in preloadedItemIds }) return@LaunchedEffect
+        val index = centeredCardIndex % shown.size
+        val rotated = shown.drop(index) + shown.take(index)
+        heroState.shownItemsByCategory[selectedCategory] = rotated
+        onFeaturedShown?.invoke(rotated)
+    }
+
+    val seedGateActive = !seedWaitExpired && resolvedFeaturedItems.value.isNotEmpty() &&
+        resolvedFeaturedItems.value[centeredCardIndex % resolvedFeaturedItems.value.size].id.orEmpty() !in preloadedItemIds
 
     val featuredKeys = remember(resolvedFeaturedItems.value) {
         resolvedFeaturedItems.value.indices.map { it.toString() }
@@ -210,17 +248,6 @@ fun FeatureTab(
     val heroCardWidth = remember(screenWidth, heroSizing) {
         heroSizing.compactCardWidth(screenWidth)
     }
-    val centeredCardIndex by remember(featuredRowState) {
-        derivedStateOf {
-            val layoutInfo = featuredRowState.layoutInfo
-            if (layoutInfo.visibleItemsInfo.isEmpty()) return@derivedStateOf featuredRowState.firstVisibleItemIndex
-            val viewportCenter = layoutInfo.viewportStartOffset + layoutInfo.viewportSize.width / 2
-            layoutInfo.visibleItemsInfo.minByOrNull { item ->
-                val itemCenter = item.offset + item.size / 2
-                abs(itemCenter - viewportCenter)
-            }?.index ?: featuredRowState.firstVisibleItemIndex
-        }
-    }
     val carouselSidePadding = remember(screenWidth, heroSizing, heroCardWidth) {
         heroSizing.carouselSidePadding(screenWidth, heroCardWidth)
     }
@@ -234,11 +261,12 @@ fun FeatureTab(
     }
 
     LaunchedEffect(metadataQualifiedFeaturedItems.value) {
-        if (metadataQualifiedFeaturedItems.value.isEmpty()) return@LaunchedEffect
+        val preloadItems = (seededItems + metadataQualifiedFeaturedItems.value).distinctBy { it.id }
+        if (preloadItems.isEmpty()) return@LaunchedEffect
 
         val imageLoader = SingletonImageLoader.get(context)
         coroutineScope {
-            metadataQualifiedFeaturedItems.value.forEach { item ->
+            preloadItems.forEach { item ->
                 val itemId = item.id ?: return@forEach
                 val versionKey = listOfNotNull(
                     item.imageTagFor(imageType = "Backdrop", targetItemId = itemId),
@@ -248,6 +276,10 @@ fun FeatureTab(
                 if (cachedImages != null && cachedImages.versionKey == versionKey) return@forEach
 
                 launch(ioDispatcher) {
+                    val firstId = seededItems.firstOrNull()?.id
+                    if (firstId != null && itemId != firstId) {
+                        withTimeoutOrNull(2_000L) { snapshotFlow { firstId in preloadedItemIds }.first { it } }
+                    }
                     val backdropTag = item.imageTagFor(
                         imageType = "Backdrop",
                         targetItemId = itemId
@@ -405,6 +437,11 @@ fun FeatureTab(
                 .height(heroViewportHeight)
         ) {
             when {
+                seedGateActive ->
+                    FeatureHeroSkeleton(
+                        heroHeight = heroHeight,
+                        modifier = Modifier.padding(top = heroSizing.carouselTopPadding)
+                    )
                 resolvedFeaturedItems.value.isNotEmpty() -> {
                     LazyRow(
                         state = featuredRowState,
@@ -727,7 +764,6 @@ private fun FeatureHeroCard(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.18f),
                                 0.50f to Color.Transparent,
                                 0.78f to Color.Black.copy(alpha = heroSizing.lowerGradientAlpha),
                                 1.0f to Color.Black.copy(alpha = 0.9f)

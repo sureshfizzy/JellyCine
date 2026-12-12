@@ -517,12 +517,6 @@ fun Dashboard(
             )
         }
 
-        LaunchedEffect(featuredQuery.data?.hashCode(), selectedCategory, isNetworkAvailable) {
-            if (selectedCategory != HomeCategory.HOME || !isNetworkAvailable) return@LaunchedEffect
-            val items = featuredQuery.data ?: return@LaunchedEffect
-            mediaRepository.persistHomeSnapshot(featuredHomeItems = items)
-        }
-
         LaunchedEffect(homeLibraryBurstQuery.data?.hashCode(), isNetworkAvailable) {
             if (!isNetworkAvailable) return@LaunchedEffect
             val sections = homeLibraryBurstQuery.data ?: return@LaunchedEffect
@@ -584,6 +578,7 @@ fun Dashboard(
                     item(key = "feature_tab") {
                         FeatureTab(
                             featuredItems = FeaturedItems,
+                            lastShownItems = persistedFeaturedItems,
                             isLoading = featuredQuery.isLoading && FeaturedItems.isEmpty(),
                             error = featuredQuery.error,
                             selectedCategory = selectedCategory,
@@ -604,6 +599,11 @@ fun Dashboard(
                             onHeroZoneFocused = {
                                 onHomeReturnTargetChanged?.invoke(heroActionEntryFocusRequester)
                                 scope.launch { lazyColumnState.animateScrollToItem(0) }
+                            },
+                            onFeaturedShown = { items ->
+                                if (selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
+                                    scope.launch { mediaRepository.persistHomeSnapshot(featuredHomeItems = items) }
+                                }
                             }
                         )
                     }

@@ -49,6 +49,7 @@ private data class FeatureCardImages(
 fun FeatureTab(
     modifier: Modifier = Modifier,
     featuredItems: List<BaseItemDto> = emptyList(),
+    lastShownItems: List<BaseItemDto> = emptyList(),
     isLoading: Boolean = true,
     error: String? = null,
     selectedCategory: String = HomeCategory.HOME,
@@ -62,7 +63,8 @@ fun FeatureTab(
     initialChipFocusRequester: FocusRequester? = null,
     heroActionFocusRequester: FocusRequester? = null,
     contentFocusRequester: FocusRequester? = null,
-    onHeroZoneFocused: (() -> Unit)? = null
+    onHeroZoneFocused: (() -> Unit)? = null,
+    onFeaturedShown: ((List<BaseItemDto>) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
@@ -72,7 +74,14 @@ fun FeatureTab(
     val favoriteById = remember { mutableStateMapOf<String, Boolean>() }
     val imageCacheByItemId = remember { mutableStateMapOf<String, FeatureCardImages>() }
     val preloadedItemIds = remember { mutableStateListOf<String>() }
-    var stableFeaturedItems by remember(selectedCategory) { mutableStateOf<List<BaseItemDto>>(emptyList()) }
+    val seededItems = remember(selectedCategory) { lastShownItems.filter(::hasFeatureHeroAssets) }
+    var stableFeaturedItems by remember(selectedCategory) { mutableStateOf(seededItems) }
+    var seedWaitExpired by remember(selectedCategory) { mutableStateOf(seededItems.isEmpty()) }
+    LaunchedEffect(seededItems) {
+        if (seededItems.isEmpty()) return@LaunchedEffect
+        delay(1_500L)
+        seedWaitExpired = true
+    }
     val metadataQualifiedFeaturedItems = remember(featuredItems) {
         derivedStateOf {
             featuredItems.filter(::hasFeatureHeroAssets)
@@ -86,23 +95,30 @@ fun FeatureTab(
                 }
         }
     }
+    var currentHeroIndex by rememberSaveable(selectedCategory) { mutableStateOf(0) }
     val resolvedFeaturedItems = remember(
         metadataQualifiedFeaturedItems.value,
         stableFeaturedItems,
-        currentAssetsReady
+        preloadedItemIds.size,
+        currentHeroIndex
     ) {
         derivedStateOf {
             val targetItems = metadataQualifiedFeaturedItems.value
             if (targetItems.isEmpty()) return@derivedStateOf stableFeaturedItems
-            if (currentAssetsReady) return@derivedStateOf targetItems
             if (stableFeaturedItems.isEmpty()) return@derivedStateOf targetItems
-            stableFeaturedItems
+            if (stableFeaturedItems.size != targetItems.size) return@derivedStateOf stableFeaturedItems
+            stableFeaturedItems.mapIndexed { index, shown ->
+                val target = targetItems[index]
+                if (index != currentHeroIndex && target.id.orEmpty() in preloadedItemIds) target else shown
+            }
         }
     }
 
-    LaunchedEffect(currentAssetsReady, metadataQualifiedFeaturedItems.value) {
-        if (currentAssetsReady && metadataQualifiedFeaturedItems.value.isNotEmpty()) {
-            stableFeaturedItems = metadataQualifiedFeaturedItems.value
+    LaunchedEffect(currentAssetsReady, resolvedFeaturedItems.value) {
+        if (stableFeaturedItems.isEmpty()) {
+            if (currentAssetsReady) stableFeaturedItems = metadataQualifiedFeaturedItems.value
+        } else if (resolvedFeaturedItems.value != stableFeaturedItems) {
+            stableFeaturedItems = resolvedFeaturedItems.value
         }
     }
 
@@ -124,14 +140,13 @@ fun FeatureTab(
     val configuration = LocalConfiguration.current
     val heroHeight = (configuration.screenHeightDp.dp * 0.62f).coerceIn(380.dp, 620.dp)
 
-    var currentHeroIndex by rememberSaveable(selectedCategory) { mutableStateOf(0) }
-
     LaunchedEffect(metadataQualifiedFeaturedItems.value) {
-        if (metadataQualifiedFeaturedItems.value.isEmpty()) return@LaunchedEffect
+        val preloadItems = (seededItems + metadataQualifiedFeaturedItems.value).distinctBy { it.id }
+        if (preloadItems.isEmpty()) return@LaunchedEffect
 
         val imageLoader = context.imageLoader
         coroutineScope {
-            metadataQualifiedFeaturedItems.value.forEach { item ->
+            preloadItems.forEach { item ->
                 val itemId = item.id ?: return@forEach
                 val versionKey = listOfNotNull(
                     item.imageTagFor(imageType = "Backdrop", targetItemId = itemId),
@@ -141,6 +156,10 @@ fun FeatureTab(
                 if (cachedImages != null && cachedImages.versionKey == versionKey) return@forEach
 
                 launch(Dispatchers.IO) {
+                    val firstId = seededItems.firstOrNull()?.id
+                    if (firstId != null && itemId != firstId) {
+                        withTimeoutOrNull(2_000L) { snapshotFlow { firstId in preloadedItemIds }.first { it } }
+                    }
                     val backdropTag = item.imageTagFor(
                         imageType = "Backdrop",
                         targetItemId = itemId
@@ -249,8 +268,11 @@ fun FeatureTab(
         }
     }
 
-    LaunchedEffect(featuredKeys, isLoading, resolvedFeaturedItems.value.size) {
-        if (autoScroll || isLoading) return@LaunchedEffect
+    val seedGateActive = !seedWaitExpired &&
+        resolvedFeaturedItems.value.getOrNull(currentHeroIndex)?.id.orEmpty() !in preloadedItemIds
+
+    LaunchedEffect(featuredKeys, isLoading, resolvedFeaturedItems.value.size, seedGateActive) {
+        if (autoScroll || isLoading || seedGateActive) return@LaunchedEffect
         if (resolvedFeaturedItems.value.isNotEmpty()) {
             autoScroll = true
             try {
@@ -275,7 +297,14 @@ fun FeatureTab(
         }
     }
 
-    LaunchedEffect(featuredKeys, isLoading, autoScroll, autoplayTrailersEnabled, currentHeroIndex, localizedTrailerUrl) {
+    LaunchedEffect(resolvedFeaturedItems.value, currentHeroIndex) {
+        val shown = resolvedFeaturedItems.value
+        if (shown.isEmpty() || !shown.all { it.id.orEmpty() in preloadedItemIds }) return@LaunchedEffect
+        val index = currentHeroIndex.coerceIn(0, shown.lastIndex)
+        onFeaturedShown?.invoke(shown.drop(index) + shown.take(index))
+    }
+
+    LaunchedEffect(featuredKeys, stableFeaturedItems, isLoading, autoScroll, autoplayTrailersEnabled, currentHeroIndex, localizedTrailerUrl) {
         trailerCompleted = false
         if (isLoading || !autoScroll) return@LaunchedEffect
         val hasTrailer = autoplayTrailersEnabled && (
@@ -287,7 +316,11 @@ fun FeatureTab(
         } else {
             delay(10_000L)
         }
-        if (resolvedFeaturedItems.value.size > 1) {
+        val pendingItems = metadataQualifiedFeaturedItems.value
+        if (currentAssetsReady && pendingItems.isNotEmpty() && pendingItems.size != stableFeaturedItems.size) {
+            stableFeaturedItems = pendingItems
+            currentHeroIndex = 0
+        } else if (resolvedFeaturedItems.value.size > 1) {
             currentHeroIndex = (currentHeroIndex + 1) % resolvedFeaturedItems.value.size
         }
     }
@@ -302,6 +335,7 @@ fun FeatureTab(
                 .height(heroHeight)
         ) {
             when {
+                seedGateActive -> FeatureHeroSkeleton(heroHeight = heroHeight)
                 resolvedFeaturedItems.value.isNotEmpty() -> {
                     val activeItem = resolvedFeaturedItems.value.getOrNull(currentHeroIndex)
                     if (activeItem != null) {
@@ -645,19 +679,6 @@ private fun FeatureHeroCard(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.25f))
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.60f),
-                                0.10f to Color.Black.copy(alpha = 0.30f),
-                                0.22f to Color.Transparent
-                            )
-                        )
-                    )
             )
             Box(
                 modifier = Modifier

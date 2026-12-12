@@ -68,6 +68,7 @@ fun Dashboard(
     val preferences = remember { Preferences(context) }
     val authRepository = remember { com.jellycine.data.repository.AuthRepositoryProvider.getInstance(context) }
     val scope = rememberCoroutineScope()
+    val featureHeroState = remember { FeatureHeroState() }
     val serverSwitchViewModel: ServerSwitchViewModel = viewModel {
         ServerSwitchViewModel(context.applicationContext as android.app.Application)
     }
@@ -594,12 +595,6 @@ fun Dashboard(
             )
         }
 
-        LaunchedEffect(featuredQuery.data?.hashCode(), selectedCategory, isNetworkAvailable) {
-            if (selectedCategory != HomeCategory.HOME || !isNetworkAvailable) return@LaunchedEffect
-            val items = featuredQuery.data ?: return@LaunchedEffect
-            mediaRepository.persistHomeSnapshot(featuredHomeItems = items)
-        }
-
         LaunchedEffect(homeLibraryBurstQuery.data?.hashCode(), isNetworkAvailable) {
             if (!isNetworkAvailable) return@LaunchedEffect
             val sections = homeLibraryBurstQuery.data ?: return@LaunchedEffect
@@ -670,6 +665,8 @@ fun Dashboard(
                             mediaRepository = mediaRepository,
                             imageHeaders = featureImageHeaders,
                             featuredItems = FeaturedItems,
+                            lastShownItems = persistedFeaturedItems,
+                            heroState = featureHeroState,
                             isLoading = featuredQuery.isLoading && FeaturedItems.isEmpty(),
                             error = featuredQuery.error,
                             selectedCategory = selectedCategory,
@@ -678,6 +675,11 @@ fun Dashboard(
                             trailerLanguage = trailerLanguage,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
+                            onFeaturedShown = { items ->
+                                if (selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
+                                    scope.launch { mediaRepository.persistHomeSnapshot(featuredHomeItems = items) }
+                                }
+                            },
                             trailerPlayer = { url, modifier, onCompleted ->
                                 InlineTrailerPlayer(
                                     trailerUrl = url,
