@@ -28,6 +28,7 @@ import com.jellycine.app.ui.screens.dashboard.memory.*
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.resources.*
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
 import com.jellycine.ui.screens.screentime.*
 import com.jellycine.ui.theme.AppColors
@@ -117,7 +118,13 @@ internal fun ScreenTime(
                             hourFilter = null
                             viewModel.shiftRange(state, step)
                         }
-                        if (stats != null && !state.isLoading) {
+                        if (state.isLoading) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                repeat(3) { SkeletonBlock(Modifier.weight(1f).height(84.dp), CardShape) }
+                            }
+                            SkeletonBlock(Modifier.fillMaxWidth().height(150.dp), CardShape)
+                            SkeletonBlock(Modifier.fillMaxWidth().height(110.dp), CardShape)
+                        } else if (stats != null) {
                             val totals = watchTotals(stats, filtered, dayFilter != null || hourFilter != null)
 
                             Row(
@@ -146,8 +153,9 @@ internal fun ScreenTime(
                     }
                     Column(Modifier.weight(1f)) {
                         if (state.isLoading) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = Color.White)
+                            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SkeletonBlock(Modifier.padding(bottom = 2.dp).width(140.dp).height(18.dp), PillShape)
+                                repeat(6) { SkeletonBlock(Modifier.fillMaxWidth().height(64.dp), CardShape) }
                             }
                         } else if (state.items.isEmpty()) {
                             Column(

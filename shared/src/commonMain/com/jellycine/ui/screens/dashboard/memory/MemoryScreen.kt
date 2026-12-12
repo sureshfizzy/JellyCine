@@ -78,7 +78,10 @@ fun MemoryScreen(
                 }
             )
         }
-        if (state.isLoading) return@LazyColumn
+        if (state.isLoading) {
+            item(key = "skeleton") { MemorySkeleton() }
+            return@LazyColumn
+        }
 
         if (state.history.isEmpty()) item(key = "empty") { EmptyMemory() }
         if (state.onThisDay.isNotEmpty()) {
@@ -140,6 +143,29 @@ private fun PosterTile(
             item.title, fontSize = 11.sp, color = Color.White, minLines = 2, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun SkeletonBlock(modifier: Modifier, shape: Shape = CardShape) {
+    Box(modifier.clip(shape)) { ShimmerEffect(Modifier.fillMaxSize()) }
+}
+
+@Composable
+private fun MemorySkeleton() {
+    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SkeletonBlock(Modifier.padding(horizontal = 16.dp).width(140.dp).height(20.dp), Pill)
+        SkeletonBlock(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(96.dp))
+    }
+    Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SkeletonBlock(Modifier.padding(horizontal = 16.dp).width(100.dp).height(20.dp), Pill)
+        Card {
+            SkeletonBlock(Modifier.fillMaxWidth(0.5f).height(20.dp), Pill)
+            SkeletonBlock(Modifier.padding(top = 12.dp).fillMaxWidth().height(12.dp), Pill)
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(3) { SkeletonBlock(Modifier.weight(1f).aspectRatio(2f / 3f)) }
+            }
+        }
     }
 }
 

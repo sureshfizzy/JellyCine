@@ -25,6 +25,7 @@ import com.jellycine.app.ui.screens.detail.focusLift
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.resources.*
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
 import com.jellycine.ui.screens.dashboard.memory.*
 import com.jellycine.ui.screens.screentime.*
@@ -52,6 +53,11 @@ internal fun Modifier.focusSurface(
         .clip(shape)
         .border(2.dp, if (focused) focusBorder else idleBorder, shape)
         .clickable(interactionSource = null, indication = null, onClick = onClick)
+}
+
+@Composable
+internal fun SkeletonBlock(modifier: Modifier, shape: Shape = PosterShape) {
+    Box(modifier.clip(shape)) { ShimmerEffect(Modifier.fillMaxSize()) }
 }
 
 @Composable
@@ -127,7 +133,8 @@ fun Memory(
             ) {
                 Column(Modifier.width(292.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ScreenTimeCard(state.screenTime, state.isLoading, onOpenScreenTime)
-                    if (!state.isLoading) TasteCard(
+                    if (state.isLoading) SkeletonBlock(Modifier.weight(1f).fillMaxWidth(), CardShape)
+                    else TasteCard(
                         summary = summary,
                         taste = taste,
                         picker = picker,
@@ -139,6 +146,13 @@ fun Memory(
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (state.isLoading) {
+                        SkeletonBlock(Modifier.fillMaxWidth().height(220.dp), CardShape)
+                        SkeletonBlock(Modifier.width(160.dp).height(18.dp), PillShape)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            repeat(PICK_COUNT) { SkeletonBlock(Modifier.weight(1f).aspectRatio(2f / 3f)) }
+                        }
+                    }
                     if (!state.isLoading && state.history.isEmpty()) {
                         Column {
                             Text(stringResource(Res.string.memory_empty_title), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -219,14 +233,17 @@ private fun ScreenTimeCard(summary: ScreenTimeUiState?, loading: Boolean, onOpen
                     stringResource(Res.string.settings_screen_time),
                     summary?.let { stringResource(it.period.labels.title) }
                 ).joinToString(" · "),
-                fontSize = 12.sp,
-                color = AppColors.SecondaryText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
                 modifier = Modifier.weight(1f)
             )
             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = AppColors.SecondaryText, modifier = Modifier.size(18.dp))
         }
         if (loading) {
-            CircularProgressIndicator(color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
+            SkeletonBlock(Modifier.width(120.dp).height(28.dp), PillShape)
+            SkeletonBlock(Modifier.fillMaxWidth(0.7f).height(18.dp), PillShape)
+            SkeletonBlock(Modifier.fillMaxWidth().height(32.dp))
             return@Column
         }
         if (summary == null || stats == null) {
