@@ -7,16 +7,19 @@ import android.os.*
 import androidx.activity.*
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import com.jellycine.locale.AppLanguageManager
 import com.jellycine.ui.theme.JellyCineTheme
@@ -83,16 +86,31 @@ class JellyCineActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val splashViewModel: SplashViewModel = viewModel { SplashViewModel(applicationContext) }
-                    val shouldShowSplash by splashViewModel.shouldShowSplash.collectAsState()
+                    var shouldShowSplash by rememberSaveable { mutableStateOf(true) }
+                    var splashExiting by remember { mutableStateOf(false) }
+                    val homeReveal by animateFloatAsState(
+                        targetValue = if (splashExiting || !shouldShowSplash) 1f else 0f,
+                        animationSpec = tween(durationMillis = 500, delayMillis = 100, easing = FastOutSlowInEasing),
+                        label = "homeReveal"
+                    )
+                    val homeRisePx = with(LocalDensity.current) { 18.dp.toPx() }
 
                     Box(modifier = Modifier.fillMaxSize()) {
-                        AppNavigation()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = homeReveal
+                                    translationY = (1f - homeReveal) * homeRisePx
+                                }
+                        ) {
+                            AppNavigation()
+                        }
                         if (shouldShowSplash) {
                             SplashScreen(
-                                onSplashComplete = {
-                                    splashViewModel.onSplashComplete()
-                                }
+                                compact = true,
+                                onExit = { splashExiting = true },
+                                onSplashComplete = { shouldShowSplash = false }
                             )
                         } 
                     }

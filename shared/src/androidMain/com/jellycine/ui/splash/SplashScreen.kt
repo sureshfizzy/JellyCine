@@ -17,9 +17,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
+    compact: Boolean = false,
+    onExit: () -> Unit = {},
     onSplashComplete: () -> Unit
 ) {
     var animationPhase by remember { mutableIntStateOf(0) }
+    var exiting by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     
     val logoAlpha by animateFloatAsState(
@@ -46,6 +49,12 @@ fun SplashScreen(
         label = "logoRotationY"
     )
     
+    val exitAlpha by animateFloatAsState(
+        targetValue = if (exiting) 0f else 1f,
+        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        label = "exitAlpha"
+    )
+
     val textAlpha by animateFloatAsState(
         targetValue = if (animationPhase >= 2) 1f else 0f,
         animationSpec = tween(600, easing = FastOutSlowInEasing),
@@ -53,6 +62,16 @@ fun SplashScreen(
     )
 
     LaunchedEffect(Unit) {
+        if (compact) {
+            delay(100)
+            animationPhase = 1
+            delay(1400)
+            exiting = true
+            onExit()
+            delay(350)
+            onSplashComplete()
+            return@LaunchedEffect
+        }
         delay(200)
         animationPhase = 1
         delay(800)
@@ -64,6 +83,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .alpha(exitAlpha)
             .background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
@@ -109,31 +129,33 @@ fun SplashScreen(
                 )
             }
             
-            Spacer(modifier = Modifier.height(24.dp))
+            if (!compact) {
+                Spacer(modifier = Modifier.height(24.dp))
             
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "JellyCine",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.Black.copy(alpha = 0.3f),
-                    modifier = Modifier
-                        .alpha(textAlpha)
-                        .graphicsLayer(
-                            translationX = 2.dp.value,
-                            translationY = 2.dp.value
-                        )
-                )
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "JellyCine",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Black.copy(alpha = 0.3f),
+                        modifier = Modifier
+                            .alpha(textAlpha)
+                            .graphicsLayer(
+                                translationX = 2.dp.value,
+                                translationY = 2.dp.value
+                            )
+                    )
                 
-                Text(
-                    text = "JellyCine",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White,
-                    modifier = Modifier.alpha(textAlpha)
-                )
+                    Text(
+                        text = "JellyCine",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        modifier = Modifier.alpha(textAlpha)
+                    )
+                }
             }
         }
     }
