@@ -1,67 +1,33 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package com.jellycine.app.ui.screens.dashboard.media
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.focus.onFocusChanged
-import com.jellycine.ui.components.common.ShimmerPosterCard
-import com.jellycine.ui.components.common.ShimmerPosterRail
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
-import com.jellycine.data.model.AwardDefinition
-import com.jellycine.data.model.AwardRefsState
-import com.jellycine.data.model.AwardRow
-import com.jellycine.data.model.AwardTitleRef
-import com.jellycine.data.model.AwardsCatalog
-import com.jellycine.data.model.BaseItemDto
-import com.jellycine.data.model.SeerrRecommendationTitle
-import com.jellycine.data.model.toSeerDetailItem
+import com.jellycine.app.ui.screens.dashboard.home.ViewAllCard
+import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.AwardsRepository
+import com.jellycine.ui.components.common.*
 import com.jellycine.ui.theme.AppColors
 
 internal enum class DiscoverFeed { RECOMMENDATIONS, WATCHED, AWARDS }
@@ -119,7 +85,17 @@ internal fun AwardsContent(
         onBackChange(if (backStack.isNotEmpty()) pop else null)
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    val contentFocus = remember { FocusRequester() }
+    var firstView by remember { mutableStateOf(true) }
+    LaunchedEffect(current, state != null) {
+        if (firstView) {
+            firstView = false
+        } else if (state != null) {
+            runCatching { contentFocus.requestFocus() }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize().focusRequester(contentFocus).focusGroup()) {
         when (val view = current) {
             AwardView.Browse -> BrowseScreen(
                 awards = awards,
@@ -333,45 +309,49 @@ private fun CategoryRail(
             .fillMaxWidth()
             .padding(top = 12.dp, bottom = 4.dp)
     ) {
-        var headerFocused by remember { mutableStateOf(false) }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { headerFocused = it.isFocused }
-                .background(if (headerFocused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-                .clickable(onClick = onViewAll)
-                .padding(start = 16.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.72f),
-                modifier = Modifier.padding(start = 4.dp).size(18.dp)
-            )
-        }
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp)
+        )
 
         if (resolved == null) {
             RailLoading()
         } else {
+            val rowEntryFocusRequester = remember { FocusRequester() }
             LazyRow(
+                modifier = Modifier.focusRestorer(rowEntryFocusRequester).focusGroup(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 itemsIndexed(
                     items = resolved,
                     key = { index, item -> "${item.mediaType}:${item.tmdbId}_$index" }
-                ) { _, item ->
-                    AwardTvCard(item = item, onClick = { onItemClick(item.toAwardClickItem()) })
+                ) { index, item ->
+                    val returnTarget = rememberTvReturnTarget("awards:$title:${item.mediaType}:${item.tmdbId}")
+                    AwardTvCard(
+                        item = item,
+                        modifier = returnTarget.modifier
+                            .then(if (index == 0) Modifier.focusRequester(rowEntryFocusRequester) else Modifier),
+                        onClick = {
+                            returnTarget.markSelected()
+                            onItemClick(item.toAwardClickItem())
+                        }
+                    )
+                }
+                item(key = "view_all") {
+                    val returnTarget = rememberTvReturnTarget("awards_view_all:$title")
+                    ViewAllCard(
+                        modifier = returnTarget.modifier,
+                        onClick = {
+                            returnTarget.markSelected()
+                            onViewAll()
+                        }
+                    )
                 }
             }
         }
@@ -392,18 +372,20 @@ private fun TitleGrid(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
             userScrollEnabled = false
         ) {
-            gridItems(List(12) { it }) { ShimmerPosterCard(width = 116.dp) }
+            items(List(12) { it }) { ShimmerPosterCard(width = 112.dp) }
         }
         return
     }
+    val gridFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { gridFocus.requestFocus() } }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 110.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().focusRequester(gridFocus),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp)
     ) {
-        gridItems(
+        items(
             items = items,
             key = { item -> "${item.mediaType}:${item.tmdbId}:${item.roleLabel ?: ""}" }
         ) { item ->
@@ -415,23 +397,26 @@ private fun TitleGrid(
 @Composable
 private fun AwardTvCard(
     item: SeerrRecommendationTitle,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val posterUrl = remember(item.posterUrl) { item.posterUrl?.takeIf { it.isNotBlank() } }
-    val cardShape = RoundedCornerShape(10.dp)
+    val cardShape = RoundedCornerShape(12.dp)
     var isFocused by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .width(116.dp)
-            .onFocusChanged { isFocused = it.isFocused }
-            .clickable(onClick = onClick)
+        modifier = Modifier.width(112.dp)
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().height(166.dp),
+            onClick = onClick,
+            modifier = modifier
+                .fillMaxWidth()
+                .height(166.dp)
+                .onFocusChanged { isFocused = it.isFocused },
             shape = cardShape,
             border = if (isFocused) BorderStroke(3.dp, Color.White) else null,
-            colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceRaised)
+            colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceRaised),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize().clip(cardShape)) {
                 if (posterUrl != null) {
@@ -457,22 +442,33 @@ private fun AwardTvCard(
             }
         }
 
-        Text(
-            text = item.title,
-            fontSize = 12.sp,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-        item.productionYear?.let { year ->
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                text = year.toString(),
-                fontSize = 10.sp,
-                color = Color.White.copy(alpha = 0.62f),
-                maxLines = 1
+                text = item.title,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
+            item.productionYear?.let { year ->
+                Text(
+                    text = year.toString(),
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 12.sp,
+                    lineHeight = 13.sp,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -492,7 +488,7 @@ private fun NavPillSection(
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
         )
         LazyRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
@@ -506,7 +502,7 @@ private fun NavPillSection(
 @Composable
 private fun PillRow(content: LazyListScope.() -> Unit) {
     LazyRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         content = content
@@ -534,7 +530,7 @@ private fun RailLoading() {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         userScrollEnabled = false
     ) {
-        items(count = 5) { ShimmerPosterCard(width = 116.dp) }
+        items(count = 5) { ShimmerPosterCard(width = 112.dp) }
     }
 }
 

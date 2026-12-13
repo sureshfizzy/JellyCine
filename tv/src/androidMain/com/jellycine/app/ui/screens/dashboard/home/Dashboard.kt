@@ -1242,7 +1242,7 @@ private fun BurstLibrarySection(
 }
 
 @Composable
-private fun ViewAllCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewAllCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     var isFocused by remember { mutableStateOf(false) }
 
     Card(

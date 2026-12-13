@@ -51,6 +51,7 @@ fun Discover(
     var sections by remember { mutableStateOf<List<RecommendationSectionUi>>(emptyList()) }
     var watchedSections by remember { mutableStateOf<List<RecommendationSectionUi>>(emptyList()) }
     var feed by rememberSaveable { mutableStateOf(DiscoverFeed.RECOMMENDATIONS) }
+    var focusFeedPill by remember { mutableStateOf(false) }
     var awardsHeaderTitle by remember { mutableStateOf<String?>(null) }
     var awardsBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     val showWatchedTab = feed == DiscoverFeed.WATCHED
@@ -160,7 +161,9 @@ fun Discover(
                             if (awardsBack == null) {
                                 DiscoverFeedPills(
                                     feed = feed,
-                                    onFeedChange = { feed = it }
+                                    onFeedChange = { feed = it; focusFeedPill = true },
+                                    requestFocus = focusFeedPill,
+                                    onFocusHandled = { focusFeedPill = false }
                                 )
                             }
                             AwardsContent(
@@ -181,7 +184,9 @@ fun Discover(
                             item(key = "discover_feed_pills") {
                                 DiscoverFeedPills(
                                     feed = feed,
-                                    onFeedChange = { feed = it }
+                                    onFeedChange = { feed = it; focusFeedPill = true },
+                                    requestFocus = focusFeedPill,
+                                    onFocusHandled = { focusFeedPill = false }
                                 )
                             }
 
@@ -217,7 +222,9 @@ fun Discover(
                         Column(modifier = Modifier.fillMaxSize()) {
                             DiscoverFeedPills(
                                 feed = feed,
-                                onFeedChange = { feed = it }
+                                onFeedChange = { feed = it; focusFeedPill = true },
+                                requestFocus = focusFeedPill,
+                                onFocusHandled = { focusFeedPill = false }
                             )
                             Box(modifier = Modifier.weight(1f)) {
                                 if (error != null) {
@@ -335,8 +342,17 @@ private suspend fun loadRecommendationFeed(mediaRepository: MediaRepository): Re
 @Composable
 private fun DiscoverFeedPills(
     feed: DiscoverFeed,
-    onFeedChange: (DiscoverFeed) -> Unit
+    onFeedChange: (DiscoverFeed) -> Unit,
+    requestFocus: Boolean,
+    onFocusHandled: () -> Unit
 ) {
+    val selectedFocus = remember { FocusRequester() }
+    if (requestFocus) {
+        LaunchedEffect(Unit) {
+            runCatching { selectedFocus.requestFocus() }
+            onFocusHandled()
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -351,7 +367,11 @@ private fun DiscoverFeedPills(
             DiscoverFeed.AWARDS to stringResource(R.string.dashboard_discover_awards)
         ).forEach { (tab, label) ->
             val selected = feed == tab
-            ToolbarChip(onClick = { onFeedChange(tab) }, isSelected = selected) { color ->
+            ToolbarChip(
+                onClick = { onFeedChange(tab) },
+                modifier = if (selected) Modifier.focusRequester(selectedFocus) else Modifier,
+                isSelected = selected
+            ) { color ->
                 ChipText(label, color)
             }
         }
