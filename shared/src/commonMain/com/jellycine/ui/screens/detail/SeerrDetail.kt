@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.*
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.resources.*
+import com.jellycine.ui.screens.dashboard.search.PillChip
 import com.jellycine.ui.components.common.fetchSeerTmdbPersonId
 import com.jellycine.util.image.logoImage
 import kotlinx.coroutines.*
@@ -491,7 +492,8 @@ internal suspend fun detailLogoImage(
 internal fun SeerrRequestDialogs(
     state: SeerrRequestUiState,
     itemName: String,
-    backdropImageUrl: String?
+    backdropImageUrl: String?,
+    tv: Boolean = false
 ) {
     state.requestOptions?.let { options ->
         SeerrRequestDialog(
@@ -500,6 +502,7 @@ internal fun SeerrRequestDialogs(
             options = options,
             initialRequest4K = state.preferredRequest,
             prefer4KRequest = state.prefer4KRequest,
+            tv = tv,
             onDismissRequest = state.onDismissRequestOptions,
             onConfirm = { selection ->
                 state.onHideRequestOptions()
@@ -511,10 +514,10 @@ internal fun SeerrRequestDialogs(
     state.requestErrorMessage?.let { message ->
         AlertDialog(
             onDismissRequest = state.onClearRequestError,
-            containerColor = AppColors.SurfaceNavy,
+            containerColor = if (tv) Color.Black else AppColors.SurfaceNavy,
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.92f),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(if (tv) 24.dp else 16.dp),
             title = {
                 Text(
                     text = stringResource(Res.string.detail_seerr_request_failed),
@@ -526,13 +529,21 @@ internal fun SeerrRequestDialogs(
                 Text(text = message)
             },
             confirmButton = {
-                TextButton(
-                    onClick = state.onClearRequestError,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = AppColors.CyanLight
+                if (tv) {
+                    PillChip(
+                        label = stringResource(Res.string.ok),
+                        selected = true,
+                        onClick = state.onClearRequestError
                     )
-                ) {
-                    Text(stringResource(Res.string.ok), fontWeight = FontWeight.SemiBold)
+                } else {
+                    TextButton(
+                        onClick = state.onClearRequestError,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = AppColors.CyanLight
+                        )
+                    ) {
+                        Text(stringResource(Res.string.ok), fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         )

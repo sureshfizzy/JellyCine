@@ -153,7 +153,8 @@ class SeerrDetailExtras internal constructor(
         SeerrRequestDialogs(
             state = requestState,
             itemName = item.name?.takeIf { it.isNotBlank() } ?: "Unknown",
-            backdropImageUrl = backdropImageUrl
+            backdropImageUrl = backdropImageUrl,
+            tv = tvDialog
         )
     }
 }

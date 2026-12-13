@@ -286,8 +286,8 @@ fun SeerrRequestActionButton(
     var focused by remember { mutableStateOf(false) }
     val chipFocused = chipStyle && focused
     Button(
-        onClick = onClick,
-        enabled = !isRequested && !isBusy,
+        onClick = { if (!isRequested && !isBusy) onClick() },
+        enabled = chipStyle || (!isRequested && !isBusy),
         modifier = modifier
             .chipLift(chipStyle, focused)
             .onFocusChanged { focused = it.hasFocus },

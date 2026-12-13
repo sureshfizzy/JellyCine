@@ -4,11 +4,12 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import com.jellycine.data.model.*
 import com.jellycine.resources.*
+import com.jellycine.ui.screens.dashboard.search.PillChip
 import com.jellycine.util.image.JellyfinPosterImage
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.theme.AppColors
@@ -28,6 +30,7 @@ internal fun SeerrRequestDialog(
     options: SeerrRequestOptions,
     initialRequest4K: Boolean = false,
     prefer4KRequest: Boolean = false,
+    tv: Boolean = false,
     onDismissRequest: () -> Unit,
     onConfirm: (SeerrRequestSelection) -> Unit
 ) {
@@ -67,6 +70,38 @@ internal fun SeerrRequestDialog(
     fun selectedSeasonNumbers() = selectedSeasons
         .takeIf { isSeriesRequest }
         ?.sorted()
+    val requestFocus = remember { FocusRequester() }
+    LaunchedEffect(tv) {
+        if (tv) runCatching { requestFocus.requestFocus() }
+    }
+    val confirm = {
+        val destination = selectedDestination
+        onConfirm(
+            SeerrRequestSelection(
+                serverId = if (request4K) null else destination?.id,
+                profileId = if (request4K) {
+                    null
+                } else {
+                    selectedProfileId ?: destination?.defaultQualityProfile()?.id
+                },
+                rootFolder = if (request4K) {
+                    null
+                } else {
+                    selectedRootFolder ?: destination?.defaultRootFolderOption()?.path
+                },
+                languageProfileId = if (request4K) null else destination?.defaultLanguageProfileId,
+                is4K = request4K,
+                seasons = selectedSeasonNumbers()
+            )
+        )
+    }
+    val requestLabel = if (isSeriesRequest && !canRequest) {
+        stringResource(Res.string.detail_seerr_select_seasons)
+    } else if (request4K) {
+        stringResource(Res.string.detail_seerr_request_4k)
+    } else {
+        stringResource(Res.string.detail_seerr_request)
+    }
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -74,12 +109,11 @@ internal fun SeerrRequestDialog(
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 960.dp)
-                .fillMaxWidth(0.96f)
+                .then(if (tv) Modifier.width(640.dp) else Modifier.widthIn(max = 960.dp).fillMaxWidth(0.96f))
                 .wrapContentHeight()
                 .padding(horizontal = 6.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = AppColors.SurfaceNavy,
+            shape = RoundedCornerShape(if (tv) 24.dp else 12.dp),
+            color = if (tv) Color.Black else AppColors.SurfaceNavy,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
         ) {
             Column(
@@ -94,14 +128,63 @@ internal fun SeerrRequestDialog(
                 )
 
                 if (options.canRequest4K && (!prefer4KRequest || request4K)) {
-                    Request4KToggle(
-                        checked = request4K,
-                        enabled = !prefer4KRequest,
-                        onCheckedChange = { request4K = it }
-                    )
+                    if (tv) {
+                        RequestChipRow(null, Modifier.padding(horizontal = 26.dp, vertical = 6.dp)) {
+                            PillChip(
+                                label = stringResource(Res.string.detail_seerr_request_1080p),
+                                selected = !request4K,
+                                enabled = !prefer4KRequest,
+                                onClick = { request4K = false }
+                            )
+                            PillChip(
+                                label = stringResource(Res.string.detail_seerr_request_4k),
+                                selected = request4K,
+                                enabled = !prefer4KRequest,
+                                onClick = { request4K = true }
+                            )
+                        }
+                    } else {
+                        Request4KToggle(
+                            checked = request4K,
+                            enabled = !prefer4KRequest,
+                            onCheckedChange = { request4K = it }
+                        )
+                    }
                 }
 
-                if (isSeriesRequest && options.seasons.isNotEmpty()) {
+                if (tv && isSeriesRequest && options.seasons.isNotEmpty()) {
+                    val requestable = options.seasons
+                        .filter { it.requestState == SeerrRequestState.NONE }
+                        .map { it.seasonNumber }
+                        .toSet()
+                    RequestChipRow(
+                        stringResource(Res.string.detail_seerr_season),
+                        Modifier.padding(horizontal = 26.dp, vertical = 6.dp)
+                    ) {
+                        options.seasons.forEach { season ->
+                            PillChip(
+                                label = stringResource(Res.string.detail_seerr_season_number, season.seasonNumber),
+                                selected = season.seasonNumber in selectedSeasons,
+                                enabled = season.requestState == SeerrRequestState.NONE,
+                                onClick = {
+                                    selectedSeasons = if (season.seasonNumber in selectedSeasons) {
+                                        selectedSeasons - season.seasonNumber
+                                    } else {
+                                        selectedSeasons + season.seasonNumber
+                                    }
+                                }
+                            )
+                        }
+                        if (requestable.size > 1) {
+                            val all = selectedSeasons.containsAll(requestable)
+                            PillChip(
+                                label = stringResource(Res.string.view_all_filter_all),
+                                selected = all,
+                                onClick = { selectedSeasons = if (all) emptySet() else requestable }
+                            )
+                        }
+                    }
+                } else if (isSeriesRequest && options.seasons.isNotEmpty()) {
                     SeasonSelectionSection(
                         seasons = options.seasons,
                         selectedSeasons = selectedSeasons,
@@ -128,7 +211,7 @@ internal fun SeerrRequestDialog(
                     }
 
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                        modifier = Modifier.padding(horizontal = if (tv) 26.dp else 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
@@ -137,13 +220,14 @@ internal fun SeerrRequestDialog(
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = Color.White.copy(alpha = 0.76f),
+                            color = if (tv) Color.White else Color.White.copy(alpha = 0.76f),
                             fontWeight = FontWeight.Bold
                         )
 
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             AdvancedRequestFields(
-                                useRow = maxWidth >= 700.dp && visibleFieldCount > 1,
+                                useRow = !tv && maxWidth >= 700.dp && visibleFieldCount > 1,
+                                tv = tv,
                                 destination = selectedDestination,
                                 options = options,
                                 selectedProfileId = selectedProfileId,
@@ -166,70 +250,60 @@ internal fun SeerrRequestDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = onDismissRequest,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = Color.White.copy(alpha = 0.82f)
+                    if (tv) {
+                        PillChip(
+                            label = stringResource(Res.string.cancel),
+                            selected = false,
+                            onClick = onDismissRequest
                         )
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.cancel),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            fontWeight = FontWeight.SemiBold
+                        Spacer(modifier = Modifier.width(12.dp))
+                        PillChip(
+                            label = requestLabel,
+                            selected = true,
+                            enabled = canRequest,
+                            onClick = confirm,
+                            modifier = Modifier.focusRequester(requestFocus)
                         )
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Button(
-                        enabled = canRequest,
-                        onClick = {
-                            val destination = selectedDestination
-                            onConfirm(
-                                SeerrRequestSelection(
-                                    serverId = if (request4K) null else destination?.id,
-                                    profileId = if (request4K) {
-                                        null
-                                    } else {
-                                        selectedProfileId ?: destination?.defaultQualityProfile()?.id
-                                    },
-                                    rootFolder = if (request4K) {
-                                        null
-                                    } else {
-                                        selectedRootFolder ?: destination?.defaultRootFolderOption()?.path
-                                    },
-                                    languageProfileId = if (request4K) null else destination?.defaultLanguageProfileId,
-                                    is4K = request4K,
-                                    seasons = selectedSeasonNumbers()
-                                )
+                    } else {
+                        TextButton(
+                            onClick = onDismissRequest,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = Color.White.copy(alpha = 0.82f)
                             )
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppColors.Indigo,
-                            contentColor = Color.White,
-                            disabledContainerColor = AppColors.Indigo.copy(alpha = 0.36f),
-                            disabledContentColor = Color.White.copy(alpha = 0.42f)
-                        ),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
-                    ) {
-                        Text(
-                            text = if (isSeriesRequest && !canRequest) {
-                                stringResource(Res.string.detail_seerr_select_seasons)
-                            } else if (request4K) {
-                                stringResource(Res.string.detail_seerr_request_4k)
-                            } else {
-                                stringResource(Res.string.detail_seerr_request)
-                            },
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.cancel),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(14.dp))
+
+                        Button(
+                            enabled = canRequest,
+                            onClick = confirm,
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppColors.Indigo,
+                                contentColor = Color.White,
+                                disabledContainerColor = AppColors.Indigo.copy(alpha = 0.36f),
+                                disabledContentColor = Color.White.copy(alpha = 0.42f)
                             ),
-                            fontWeight = FontWeight.Bold
-                        )
+                            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = requestLabel,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -240,6 +314,7 @@ internal fun SeerrRequestDialog(
 @Composable
 private fun AdvancedRequestFields(
     useRow: Boolean,
+    tv: Boolean,
     destination: SeerrRequestDestination?,
     options: SeerrRequestOptions,
     selectedProfileId: Int?,
@@ -268,6 +343,7 @@ private fun AdvancedRequestFields(
                 onDestinationSelected = onDestinationSelected,
                 onProfileSelected = onProfileSelected,
                 onRootFolderSelected = onRootFolderSelected,
+                tv = tv,
                 fieldModifier = Modifier.weight(1f)
             )
         }
@@ -287,6 +363,7 @@ private fun AdvancedRequestFields(
                 onDestinationSelected = onDestinationSelected,
                 onProfileSelected = onProfileSelected,
                 onRootFolderSelected = onRootFolderSelected,
+                tv = tv,
                 fieldModifier = Modifier.fillMaxWidth()
             )
         }
@@ -671,6 +748,7 @@ private fun RequestOptionFields(
     onDestinationSelected: (SeerrRequestDestination) -> Unit,
     onProfileSelected: (SeerrRequestProfile) -> Unit,
     onRootFolderSelected: (SeerrRequestRootFolder) -> Unit,
+    tv: Boolean,
     fieldModifier: Modifier
 ) {
     if (showDestination) {
@@ -680,6 +758,8 @@ private fun RequestOptionFields(
             options = options.destinations,
             optionLabel = { it.name },
             onOptionSelected = onDestinationSelected,
+            tv = tv,
+            isSelected = { it.id == destination?.id },
             modifier = fieldModifier
         )
     }
@@ -694,6 +774,8 @@ private fun RequestOptionFields(
             options = destination.qualityProfiles,
             optionLabel = { it.name },
             onOptionSelected = onProfileSelected,
+            tv = tv,
+            isSelected = { it.id == selectedProfileId },
             modifier = fieldModifier
         )
     }
@@ -705,6 +787,9 @@ private fun RequestOptionFields(
             options = destination.rootFolders,
             optionLabel = { it.path },
             onOptionSelected = onRootFolderSelected,
+            tv = tv,
+            isSelected = { it.path == selectedRootFolder },
+            asMenu = true,
             modifier = fieldModifier
         )
     }
@@ -718,8 +803,59 @@ private fun <T> RequestOptionsDropdown(
     options: List<T>,
     optionLabel: (T) -> String,
     onOptionSelected: (T) -> Unit,
+    tv: Boolean = false,
+    isSelected: (T) -> Boolean = { false },
+    asMenu: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    if (tv) {
+        RequestChipRow(label) {
+            if (asMenu) {
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    PillChip(label = value, selected = false, onClick = { open = true })
+                    DropdownMenu(
+                        expanded = open,
+                        onDismissRequest = { open = false },
+                        containerColor = Color.Black,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
+                    ) {
+                        options.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = optionLabel(option),
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                leadingIcon = if (isSelected(option)) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White) }
+                                } else null,
+                                onClick = {
+                                    onOptionSelected(option)
+                                    open = false
+                                }
+                            )
+                        }
+                    }
+                }
+            } else {
+                options.forEach { option ->
+                    PillChip(
+                        label = optionLabel(option),
+                        selected = isSelected(option),
+                        onClick = { onOptionSelected(option) }
+                    )
+                }
+            }
+        }
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
 
     Column(
@@ -817,4 +953,34 @@ private fun SeerrRequestDestination.defaultQualityProfile(): SeerrRequestProfile
 private fun SeerrRequestDestination.defaultRootFolderOption(): SeerrRequestRootFolder? {
     return rootFolders.firstOrNull { it.path == defaultRootFolder }
         ?: rootFolders.firstOrNull()
+}
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RequestChipRow(
+    label: String?,
+    modifier: Modifier = Modifier,
+    chips: @Composable FlowRowScope.() -> Unit
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (label != null) {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                modifier = Modifier.width(128.dp)
+            )
+        }
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = chips
+        )
+    }
 }

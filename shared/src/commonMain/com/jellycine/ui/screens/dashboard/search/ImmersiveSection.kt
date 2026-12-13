@@ -1,7 +1,7 @@
 package com.jellycine.ui.screens.dashboard.search
 
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectable
@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -270,15 +272,27 @@ fun PillChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
-        modifier = modifier.selectable(
-            selected = selected,
-            onClick = onClick
-        ),
-        color = if (selected) Color.White else Color.White.copy(alpha = 0.12f),
-        contentColor = if (selected) Color.Black else Color.White,
+        modifier = modifier
+            .graphicsLayer {
+                val scale = if (focused) 1.08f else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .alpha(if (enabled) 1f else 0.45f)
+            .onFocusChanged { focused = it.isFocused }
+            .selectable(selected = selected, enabled = enabled, onClick = onClick),
+        color = when {
+            focused -> Color.White.copy(alpha = 0.3f)
+            selected -> Color.White
+            else -> Color.White.copy(alpha = 0.12f)
+        },
+        contentColor = if (selected && !focused) Color.Black else Color.White,
+        border = if (focused) BorderStroke(2.dp, Color.White) else null,
         shape = MaterialTheme.shapes.extraLarge
     ) {
         Text(

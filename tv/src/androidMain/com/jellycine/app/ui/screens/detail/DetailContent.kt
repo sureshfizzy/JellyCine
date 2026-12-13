@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -386,8 +387,6 @@ internal fun CertificationBadge(rating: String) {
 
 @Composable
 private fun OverviewText(overview: String, maxLines: Int, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
     Text(
         text = overview,
         fontSize = 14.sp,
@@ -399,11 +398,11 @@ private fun OverviewText(overview: String, maxLines: Int, onClick: () -> Unit) {
             .offset(x = (-8).dp)
             .widthIn(max = 536.dp)
             .keepHorizontalFocus()
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .background(if (focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-            .border(2.dp, if (focused) Color.White.copy(alpha = 0.7f) else Color.Transparent, shape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
 }
