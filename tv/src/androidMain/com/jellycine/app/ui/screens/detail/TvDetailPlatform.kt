@@ -22,7 +22,7 @@ internal class TvDetailPlatform(
     seerrRepository: SeerrRepository
 ) : DefaultDetailPlatform(
     trackPreferences = PlayerPreferencesTrackPreferences(playerPreferences),
-    seerr = SeerrDetailSupport(seerrRepository),
+    seerr = SeerrDetailSupport(seerrRepository, tvDialog = true),
     authRepository = authRepository
 ) {
     @Composable

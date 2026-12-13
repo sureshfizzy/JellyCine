@@ -1094,7 +1094,7 @@ open class DefaultDetailPlatform(
         }
         val activeServerId by authRepository.getActiveServerId()
             .collectAsState(initial = authRepository.getActiveSessionSnapshot().activeServerId)
-        val extras = rememberSeerrDetailExtras(item, seerr.repository, activeServerId)
+        val extras = rememberSeerrDetailExtras(item, seerr.repository, activeServerId, seerr.tvDialog)
         return remember(extras) { SeerrDelegatingDetailExtras(extras) }
     }
 

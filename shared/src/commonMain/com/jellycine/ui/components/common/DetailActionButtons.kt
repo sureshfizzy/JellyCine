@@ -1,70 +1,27 @@
 package com.jellycine.ui.components.common
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.LocalMovies
-import androidx.compose.material.icons.rounded.PauseCircle
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 import com.jellycine.data.model.SeerrRequestState
-import com.jellycine.resources.Res
-import com.jellycine.resources.detail_continue_playback
-import com.jellycine.resources.detail_play_trailer
-import com.jellycine.resources.detail_seerr_request
-import com.jellycine.resources.detail_seerr_requested
-import com.jellycine.resources.detail_unfavorite
-import com.jellycine.resources.downloads_action_download
-import com.jellycine.resources.downloads_status_downloaded
-import com.jellycine.resources.downloads_status_paused
-import com.jellycine.resources.downloads_status_queued
-import com.jellycine.resources.favorite
-import com.jellycine.resources.ic_resume_playback
-import com.jellycine.resources.play
-import com.jellycine.resources.settings_unavailable
+import com.jellycine.resources.*
 import com.jellycine.ui.theme.AppColors
+import org.jetbrains.compose.resources.*
 
 enum class DetailDownloadActionState {
     Idle,
@@ -307,22 +264,45 @@ private fun DetailDownloadLabelContent(
 }
 
 @Composable
+private fun Modifier.chipLift(enabled: Boolean, focused: Boolean): Modifier {
+    if (!enabled) return this
+    val scale by animateFloatAsState(if (focused) 1.06f else 1f)
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@Composable
 fun SeerrRequestActionButton(
     requestState: SeerrRequestState,
     isBusy: Boolean,
     busyLabel: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    chipStyle: Boolean = false
 ) {
     val isRequested = requestState == SeerrRequestState.REQUESTED
+    var focused by remember { mutableStateOf(false) }
+    val chipFocused = chipStyle && focused
     Button(
         onClick = onClick,
         enabled = !isRequested && !isBusy,
-        modifier = modifier,
+        modifier = modifier
+            .chipLift(chipStyle, focused)
+            .onFocusChanged { focused = it.hasFocus },
         shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isRequested) AppColors.Surface else Color.White,
-            contentColor = if (isRequested) Color.White else Color.Black,
+            containerColor = when {
+                isRequested -> AppColors.Surface
+                chipStyle && !chipFocused -> Color.White.copy(alpha = 0.14f)
+                else -> Color.White
+            },
+            contentColor = when {
+                isRequested -> Color.White
+                chipStyle && !chipFocused -> Color.White
+                else -> Color.Black
+            },
             disabledContainerColor = AppColors.Surface,
             disabledContentColor = Color.White.copy(alpha = 0.86f)
         ),
@@ -390,7 +370,8 @@ fun SeerrRequestButtonRow(
     hasTrailer: Boolean,
     onTrailerClick: () -> Unit,
     buttonHeight: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    chipStyle: Boolean = false
 ) {
     Row(
         modifier = modifier,
@@ -403,12 +384,14 @@ fun SeerrRequestButtonRow(
             onClick = onRequestClick,
             modifier = Modifier
                 .weight(1f)
-                .height(buttonHeight)
+                .height(buttonHeight),
+            chipStyle = chipStyle
         )
         if (hasTrailer) {
             DetailTrailerButton(
                 onClick = onTrailerClick,
-                size = buttonHeight
+                size = buttonHeight,
+                chipStyle = chipStyle
             )
         }
     }
@@ -449,16 +432,26 @@ fun FavoriteActionButton(
 fun DetailTrailerButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 46.dp
+    size: Dp = 46.dp,
+    chipStyle: Boolean = false
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val chipFocused = chipStyle && focused
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.size(size),
+        modifier = modifier
+            .size(size)
+            .chipLift(chipStyle, focused)
+            .onFocusChanged { focused = it.hasFocus },
         shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        border = BorderStroke(1.dp, if (chipStyle) Color.Transparent else Color.White.copy(alpha = 0.18f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = AppColors.Surface,
-            contentColor = Color.White
+            containerColor = when {
+                chipFocused -> Color.White
+                chipStyle -> Color.White.copy(alpha = 0.14f)
+                else -> AppColors.Surface
+            },
+            contentColor = if (chipFocused) Color.Black else Color.White
         ),
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -466,7 +459,7 @@ fun DetailTrailerButton(
             imageVector = Icons.Rounded.LocalMovies,
             contentDescription = stringResource(Res.string.detail_play_trailer),
             modifier = Modifier.size(22.dp),
-            tint = Color.White
+            tint = if (chipFocused) Color.Black else Color.White
         )
     }
 }

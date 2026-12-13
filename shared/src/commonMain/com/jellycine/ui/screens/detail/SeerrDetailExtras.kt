@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.theme.AppColors
 
 /** Seerr loading hooks shared by every platform's [DetailPlatform]. */
-class SeerrDetailSupport(val repository: SeerrRepository) {
+class SeerrDetailSupport(val repository: SeerrRepository, val tvDialog: Boolean = false) {
     suspend fun loadItem(
         itemId: String,
         activeServerId: String?,
@@ -70,7 +70,8 @@ class SeerrDetailExtras internal constructor(
     private val repository: SeerrRepository,
     private val requestState: SeerrRequestUiState,
     private val versions: SeerrVersions,
-    private val busyLabel: String
+    private val busyLabel: String,
+    private val tvDialog: Boolean
 ) {
     val showRequestRow: Boolean get() = isSeerDetail && connected
 
@@ -101,7 +102,8 @@ class SeerrDetailExtras internal constructor(
             buttonHeight = buttonHeight,
             hasTrailer = hasTrailer,
             onTrailerClick = onTrailerClick,
-            modifier = modifier
+            modifier = modifier,
+            chipStyle = tvDialog
         )
     }
 
@@ -160,7 +162,8 @@ class SeerrDetailExtras internal constructor(
 fun rememberSeerrDetailExtras(
     item: BaseItemDto,
     repository: SeerrRepository,
-    activeServerId: String?
+    activeServerId: String?,
+    tvDialog: Boolean = false
 ): SeerrDetailExtras {
     val coroutineScope = rememberCoroutineScope()
     val isSeerDetail = SeerrItemIds.isDetailId(item.id)
@@ -196,7 +199,8 @@ fun rememberSeerrDetailExtras(
         repository = repository,
         requestState = requestState,
         versions = versions,
-        busyLabel = busyLabel
+        busyLabel = busyLabel,
+        tvDialog = tvDialog
     )
 }
 

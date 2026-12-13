@@ -64,12 +64,9 @@ private fun SeerrActions(state: DetailContentState, modifier: Modifier) {
         return
     }
 
-    var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .width(300.dp)
-            .onFocusChanged { focused = it.hasFocus }
-            .border(2.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(26.dp))
             .focusGroup()
             .padding(4.dp)
     ) {
