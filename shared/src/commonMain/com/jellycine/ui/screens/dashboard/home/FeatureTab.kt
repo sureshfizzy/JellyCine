@@ -191,7 +191,7 @@ fun FeatureTab(
     LaunchedEffect(resolvedFeaturedItems.value, centeredCardIndex) {
         val shown = resolvedFeaturedItems.value
         if (shown.isEmpty() || !shown.all { it.id.orEmpty() in preloadedItemIds }) return@LaunchedEffect
-        val index = centeredCardIndex % shown.size
+        val index = (centeredCardIndex + 1) % shown.size
         val rotated = shown.drop(index) + shown.take(index)
         heroState.shownItemsByCategory[selectedCategory] = rotated
         onFeaturedShown?.invoke(rotated)

@@ -300,7 +300,7 @@ fun FeatureTab(
     LaunchedEffect(resolvedFeaturedItems.value, currentHeroIndex) {
         val shown = resolvedFeaturedItems.value
         if (shown.isEmpty() || !shown.all { it.id.orEmpty() in preloadedItemIds }) return@LaunchedEffect
-        val index = currentHeroIndex.coerceIn(0, shown.lastIndex)
+        val index = (currentHeroIndex.coerceIn(0, shown.lastIndex) + 1) % shown.size
         onFeaturedShown?.invoke(shown.drop(index) + shown.take(index))
     }
 
