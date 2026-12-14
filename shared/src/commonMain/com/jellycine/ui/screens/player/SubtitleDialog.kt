@@ -34,8 +34,8 @@ class SubtitleTools(
 
 private enum class SubtitleTab(val label: StringResource) {
     TRACKS(Res.string.player_subtitles_tab_tracks),
-    SEARCH(Res.string.subtitle_search_action),
-    ADJUST(Res.string.player_subtitles_tab_adjust)
+    ADJUST(Res.string.player_subtitles_tab_adjust),
+    SEARCH(Res.string.subtitle_search_action)
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

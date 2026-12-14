@@ -30,8 +30,8 @@ import org.jetbrains.compose.resources.stringResource
 
 private enum class SubtitleTab(val label: Int) {
     TRACKS(R.string.player_subtitles_tab_tracks),
-    SEARCH(R.string.subtitle_search_action),
-    ADJUST(R.string.player_subtitles_tab_adjust)
+    ADJUST(R.string.player_subtitles_tab_adjust),
+    SEARCH(R.string.subtitle_search_action)
 }
 
 @Composable

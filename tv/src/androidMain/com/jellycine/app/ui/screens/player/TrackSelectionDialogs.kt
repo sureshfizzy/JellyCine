@@ -22,7 +22,7 @@ import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.AudioTrackInfo
 import com.jellycine.ui.screens.player.*
 
-private val PanelColor = Color.Black
+private val PanelColor = Color.Black.copy(alpha = 0.65f)
 
 @Composable
 fun AudioTrackSelectionDialog(

@@ -28,7 +28,7 @@ import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal val PanelColor = Color.Black
+internal val PanelColor = Color.Black.copy(alpha = 0.65f)
 private val PanelEdgeColor = Color.White.copy(alpha = 0.18f)
 private val PanelShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
