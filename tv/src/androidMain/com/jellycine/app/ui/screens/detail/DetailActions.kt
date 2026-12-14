@@ -52,6 +52,9 @@ internal fun DetailActions(
                 if (state.hasTrailer) TrailerButton(state = state, modifier = action)
                 WatchedButton(state = state, modifier = action)
                 FavoriteButton(state = state, modifier = action)
+                state.item.seriesId?.takeIf { state.isEpisode && it.isNotBlank() }?.let { seriesId ->
+                    SeriesButton(seriesId = seriesId, state = state, modifier = action)
+                }
             }
         }
     }
@@ -108,6 +111,21 @@ private fun TrailerButton(
         expanded = expanded
     ) { tint ->
         ActionIcon(Icons.Rounded.LocalMovies, tint)
+    }
+}
+
+@Composable
+private fun SeriesButton(
+    seriesId: String,
+    state: DetailContentState,
+    modifier: Modifier = Modifier
+) {
+    DetailActionButton(
+        label = "Go to Series",
+        onClick = { state.onSeriesOverviewClick(seriesId) },
+        modifier = modifier
+    ) { tint ->
+        ActionIcon(Icons.Rounded.Tv, tint)
     }
 }
 
