@@ -500,6 +500,8 @@ class SeerrRepository(private val host: SeerrHost) {
                             providerIds = mapOf("tmdb" to tmdbId),
                             productionYear = result.releaseDate.extractYear()
                                 ?: result.firstAirDate.extractYear(),
+                            overview = result.overview.ifNotBlank(),
+                            communityRating = result.voteAverage?.takeIf { it > 0 }?.toFloat(),
                             imageUrl = seerrImageUrl(
                                 storedConnection.serverUrl,
                                 result.posterPath.ifNotBlank(),

@@ -28,7 +28,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.app.ui.screens.detail.focusLift
-import com.jellycine.data.model.BaseItemDto
+import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.dashboard.media.*
@@ -53,10 +53,21 @@ private val Letters = listOf('#') + ('A'..'Z')
 
 @Composable
 internal fun SpotlightHero(
-    item: BaseItemDto?,
+    listItem: BaseItemDto?,
     position: String,
-    mediaRepository: MediaRepository
+    mediaRepository: MediaRepository,
+    loadLocalDetails: Boolean = false
 ) {
+    var localItem by remember { mutableStateOf<BaseItemDto?>(null) }
+    LaunchedEffect(listItem?.id, loadLocalDetails) {
+        localItem = null
+        val id = listItem?.id
+        if (loadLocalDetails && id != null && !SeerrItemIds.isDetailId(id)) {
+            delay(150)
+            localItem = mediaRepository.getItemById(id).getOrNull()
+        }
+    }
+    val item = localItem?.takeIf { it.id == listItem?.id } ?: listItem
     var backdropItemId by remember { mutableStateOf<String?>(null) }
     val targetBackdropItemId = item?.seriesId?.takeIf { it.isNotBlank() } ?: item?.id
     LaunchedEffect(targetBackdropItemId) {

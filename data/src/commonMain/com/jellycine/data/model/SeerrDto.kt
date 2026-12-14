@@ -179,6 +179,7 @@ internal data class SeerrSearchResult(
     val name: String? = null,
     val title: String? = null,
     val mediaType: String? = null,
+    val overview: String? = null,
     val posterPath: String? = null,
     val releaseDate: String? = null,
     val firstAirDate: String? = null,

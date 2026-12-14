@@ -185,9 +185,10 @@ internal fun ViewAllScreen(
                 }
                 if (!embedded) {
                     SpotlightHero(
-                        item = focusedItem,
+                        listItem = focusedItem,
                         position = position,
-                        mediaRepository = mediaRepository
+                        mediaRepository = mediaRepository,
+                        loadLocalDetails = contentType.isSeerrCatalog()
                     )
                 }
 
