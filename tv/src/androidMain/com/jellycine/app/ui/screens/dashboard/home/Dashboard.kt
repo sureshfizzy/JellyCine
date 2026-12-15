@@ -1305,7 +1305,11 @@ internal fun LibraryItemCard(
 
     var isFocused by remember(item.id) { mutableStateOf(false) }
 
-    val expandable = expandOnFocus && !landscapeLayout
+    val cardContext = LocalContext.current
+    val cardPreferences = remember { Preferences(cardContext) }
+    val cardExpandEnabled by cardPreferences.TvCardExpandEnabled()
+        .collectAsStateWithLifecycle(initialValue = cardPreferences.isTvCardExpandEnabled())
+    val expandable = expandOnFocus && cardExpandEnabled && !landscapeLayout
     val expanded = isFocused && expandable
 
     // Dimensions

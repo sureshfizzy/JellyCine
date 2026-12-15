@@ -63,6 +63,8 @@ fun InterfaceSettingsScreen() {
         .collectAsStateWithLifecycle(initialValue = preferences.isSeerrStudiosEnabled())
     val seerrNetworksEnabled by preferences.SeerrNetworksEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isSeerrNetworksEnabled())
+    val cardExpandEnabled by preferences.TvCardExpandEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isTvCardExpandEnabled())
     var showVolumeDrawer by remember { mutableStateOf(false) }
     val choice = remember { mutableStateOf<OptionChoice?>(null) }
 
@@ -107,6 +109,15 @@ fun InterfaceSettingsScreen() {
                 summary = stringResource(R.string.interface_next_up_subtitle),
                 control = SettingsControl.Toggle(nextUpEnabled),
                 onClick = { preferences.setNextUpEnabled(!nextUpEnabled) }
+            ),
+            SettingsRow(
+                key = "card_expand",
+                icon = Icons.Rounded.OpenInFull,
+                accentColor = AppColors.Blue,
+                title = stringResource(R.string.interface_card_expand),
+                summary = stringResource(R.string.interface_card_expand_subtitle),
+                control = SettingsControl.Toggle(cardExpandEnabled),
+                onClick = { preferences.setTvCardExpandEnabled(!cardExpandEnabled) }
             ),
             SettingsRow(
                 key = "studios",

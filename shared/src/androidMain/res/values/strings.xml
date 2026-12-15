@@ -652,6 +652,8 @@
     <string name="interface_seerr_studios_subtitle">Show the Studios section on the Home screen.</string>
     <string name="interface_seerr_networks">Networks</string>
     <string name="interface_seerr_networks_subtitle">Show the Networks section on the Home screen.</string>
+    <string name="interface_card_expand">Expand cards on focus</string>
+    <string name="interface_card_expand_subtitle">Widen a poster sideways when it is focused.</string>
     <string name="settings_home_layout">Home Layout</string>
     <string name="settings_home_layout_subtitle">Recently Added style and extras</string>
     <string name="home_layout_recently_added">Recently Added</string>

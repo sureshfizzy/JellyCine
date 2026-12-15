@@ -21,6 +21,7 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_SHOW_REVIEWS_ENABLED = "show_reviews_enabled"
         private const val KEY_SEERR_STUDIOS_ENABLED = "seerr_studios_enabled"
         private const val KEY_SEERR_NETWORKS_ENABLED = "seerr_networks_enabled"
+        private const val KEY_TV_CARD_EXPAND_ENABLED = "tv_card_expand_enabled"
         private const val KEY_FEATURE_CAROUSEL_AUTOPLAY_TRAILERS = "feature_carousel_autoplay_trailers"
         private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
         private const val KEY_THEME_MUSIC_MODE = "theme_music_mode"
@@ -250,6 +251,21 @@ class Preferences(private val prefs: KeyValueStore) {
         prefs.changes
             .filter { key -> key == null || key == KEY_SEERR_NETWORKS_ENABLED }
             .collect { emit(isSeerrNetworksEnabled()) }
+    }.distinctUntilChanged()
+
+    fun isTvCardExpandEnabled(): Boolean {
+        return prefs.getBoolean(KEY_TV_CARD_EXPAND_ENABLED, true)
+    }
+
+    fun setTvCardExpandEnabled(enabled: Boolean) {
+        prefs.putBoolean(KEY_TV_CARD_EXPAND_ENABLED, enabled)
+    }
+
+    fun TvCardExpandEnabled(): Flow<Boolean> = flow {
+        emit(isTvCardExpandEnabled())
+        prefs.changes
+            .filter { key -> key == null || key == KEY_TV_CARD_EXPAND_ENABLED }
+            .collect { emit(isTvCardExpandEnabled()) }
     }.distinctUntilChanged()
 
     fun isDiscordRpcEnabled(): Boolean {
