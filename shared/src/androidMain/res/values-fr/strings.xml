@@ -39,7 +39,7 @@
     <string name="auth_hide_password">Masquer mot de passe</string>
     <string name="auth_quick_connect">Connexion rapide</string>
     <string name="auth_generating_code">Génération de code...</string>
-    <string name="auth_quick_connect_code">Cod. : %1$s</string>
+    <string name="auth_quick_connect_code">Cod. : %1$s</string>
     <string name="auth_quick_connect_approval_hint">Approuvez ce code sur la page Quick Connect de votre serveur.</string>
     <string name="auth_error_enter_server_url">Veuillez saisir l\'URL d\'un serveur</string>
     <string name="auth_error_enter_username">Veuillez saisir votre nom d\'utilisateur</string>
@@ -144,12 +144,12 @@
     <string name="dashboard_discover_load_error">Impossible de créer votre flux</string>
     <plurals name="my_media_libraries_available">
         <item quantity="one">bibliothèques %1$d disponibles</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">bibliothèques %1$d disponibles</item>
     </plurals>
     <plurals name="my_media_items_count">
         <item quantity="one">%1$d objets</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d objets</item>
     </plurals>
     <!-- Player Settings -->
@@ -293,7 +293,7 @@
     <string name="favorites_episode_subtitle">%1$s - %2$s</string>
     <plurals name="favorites_episode_count_short">
         <item quantity="one">%1$d eps</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d eps</item>
     </plurals>
     <!-- Downloads -->
@@ -312,7 +312,7 @@
     <string name="downloads_settings_concurrent_downloads_summary">Limitez le nombre de fichiers téléchargés en même temps.</string>
     <plurals name="downloads_settings_concurrent_downloads_value">
         <item quantity="one">%1$d téléchargements</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d téléchargements</item>
     </plurals>
     <string name="downloads_settings_in_app_storage">Stockage intégré à l\'application</string>
@@ -346,17 +346,17 @@
     <string name="downloads_notification_size_downloaded">(%1$.0f MO)</string>
     <plurals name="downloads_notification_downloading_items">
         <item quantity="one">Téléchargement d\'éléments %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Téléchargement d\'éléments %1$d</item>
     </plurals>
     <plurals name="downloads_notification_queued_items">
         <item quantity="one">Articles %1$d en file d\'attente</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Articles %1$d en file d\'attente</item>
     </plurals>
     <plurals name="downloads_notification_paused_items">
         <item quantity="one">Éléments %1$d en pause</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Éléments %1$d en pause</item>
     </plurals>
     <string name="downloads_progress_with_total">| %1$s/%2$s</string>
@@ -364,17 +364,17 @@
     <string name="downloads_group_downloading">Téléchargement de %1$d ou %2$d</string>
     <plurals name="downloads_episodes_count">
         <item quantity="one">%1$d Épisodes</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d Épisodes</item>
     </plurals>
     <plurals name="downloads_group_queued">
         <item quantity="one">Épisodes %1$d en file d\'attente</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Épisodes %1$d en file d\'attente</item>
     </plurals>
     <plurals name="downloads_group_paused">
         <item quantity="one">Épisodes %1$d en pause</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Épisodes %1$d en pause</item>
     </plurals>
     <!-- Settings -->
@@ -403,8 +403,8 @@
     <string name="settings_seerr_connect_button">Connectez-vous à Seerr</string>
     <string name="settings_seerr_url_hint">https://your-seerr.example.com</string>
     <string name="settings_seerr_login_identifier">Nom d\'utilisateur ou e-mail</string>
-    <string name="settings_seerr_saved_url">URL enregistrée : %1$s</string>
-    <string name="settings_seerr_version">Version du serveur : %1$s</string>
+    <string name="settings_seerr_saved_url">URL enregistrée : %1$s</string>
+    <string name="settings_seerr_version">Version du serveur : %1$s</string>
     <string name="settings_seerr_refresh_status">État d\'actualisation</string>
     <string name="settings_seerr_reconnect">Reconnecter</string>
     <string name="settings_seerr_disconnect">Déconnecter</string>
@@ -476,16 +476,16 @@
     <string name="settings_change_user">Changer d\'utilisateur</string>
     <string name="settings_active_server">Serveur actif</string>
     <string name="settings_remove_user">Supprimer un utilisateur</string>
-    <string name="settings_whos_watching">Qui regarde ?</string>
+    <string name="settings_whos_watching">Qui regarde ?</string>
     <string name="settings_no_saved_users_for_server">Aucun utilisateur enregistré n\'a été trouvé pour ce serveur.</string>
     <string name="settings_unknown_username">Inconnu</string>
     <string name="settings_watching">Regarder</string>
     <string name="settings_tap_to_switch">Touchez pour changer</string>
     <string name="settings_remove_saved_account">Supprimer le compte enregistré</string>
-    <string name="settings_remove_saved_account_message">Supprimer %1$s sur %2$s ?</string>
+    <string name="settings_remove_saved_account_message">Supprimer %1$s sur %2$s ?</string>
     <string name="settings_remove">Supprimer</string>
     <string name="settings_milliseconds">Millisecondes</string>
-    <string name="settings_allowed_range_ms">Plage autorisée : %1$d - %2$d ms</string>
+    <string name="settings_allowed_range_ms">Plage autorisée : %1$d - %2$d ms</string>
     <string name="settings_enter_valid_milliseconds">Entrez une valeur valide en millisecondes.</string>
     <string name="settings_apply">Postulez</string>
     <string name="settings_unavailable">Non disponible</string>
@@ -494,17 +494,17 @@
     <string name="cd_about_button">À propos</string>
     <plurals name="settings_saved_users_count">
         <item quantity="one">%1$d utilisateurs</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d utilisateurs</item>
     </plurals>
     <plurals name="settings_seerr_requests_count">
         <item quantity="one">%1$d réq</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d réq</item>
     </plurals>
     <plurals name="settings_seerr_seasons_count">
         <item quantity="one">%1$d saisons</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d saisons</item>
     </plurals>
     <!-- About -->
@@ -570,7 +570,7 @@
     <string name="cache_settings_cache_size_value_mb">%1$d MO</string>
     <string name="cache_settings_cache_size_dialog_title">Taille du cache (Mo)</string>
     <string name="cache_settings_cache_size_input_label">Mégaoctets (vide = Auto)</string>
-    <string name="cache_settings_allowed_range_mb">Plage autorisée : %1$d - %2$d Mo</string>
+    <string name="cache_settings_allowed_range_mb">Plage autorisée : %1$d - %2$d Mo</string>
     <string name="cache_settings_auto_hint">Entrez 0 ou laissez le champ Auto vide.</string>
     <!-- Cast -->
     <string name="cast_close_picker">Fermer le sélecteur de casting</string>
@@ -640,4 +640,160 @@
     <string name="auth_discovering">Numérisation du réseau local…</string>
     <string name="auth_no_servers_found">Aucun serveur n\'a été trouvé sur le réseau local</string>
     <string name="auth_discovered_servers">Serveurs de votre réseau</string>
+    <string name="subtitle_search_action">Rechercher</string>
+    <string name="settings_clips">Pinces</string>
+    <string name="settings_clips_subtitle">Contenu, qualité et son du flux</string>
+    <string name="clips_section_playback">Lecture</string>
+    <string name="clips_section_content">Contenu</string>
+    <string name="clips_max_quality">Qualité maximale</string>
+    <string name="clips_quality_auto">Automatique</string>
+    <string name="clips_content_type">Type de contenu</string>
+    <string name="clips_content_all">Les deux</string>
+    <string name="clips_content_movies">Films</string>
+    <string name="clips_content_shows">Spectacles</string>
+    <string name="clips_trending_window">Tendance</string>
+    <string name="clips_window_today">Aujourd\'hui</string>
+    <string name="clips_window_week">Cette semaine</string>
+    <string name="clips_exclude_genres">Masquer les genres</string>
+    <string name="clips_exclude_genres_subtitle">Les clips des genres sélectionnés sont ignorés.</string>
+    <string name="clips_genre_animation">Animation</string>
+    <string name="clips_genre_comedy">Comédie</string>
+    <string name="clips_genre_documentary">Documentaire</string>
+    <string name="clips_genre_family">Famille</string>
+    <string name="clips_genre_horror">Horreur</string>
+    <string name="clips_genre_romance">Romance</string>
+    <string name="clips_genre_reality">Réalité</string>
+    <string name="clips_genre_kids">Enfants</string>
+    <string name="subtitle_search_language">Langue</string>
+    <string name="subtitle_search_empty">Aucun sous-titre n\'a été trouvé pour cette langue.</string>
+    <string name="subtitle_search_error">Impossible de rechercher les sous-titres. Veuillez réessayer.</string>
+    <string name="subtitle_search_download_error">Impossible d\'ajouter ce sous-titre. Veuillez en essayer un autre.</string>
+    <string name="subtitle_search_hash_match">Match de hachage</string>
+    <string name="subtitle_search_downloads">%1$d téléchargements</string>
+    <string name="subtitle_search_default">Par défaut</string>
+    <string name="subtitle_search_forced">Forcé</string>
+    <string name="detail_start_watching">Commencez à regarder</string>
+    <string name="detail_watch_again">Regardez à nouveau</string>
+    <string name="recently_added">Ajouté récemment</string>
+    <string name="recently_added_all">Tous</string>
+    <string name="library_for_you">Pour toi</string>
+    <string name="library_empty_title">Pas encore de contenu</string>
+    <string name="library_empty_message">Ajoutez du contenu à cette bibliothèque sur votre serveur.</string>
+    <string name="library_few_titles">Les recommandations commencent à 12 titres. Ajoutez %1$d d\'autres titres pour les voir ici.</string>
+    <string name="library_rows_end">Voilà toutes les recommandations pour l\'instant. D\'autres lignes apparaissent au fur et à mesure que votre bibliothèque s\'agrandit.</string>
+    <string name="home_empty_title">Vos bibliothèques s\'afficheront ici</string>
+    <string name="home_empty_message">Ce serveur ne possède pas encore de bibliothèques. Ajoutez-en un sur votre serveur.</string>
+    <string name="smart_row_library_top_rated">Les mieux notées</string>
+    <string name="recently_added_today">Ajouté aujourd\'hui</string>
+    <string name="recently_added_this_week">Cette semaine</string>
+    <string name="recently_added_earlier">Plus tôt</string>
+    <string name="dashboard_memory">Mémoire</string>
+    <string name="memory_empty_title">Commencez à regarder pour vous reconstituer des souvenirs</string>
+    <string name="memory_empty_message">Plus vous regardez, plus vos souvenirs s\'enrichissent.</string>
+    <string name="memory_on_this_day">En ce jour</string>
+    <string name="memory_on_this_day_subtitle">Souvenirs de votre histoire</string>
+    <string name="memory_year_ago_today">Il y a 1 an aujourd\'hui</string>
+    <string name="memory_years_ago_today">Il y a %1$d ans aujourd\'hui</string>
+    <string name="memory_period_week">Cette semaine</string>
+    <string name="memory_period_month">Ce mois-ci</string>
+    <string name="memory_period_year">Cette année</string>
+    <string name="memory_title_count_one">1 titre</string>
+    <string name="memory_titles_count">%1$d titres</string>
+    <string name="memory_vs_last_week">contre la semaine dernière</string>
+    <string name="memory_vs_last_month">par rapport au mois dernier</string>
+    <string name="memory_vs_last_year">par rapport à l\'année dernière</string>
+    <string name="memory_fallback_month">Rien cette semaine, rien ce mois-ci.</string>
+    <string name="memory_fallback_year">Rien ce mois-ci non plus, rien à voir cette année.</string>
+    <string name="memory_no_watch_title">Pas encore d\'heure de visionnage</string>
+    <string name="memory_no_watch_message">Commencez quelque chose et votre semaine se termine ici.</string>
+    <string name="memory_taste">Vos goûts</string>
+    <string name="memory_taste_from">Parmi les titres %1$d que vous avez regardés</string>
+    <string name="memory_taste_fan">Ventilateur %1$s</string>
+    <string name="memory_taste_mornings">Vous regardez le plus souvent le matin</string>
+    <string name="memory_taste_afternoons">Vous regardez le plus souvent l\'après-midi</string>
+    <string name="memory_taste_evenings">Vous regardez le plus souvent le soir</string>
+    <string name="memory_taste_nights">Vous regardez le plus souvent la nuit</string>
+    <string name="memory_picker_title">Choisissez quelque chose à regarder</string>
+    <string name="memory_picker_progress">%1$d ou %2$d titres à ce jour. Vos goûts se débloquent à %2$d.</string>
+    <string name="memory_picker_new">Vos goûts se débloquent après les titres %1$d.</string>
+    <string name="memory_taste_top_rated">Les mieux notées %1$s</string>
+    <string name="memory_taste_picks">Les meilleurs choix %1$s</string>
+    <string name="memory_taste_see_all">Tout voir %1$s</string>
+    <string name="memory_taste_range_month">30 jours</string>
+    <string name="memory_taste_range_year">Année</string>
+    <string name="memory_taste_range_all">Tout le temps</string>
+    <string name="player_report_start_failed">Impossible de signaler le début de la lecture : %1$s</string>
+    <string name="player_report_start_error">Erreur signalant le démarrage de la lecture</string>
+    <string name="player_report_stopped_failed">Impossible de signaler l\'arrêt de la lecture : %1$s</string>
+    <string name="player_report_stopped_error">Erreur signalant l\'arrêt de la lecture</string>
+    <string name="player_report_progress_failed">Impossible de signaler la progression de la lecture : %1$s</string>
+    <string name="player_report_progress_error">Erreur signalant la progression de la lecture</string>
+    <string name="player_report_loop_error">Erreur dans la boucle de rapport en cours</string>
+    <string name="player_error_playback_info_failed">Impossible d\'obtenir les informations de lecture</string>
+    <string name="player_error_playback_info_missing">Les informations de lecture sont nulles</string>
+    <string name="player_error_playback_request_failed">Impossible d\'obtenir la demande de lecture</string>
+    <string name="player_error_playback_url_missing">Impossible d\'obtenir l\'URL de lecture</string>
+    <string name="player_error_unknown">Une erreur inconnue s\'est produite</string>
+    <string name="player_title_unknown">Titre inconnu</string>
+    <string name="player_title_trailer">Bande-annonce</string>
+    <string name="feature_no_content">Aucun contenu vedette n\'est disponible</string>
+    <string name="view_all_position">%1$s · %2$s ou %3$s</string>
+    <string name="view_all_filter_all">Tous</string>
+    <string name="settings_section_playback_display">Lecture et affichage</string>
+    <string name="settings_section_downloads_network">Téléchargements et réseau</string>
+    <string name="settings_section_general">Général</string>
+    <string name="settings_seerr_detail_status">État</string>
+    <string name="settings_seerr_detail_server">Serveur</string>
+    <string name="settings_seerr_detail_version">Version</string>
+    <string name="settings_hold_ok">Maintenez OK</string>
+    <string name="settings_switch">Interrupteur</string>
+    <string name="settings_remove_user_title">Supprimer %1$s ?</string>
+    <string name="settings_remove_user_message">%1$s devra se reconnecter sur ce téléviseur.</string>
+    <string name="interface_section_layout">Disposition</string>
+    <string name="interface_section_trailers_music">Bandes-annonces et musique</string>
+    <string name="interface_trailer_language">Langue de la bande-annonce</string>
+    <string name="interface_trailer_language_subtitle">Diffusez les bandes-annonces dans cette langue lorsqu\'elles sont disponibles.</string>
+    <string name="interface_trailer_language_app">Langue de l\'application</string>
+    <string name="interface_card_expand">Développez les cartes en fonction du focus</string>
+    <string name="interface_card_expand_subtitle">Élargissez une affiche latéralement lorsqu\'elle est focalisée.</string>
+    <string name="settings_home_layout">Disposition de la maison</string>
+    <string name="settings_home_layout_subtitle">Style et extras récemment ajoutés</string>
+    <string name="home_layout_recently_added">Ajouté récemment</string>
+    <string name="home_layout_recently_added_subtitle">Comment les lignes récemment ajoutées apparaissent sur l\'écran d\'accueil.</string>
+    <string name="home_layout_libraries">Bibliothèques</string>
+    <string name="home_layout_mixed">Mixte</string>
+    <string name="home_layout_tabs">Onglets</string>
+    <string name="home_layout_by_date">Par date</string>
+    <string name="home_layout_extras">Extras</string>
+    <string name="home_layout_hide_watched">Masquer surveillé</string>
+    <string name="home_layout_hide_watched_subtitle">Afficher uniquement les titres que vous n\'avez pas regardés dans les sections Ajouts récents et Smart Rows.</string>
+    <string name="settings_library_layout">Disposition de la bibliothèque</string>
+    <string name="settings_library_layout_subtitle">Comment s\'ouvrent les bibliothèques de films et de séries télévisées</string>
+    <string name="library_layout_spotlight">Pleins feux</string>
+    <string name="library_carousel_off">Off</string>
+    <string name="library_layout_style">Disposition</string>
+    <string name="library_layout_carousel">Carrousel</string>
+    <string name="library_layout_carousel_subtitle">Les titres en vedette figurent en haut de la bibliothèque Spotlight. Séparé de la maison.</string>
+    <string name="screen_time_episodes">Épisodes</string>
+    <string name="screen_time_today">Aujourd\'hui</string>
+    <string name="screen_time_watched">Regardé</string>
+    <string name="screen_time_watched_in">Visionné en %1$s</string>
+    <string name="screen_time_episode_count">%1$d épisodes</string>
+    <string name="screen_time_title_one">1 titre</string>
+    <string name="screen_time_titles">%1$d titres</string>
+    <string name="screen_time_average_short">moyenne %1$s</string>
+    <string name="screen_time_empty_title">Rien n\'a été regardé pendant cette période</string>
+    <string name="screen_time_empty_body">Regardez un film ou un épisode et votre heure s\'affichera ici.</string>
+    <string name="player_subtitles_tab_tracks">Pistes</string>
+    <string name="player_subtitles_tab_adjust">Ajuster</string>
+    <string name="player_subtitles_reset">Réinitialiser</string>
+    <string name="player_subtitles_search_again">Effectuez une nouvelle recherche</string>
+    <string name="player_track_downloaded">Téléchargé</string>
+    <string name="player_track_commentary">Commentaire</string>
+    <string name="settings_quick_settings">Réglages rapides</string>
+    <string name="settings_section_details">Détails</string>
+    <string name="settings_section_timeouts">Délais d\'attente</string>
+    <string name="settings_section_images">Des images</string>
+    <string name="settings_subtitle_preview">Voici à quoi ressembleront vos sous-titres.</string>
+    <string name="settings_scan_qr_code">Scannez avec votre téléphone pour ouvrir.</string>
 </resources>
