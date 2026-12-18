@@ -143,13 +143,13 @@
     <string name="dashboard_discover_empty_message">Почніть фільм або епізод, і цей екран перетвориться на ваш центр рекомендацій.</string>
     <string name="dashboard_discover_load_error">Не вдається створити свій канал</string>
     <plurals name="my_media_libraries_available">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Доступні бібліотеки %1$d</item>
         <item quantity="many">Доступні бібліотеки %1$d</item>
         <item quantity="other">Доступні бібліотеки %1$d</item>
     </plurals>
     <plurals name="my_media_items_count">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d предметів</item>
         <item quantity="many">%1$d предметів</item>
         <item quantity="other">%1$d предметів</item>
@@ -294,7 +294,7 @@
     <string name="favorites_episode_code_fallback">Епізод</string>
     <string name="favorites_episode_subtitle">%1$s - %2$s</string>
     <plurals name="favorites_episode_count_short">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d EPS</item>
         <item quantity="many">%1$d EPS</item>
         <item quantity="other">%1$d EPS</item>
@@ -314,7 +314,7 @@
     <string name="downloads_settings_concurrent_downloads">Одночасне завантаження</string>
     <string name="downloads_settings_concurrent_downloads_summary">Обмежте кількість файлів, які завантажуються одночасно.</string>
     <plurals name="downloads_settings_concurrent_downloads_value">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d завантаження</item>
         <item quantity="many">%1$d завантаження</item>
         <item quantity="other">%1$d завантаження</item>
@@ -349,19 +349,19 @@
     <string name="downloads_notification_size_total">([Х1Х] МБ/ [Х11Х] МБ)</string>
     <string name="downloads_notification_size_downloaded">(%1$.0f МБ)</string>
     <plurals name="downloads_notification_downloading_items">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Завантаження елементів %1$d</item>
         <item quantity="many">Завантаження елементів %1$d</item>
         <item quantity="other">Завантаження елементів %1$d</item>
     </plurals>
     <plurals name="downloads_notification_queued_items">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Об\'єкти в черзі %1$d</item>
         <item quantity="many">Об\'єкти в черзі %1$d</item>
         <item quantity="other">Об\'єкти в черзі %1$d</item>
     </plurals>
     <plurals name="downloads_notification_paused_items">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Призупинені %1$d елементи</item>
         <item quantity="many">Призупинені %1$d елементи</item>
         <item quantity="other">Призупинені %1$d елементи</item>
@@ -370,19 +370,19 @@
     <string name="downloads_progress_downloaded_only">| %1$s</string>
     <string name="downloads_group_downloading">Завантаження %1$d або %2$d</string>
     <plurals name="downloads_episodes_count">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d Епізоди</item>
         <item quantity="many">%1$d Епізоди</item>
         <item quantity="other">%1$d Епізоди</item>
     </plurals>
     <plurals name="downloads_group_queued">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Епізоди в черзі %1$d</item>
         <item quantity="many">Епізоди в черзі %1$d</item>
         <item quantity="other">Епізоди в черзі %1$d</item>
     </plurals>
     <plurals name="downloads_group_paused">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">Призупинені епізоди %1$d</item>
         <item quantity="many">Призупинені епізоди %1$d</item>
         <item quantity="other">Призупинені епізоди %1$d</item>
@@ -503,19 +503,19 @@
     <string name="settings_auto">Авто</string>
     <string name="cd_about_button">Про</string>
     <plurals name="settings_saved_users_count">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d користувачів</item>
         <item quantity="many">%1$d користувачів</item>
         <item quantity="other">%1$d користувачів</item>
     </plurals>
     <plurals name="settings_seerr_requests_count">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d запит</item>
         <item quantity="many">%1$d запит</item>
         <item quantity="other">%1$d запит</item>
     </plurals>
     <plurals name="settings_seerr_seasons_count">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">%1$d сезони</item>
         <item quantity="many">%1$d сезони</item>
         <item quantity="other">%1$d сезони</item>
