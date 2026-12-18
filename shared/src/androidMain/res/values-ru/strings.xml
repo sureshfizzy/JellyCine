@@ -294,7 +294,7 @@
     <string name="favorites_episode_code_fallback">Эпизод</string>
     <string name="favorites_episode_subtitle">%1$s - %2$s</string>
     <plurals name="favorites_episode_count_short">
-        <item quantity="one"/>
+        <item quantity="one"></item>
         <item quantity="few">[XXX] в секунду</item>
         <item quantity="many">[XXX] в секунду</item>
         <item quantity="other">[XXX] в секунду</item>
