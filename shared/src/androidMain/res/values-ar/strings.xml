@@ -147,7 +147,7 @@
         <item quantity="one">مكتبة %1$d متوفرة</item>
         <item quantity="two">%1$d المكتبات المتاحة</item>
         <item quantity="few">%1$d المكتبات المتاحة</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d المكتبات المتاحة</item>
     </plurals>
     <plurals name="my_media_items_count">
@@ -155,7 +155,7 @@
         <item quantity="one">%1$d عنصر</item>
         <item quantity="two">%1$d العناصر</item>
         <item quantity="few">%1$d العناصر</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d العناصر</item>
     </plurals>
     <!-- Player Settings -->
@@ -302,7 +302,7 @@
         <item quantity="one">%1$d حلقة</item>
         <item quantity="two">%1$d الحلقات</item>
         <item quantity="few">%1$d الحلقات</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d الحلقات</item>
     </plurals>
     <!-- Downloads -->
@@ -324,7 +324,7 @@
         <item quantity="one">تنزيل %1$d</item>
         <item quantity="two">تنزيلات %1$d</item>
         <item quantity="few">تنزيلات %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">تنزيلات %1$d</item>
     </plurals>
     <string name="downloads_settings_in_app_storage">مساحة تخزين داخل التطبيق</string>
@@ -361,7 +361,7 @@
         <item quantity="one">تنزيل عنصر %1$d</item>
         <item quantity="two">تنزيل عناصر %1$d</item>
         <item quantity="few">تنزيل عناصر %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">تنزيل عناصر %1$d</item>
     </plurals>
     <plurals name="downloads_notification_queued_items">
@@ -369,7 +369,7 @@
         <item quantity="one">عنصر %1$d في قائمة الانتظار</item>
         <item quantity="two">أصناف %1$d في قائمة الانتظار</item>
         <item quantity="few">أصناف %1$d في قائمة الانتظار</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">أصناف %1$d في قائمة الانتظار</item>
     </plurals>
     <plurals name="downloads_notification_paused_items">
@@ -377,7 +377,7 @@
         <item quantity="one">عنصر %1$d تم إيقافه مؤقتًا</item>
         <item quantity="two">عناصر %1$d متوقفة مؤقتًا</item>
         <item quantity="few">عناصر %1$d متوقفة مؤقتًا</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">عناصر %1$d متوقفة مؤقتًا</item>
     </plurals>
     <string name="downloads_progress_with_total">| %1$s/%2$s</string>
@@ -388,7 +388,7 @@
         <item quantity="one">%1$d حلقة</item>
         <item quantity="two">%1$d الحلقات</item>
         <item quantity="few">%1$d الحلقات</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d الحلقات</item>
     </plurals>
     <plurals name="downloads_group_queued">
@@ -396,7 +396,7 @@
         <item quantity="one">حلقة في قائمة الانتظار %1$d</item>
         <item quantity="two">حلقات في قائمة الانتظار %1$d</item>
         <item quantity="few">حلقات في قائمة الانتظار %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">حلقات في قائمة الانتظار %1$d</item>
     </plurals>
     <plurals name="downloads_group_paused">
@@ -404,7 +404,7 @@
         <item quantity="one">حلقة %1$d متوقفة مؤقتًا</item>
         <item quantity="two">حلقات %1$d متوقفة مؤقتًا</item>
         <item quantity="few">حلقات %1$d متوقفة مؤقتًا</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">حلقات %1$d متوقفة مؤقتًا</item>
     </plurals>
     <!-- Settings -->
@@ -527,7 +527,7 @@
         <item quantity="one">مستخدم %1$d</item>
         <item quantity="two">%1$d المستخدمون</item>
         <item quantity="few">%1$d المستخدمون</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d المستخدمون</item>
     </plurals>
     <plurals name="settings_seerr_requests_count">
@@ -535,7 +535,7 @@
         <item quantity="one">%1$d مطلوب</item>
         <item quantity="two">%1$d مطلوب</item>
         <item quantity="few">%1$d مطلوب</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d مطلوب</item>
     </plurals>
     <plurals name="settings_seerr_seasons_count">
@@ -543,7 +543,7 @@
         <item quantity="one">موسم %1$d</item>
         <item quantity="two">مواسم %1$d</item>
         <item quantity="few">مواسم %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">مواسم %1$d</item>
     </plurals>
     <!-- About -->
