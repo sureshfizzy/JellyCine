@@ -121,7 +121,7 @@ dependencies {
     implementation 'org.jetbrains.compose.components:components-resources:1.12.1'
     implementation project(':data')
     implementation project(':core')
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0'
 
     // Core Android
     implementation 'androidx.browser:browser:1.10.0'
