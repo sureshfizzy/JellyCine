@@ -144,12 +144,12 @@
     <string name="dashboard_discover_load_error">Não foi possível criar seu feed</string>
     <plurals name="my_media_libraries_available">
         <item quantity="one">%1$d bibliotecas disponíveis</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d bibliotecas disponíveis</item>
     </plurals>
     <plurals name="my_media_items_count">
         <item quantity="one">%1$d itens</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d itens</item>
     </plurals>
     <!-- Player Settings -->
@@ -293,7 +293,7 @@
     <string name="favorites_episode_subtitle">%1$s - %2$s</string>
     <plurals name="favorites_episode_count_short">
         <item quantity="one">%1$d EPS</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d EPS</item>
     </plurals>
     <!-- Downloads -->
@@ -312,7 +312,7 @@
     <string name="downloads_settings_concurrent_downloads_summary">Limite quantos arquivos são baixados ao mesmo tempo.</string>
     <plurals name="downloads_settings_concurrent_downloads_value">
         <item quantity="one">%1$d downloads</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d downloads</item>
     </plurals>
     <string name="downloads_settings_in_app_storage">Armazenamento no aplicativo</string>
@@ -346,17 +346,17 @@
     <string name="downloads_notification_size_downloaded">(%1$.0f MB)</string>
     <plurals name="downloads_notification_downloading_items">
         <item quantity="one">Baixando itens %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Baixando itens %1$d</item>
     </plurals>
     <plurals name="downloads_notification_queued_items">
         <item quantity="one">Itens em fila %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Itens em fila %1$d</item>
     </plurals>
     <plurals name="downloads_notification_paused_items">
         <item quantity="one">Itens pausados %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Itens pausados %1$d</item>
     </plurals>
     <string name="downloads_progress_with_total">| %1$s/%2$s</string>
@@ -364,17 +364,17 @@
     <string name="downloads_group_downloading">Baixando %1$d de %2$d</string>
     <plurals name="downloads_episodes_count">
         <item quantity="one">%1$d Episódios</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d Episódios</item>
     </plurals>
     <plurals name="downloads_group_queued">
         <item quantity="one">Episódios %1$d em fila</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Episódios %1$d em fila</item>
     </plurals>
     <plurals name="downloads_group_paused">
         <item quantity="one">Episódios pausados %1$d</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">Episódios pausados %1$d</item>
     </plurals>
     <!-- Settings -->
@@ -494,17 +494,17 @@
     <string name="cd_about_button">Sobre</string>
     <plurals name="settings_saved_users_count">
         <item quantity="one">%1$d usuários</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d usuários</item>
     </plurals>
     <plurals name="settings_seerr_requests_count">
         <item quantity="one">%1$d solicitação</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d solicitação</item>
     </plurals>
     <plurals name="settings_seerr_seasons_count">
         <item quantity="one">%1$d temporadas</item>
-        <item quantity="many"/>
+        <item quantity="many"></item>
         <item quantity="other">%1$d temporadas</item>
     </plurals>
     <!-- About -->
@@ -640,4 +640,160 @@
     <string name="auth_discovering">Escaneando a rede local…</string>
     <string name="auth_no_servers_found">Nenhum servidor encontrado na rede local</string>
     <string name="auth_discovered_servers">Servidores na sua rede</string>
+    <string name="settings_clips">Clipes</string>
+    <string name="settings_clips_subtitle">Conteúdo, qualidade e som do feed</string>
+    <string name="clips_section_playback">Reprodução</string>
+    <string name="clips_section_content">Conteúdo</string>
+    <string name="clips_max_quality">Qualidade máxima</string>
+    <string name="clips_quality_auto">Automático</string>
+    <string name="clips_content_type">Tipo de conteúdo</string>
+    <string name="subtitle_search_language">Idioma</string>
+    <string name="subtitle_search_action">Pesquisar</string>
+    <string name="subtitle_search_empty">Nenhuma legenda encontrada para esse idioma.</string>
+    <string name="subtitle_search_error">Não foi possível pesquisar legendas. Por favor, tente novamente.</string>
+    <string name="clips_content_all">Ambos</string>
+    <string name="clips_content_movies">Filmes</string>
+    <string name="clips_content_shows">Shows</string>
+    <string name="clips_trending_window">Tendências</string>
+    <string name="clips_window_today">Hoje</string>
+    <string name="clips_window_week">Esta semana</string>
+    <string name="clips_exclude_genres">Ocultar gêneros</string>
+    <string name="clips_exclude_genres_subtitle">Clipes de gêneros selecionados são ignorados.</string>
+    <string name="clips_genre_animation">Animação</string>
+    <string name="clips_genre_comedy">Comédia</string>
+    <string name="clips_genre_documentary">Documentário</string>
+    <string name="clips_genre_family">Família</string>
+    <string name="clips_genre_horror">Horror</string>
+    <string name="clips_genre_romance">Romance</string>
+    <string name="subtitle_search_default">Padrão</string>
+    <string name="subtitle_search_forced">Forçado</string>
+    <string name="detail_start_watching">Comece a assistir</string>
+    <string name="detail_watch_again">Assista novamente</string>
+    <string name="recently_added">Adicionado recentemente</string>
+    <string name="recently_added_all">Todos</string>
+    <string name="library_for_you">Para você</string>
+    <string name="library_empty_title">Ainda não há conteúdo</string>
+    <string name="library_empty_message">Adicione conteúdo a essa biblioteca em seu servidor.</string>
+    <string name="library_few_titles">As recomendações começam em 12 títulos. Adicione mais %1$d títulos para vê-los aqui.</string>
+    <string name="library_rows_end">Essas são todas as recomendações por enquanto. Mais linhas aparecem à medida que sua biblioteca cresce.</string>
+    <string name="home_empty_title">Suas bibliotecas serão exibidas aqui</string>
+    <string name="home_empty_message">Este servidor ainda não tem bibliotecas. Adicione um em seu servidor.</string>
+    <string name="smart_row_library_top_rated">Mais bem avaliados</string>
+    <string name="recently_added_today">Adicionado hoje</string>
+    <string name="recently_added_this_week">Esta semana</string>
+    <string name="recently_added_earlier">Mais cedo</string>
+    <string name="dashboard_memory">Memória</string>
+    <string name="memory_empty_title">Comece a assistir para construir suas memórias</string>
+    <string name="memory_empty_message">Quanto mais você assiste, mais ricas se tornam suas memórias.</string>
+    <string name="memory_on_this_day">Neste dia</string>
+    <string name="memory_on_this_day_subtitle">Memórias da sua história</string>
+    <string name="memory_year_ago_today">Faz hoje 1 ano</string>
+    <string name="memory_years_ago_today">%1$d anos atrás, hoje</string>
+    <string name="memory_period_week">Esta semana</string>
+    <string name="memory_period_month">Este mês</string>
+    <string name="memory_period_year">Este ano</string>
+    <string name="memory_title_count_one">1 título</string>
+    <string name="memory_titles_count">%1$d títulos</string>
+    <string name="memory_vs_last_week">vs na semana passada</string>
+    <string name="memory_vs_last_month">vs no mês passado</string>
+    <string name="memory_vs_last_year">vs no ano passado</string>
+    <string name="memory_fallback_month">Nada desta semana, exibido neste mês.</string>
+    <string name="memory_fallback_year">Nada deste mês também, exibido este ano.</string>
+    <string name="memory_no_watch_title">Ainda não há tempo de exibição</string>
+    <string name="memory_no_watch_message">Comece algo e sua semana se enche aqui.</string>
+    <string name="memory_taste">Seu gosto</string>
+    <string name="memory_taste_from">Dos títulos %1$d que você assistiu</string>
+    <string name="memory_taste_fan">%1$s ventilador</string>
+    <string name="memory_taste_mornings">Você assiste com mais frequência pela manhã</string>
+    <string name="memory_taste_afternoons">Você assiste com mais frequência à tarde</string>
+    <string name="memory_taste_evenings">Você assiste com mais frequência à noite</string>
+    <string name="memory_taste_nights">Você assiste com mais frequência à noite</string>
+    <string name="memory_picker_title">Escolha algo para assistir</string>
+    <string name="memory_picker_progress">%1$d de %2$d títulos até agora. Seu gosto é liberado em %2$d.</string>
+    <string name="memory_picker_new">Seu gosto é desbloqueado após os títulos %1$d.</string>
+    <string name="memory_taste_top_rated">Melhor avaliado %1$s</string>
+    <string name="memory_taste_picks">Principais escolhas %1$s</string>
+    <string name="memory_taste_see_all">Ver tudo %1$s</string>
+    <string name="memory_taste_range_month">30 dias</string>
+    <string name="memory_taste_range_year">Ano</string>
+    <string name="memory_taste_range_all">Todo o tempo</string>
+    <string name="player_report_start_failed">Falha ao relatar o início da reprodução: %1$s</string>
+    <string name="player_report_start_error">Erro ao relatar o início da reprodução</string>
+    <string name="player_report_stopped_failed">Falha ao informar que a reprodução foi interrompida: %1$s</string>
+    <string name="player_report_stopped_error">A reprodução do relatório de erros foi interrompida</string>
+    <string name="player_report_progress_failed">Falha ao relatar o progresso da reprodução: %1$s</string>
+    <string name="player_report_progress_error">Erro ao relatar o progresso da reprodução</string>
+    <string name="player_report_loop_error">Ciclo de relatório de erro em andamento</string>
+    <string name="player_error_playback_info_failed">Falha ao obter informações de reprodução</string>
+    <string name="player_error_playback_info_missing">As informações de reprodução são nulas</string>
+    <string name="player_error_playback_request_failed">Falha ao obter a solicitação de reprodução</string>
+    <string name="player_error_playback_url_missing">Falha ao obter o URL de reprodução</string>
+    <string name="player_error_unknown">Ocorreu um erro desconhecido</string>
+    <string name="player_title_unknown">Título desconhecido</string>
+    <string name="player_title_trailer">Trailer</string>
+    <string name="feature_no_content">Nenhum conteúdo em destaque disponível</string>
+    <string name="view_all_position">%1$s · %2$s de %3$s</string>
+    <string name="view_all_filter_all">Todos</string>
+    <string name="settings_section_playback_display">Reprodução e exibição</string>
+    <string name="settings_section_downloads_network">Downloads e rede</string>
+    <string name="settings_section_general">Geral</string>
+    <string name="settings_seerr_detail_status">Status</string>
+    <string name="settings_seerr_detail_server">Servidor</string>
+    <string name="settings_seerr_detail_version">Versão</string>
+    <string name="settings_hold_ok">Segure OK</string>
+    <string name="settings_switch">Interruptor</string>
+    <string name="settings_remove_user_title">Remover %1$s?</string>
+    <string name="settings_remove_user_message">%1$s precisará fazer login novamente nesta TV.</string>
+    <string name="interface_section_layout">Layout</string>
+    <string name="interface_section_trailers_music">Trailers e música</string>
+    <string name="interface_trailer_language">Idioma do trailer</string>
+    <string name="interface_trailer_language_subtitle">Reproduza trailers nesse idioma quando disponíveis.</string>
+    <string name="interface_trailer_language_app">Idioma do aplicativo</string>
+    <string name="interface_card_expand">Expanda os cartões com foco</string>
+    <string name="interface_card_expand_subtitle">Amplie um pôster lateralmente quando ele estiver focado.</string>
+    <string name="settings_home_layout">Layout da casa</string>
+    <string name="settings_home_layout_subtitle">Estilo e extras adicionados recentemente</string>
+    <string name="home_layout_recently_added">Adicionado recentemente</string>
+    <string name="home_layout_recently_added_subtitle">Como as linhas adicionadas recentemente aparecem na tela inicial.</string>
+    <string name="home_layout_libraries">Bibliotecas</string>
+    <string name="home_layout_mixed">Misturado</string>
+    <string name="home_layout_tabs">Tabulações</string>
+    <string name="home_layout_by_date">Por data</string>
+    <string name="home_layout_extras">Extras</string>
+    <string name="home_layout_hide_watched">Ocultar assistido</string>
+    <string name="home_layout_hide_watched_subtitle">Mostre somente títulos que você não assistiu nas linhas adicionadas recentemente e nas linhas inteligentes.</string>
+    <string name="settings_library_layout">Layout da biblioteca</string>
+    <string name="settings_library_layout_subtitle">Como as bibliotecas de filmes e programas de TV são abertas</string>
+    <string name="library_layout_spotlight">Holofote</string>
+    <string name="library_carousel_off">Desligado</string>
+    <string name="library_layout_style">Layout</string>
+    <string name="library_layout_carousel">Carrossel</string>
+    <string name="library_layout_carousel_subtitle">Títulos em destaque na parte superior de uma biblioteca do Spotlight. Separado de casa.</string>
+    <string name="clips_genre_reality">Realidade</string>
+    <string name="clips_genre_kids">Crianças</string>
+    <string name="screen_time_episodes">Episódios</string>
+    <string name="screen_time_today">Hoje</string>
+    <string name="screen_time_watched">Observado</string>
+    <string name="screen_time_watched_in">Assistido em %1$s</string>
+    <string name="screen_time_episode_count">%1$d episódios</string>
+    <string name="screen_time_title_one">1 título</string>
+    <string name="screen_time_titles">%1$d títulos</string>
+    <string name="screen_time_average_short">média %1$s</string>
+    <string name="screen_time_empty_title">Nada foi assistido nesse período</string>
+    <string name="screen_time_empty_body">Assista a um filme ou episódio e seu tempo aparecerá aqui.</string>
+    <string name="player_subtitles_tab_tracks">Trilhas</string>
+    <string name="player_subtitles_tab_adjust">Ajustar</string>
+    <string name="player_subtitles_reset">Redefinir</string>
+    <string name="player_subtitles_search_again">Pesquise novamente</string>
+    <string name="subtitle_search_download_error">Não foi possível adicionar essa legenda. Por favor, tente outro.</string>
+    <string name="subtitle_search_hash_match">Combinação de hash</string>
+    <string name="subtitle_search_downloads">%1$d downloads</string>
+    <string name="player_track_downloaded">Baixado</string>
+    <string name="player_track_commentary">Comentário</string>
+    <string name="settings_quick_settings">Configurações rápidas</string>
+    <string name="settings_section_details">Detalhes</string>
+    <string name="settings_section_timeouts">Tempos limite</string>
+    <string name="settings_section_images">Imagens</string>
+    <string name="settings_subtitle_preview">É assim que suas legendas ficarão.</string>
+    <string name="settings_scan_qr_code">Digitalize com seu telefone para abrir.</string>
 </resources>
