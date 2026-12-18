@@ -55,7 +55,7 @@ kotlin {
                 implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
 
                 // Networking
-                implementation 'com.squareup.okhttp3:okhttp:5.5.0'
+                implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
                 // DataStore
                 implementation 'androidx.datastore:datastore-preferences:1.2.1'
