@@ -49,6 +49,12 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            excludes += ['**/libdiscord_bridge.so', '**/libdiscord_partner_sdk.so']
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled = true
