@@ -160,60 +160,13 @@ class PlayerViewModel(
                 hasRenderedFirstFrame = false
                 spatializerHelper = SpatializerHelper(context)
 
-                // Get item details to check for resume position
-                val itemDetails = if (initialItemDetails?.id == mediaId) {
-                    initialItemDetails
-                } else {
-                    mediaRepository.getItemById(mediaId).getOrNull()
-                }
-                currentItemDetails = itemDetails
-                val resumePositionTicks = itemDetails?.userData?.playbackPositionTicks
-                val storedResumePositionMs = if (resumePositionTicks != null && resumePositionTicks > 0) {
-                    resumePositionTicks / 10000L
-                } else {
-                    null
-                }
-                val mediaTitle = itemDetails?.name ?: "Unknown Title"
-                val logoSourceId = when {
-                    itemDetails?.imageTags?.containsKey("Logo") == true && !itemDetails.id.isNullOrBlank() -> itemDetails.id
-                    !itemDetails?.parentLogoItemId.isNullOrBlank() && !itemDetails?.parentLogoImageTag.isNullOrBlank() -> itemDetails?.parentLogoItemId
-                    else -> null
-                }
-                val mediaLogoUrl = logoSourceId?.let { sourceId ->
-                    mediaRepository.getImageUrlString(
-                        itemId = sourceId,
-                        imageType = "Logo",
-                        width = 320,
-                        quality = 90,
-                        enableImageEnhancers = false
-                    )
-                }
-                val seasonEpisodeLabel = itemDetails?.let { item ->
-                    val isEpisodeItem = item.type.equals("Episode", ignoreCase = true)
-                    val season = item.parentIndexNumber
-                    val episode = item.indexNumber
-                    if (isEpisodeItem && season != null && episode != null) {
-                        val episodeName = item.episodeTitle
-                            ?.takeIf { it.isNotBlank() }
-                            ?: item.name?.takeIf { it.isNotBlank() }
-                        buildString {
-                            append("S")
-                            append(season)
-                            append(":E")
-                            append(episode)
-                            episodeName?.let {
-                                append(" - ")
-                                append(it)
-                            }
-                        }
-                    } else {
-                        null
-                    }
-                }
-                val chapterMarkers = PlaybackMarkerUtils.buildChapterMarkers(itemDetails?.chapters)
-                val resolvedStartPositionMs = initialSeekPositionMs ?: storedResumePositionMs
-                val introSegment = PlaybackMarkerUtils.extractIntroWindow(itemDetails?.chapters)
-
+                var itemDetails: BaseItemDto? = null
+                var mediaTitle: String = "Unknown Title"
+                var mediaLogoUrl: String? = null
+                var seasonEpisodeLabel: String? = null
+                var chapterMarkers: List<ChapterMarker> = emptyList()
+                var resolvedStartPositionMs: Long? = null
+                var introSegment: PlaybackSegmentWindow? = null
                 var primaryMediaSource: MediaSource? = null
                 var sessionPlaySessionId: String? = null
                 var sessionMediaSourceId: String? = null
@@ -222,101 +175,167 @@ class PlayerViewModel(
                 var sessionPlayMethod = PlayMethod.DIRECT_PLAY
                 var sessionIsOfflinePlayback = false
                 var streamingMediaSource: androidx.media3.exoplayer.source.MediaSource? = null
-                defaultAudioStreamIndex = null
-                defaultSubtitleStreamIndex = null
+                var mediaItem: MediaItem? = null
+                var setupFailed = false
 
-                val mediaItem = run {
-                    sessionIsOfflinePlayback = false
-
-                    // Get playback info first to obtain session details
-                    val playbackInfoResult = mediaRepository.getPlaybackInfo(
-                        itemId = mediaId,
-                        maxStreamingBitrate = maxStreamingBitrate,
-                        audioStreamIndex = resolvedPreferredAudioStreamIndex,
-                        subtitleStreamIndex = activePreferredSubtitleStreamIndex,
-                        audioTranscodeMode = audioTranscodeMode
-                    )
-                    if (playbackInfoResult.isFailure) {
-                        val error = playbackInfoResult.exceptionOrNull()?.message ?: "Failed to get playback info"
-                        _playerState.value = _playerState.value.copy(isLoading = false, error = error)
-                        return@launch
+                withContext(Dispatchers.IO) {
+                    // Get item details to check for resume position
+                    itemDetails = if (initialItemDetails?.id == mediaId) {
+                        initialItemDetails
+                    } else {
+                        mediaRepository.getItemById(mediaId).getOrNull()
                     }
-
-                    val playbackInfo = playbackInfoResult.getOrNull()
-                    if (playbackInfo == null) {
-                        _playerState.value = _playerState.value.copy(isLoading = false, error = "Playback info is null")
-                        return@launch
+                    currentItemDetails = itemDetails
+                    val resumePositionTicks = itemDetails?.userData?.playbackPositionTicks
+                    val storedResumePositionMs = if (resumePositionTicks != null && resumePositionTicks > 0) {
+                        resumePositionTicks / 10000L
+                    } else {
+                        null
                     }
-
-                    primaryMediaSource = playbackInfo.mediaSources?.firstOrNull()
-                    defaultAudioStreamIndex = primaryMediaSource?.defaultAudioStreamIndex
-                    defaultSubtitleStreamIndex = primaryMediaSource?.defaultSubtitleStreamIndex
-                    sessionPlaySessionId = playbackInfo.playSessionId
-                    sessionMediaSourceId = primaryMediaSource?.id
-                    sessionMediaSourceContainer = primaryMediaSource?.container
-                    sessionMediaSourceBitrateKbps = primaryMediaSource?.bitrate?.div(1000)
-                    sessionPlayMethod = when {
-                        primaryMediaSource?.supportsDirectPlay == true -> PlayMethod.DIRECT_PLAY
-                        primaryMediaSource?.supportsDirectStream == true -> PlayMethod.DIRECT_STREAM
-                        else -> PlayMethod.TRANSCODE
+                    mediaTitle = itemDetails?.name ?: "Unknown Title"
+                    val logoSourceId = when {
+                        itemDetails?.imageTags?.containsKey("Logo") == true && !itemDetails.id.isNullOrBlank() -> itemDetails.id
+                        !itemDetails?.parentLogoItemId.isNullOrBlank() && !itemDetails?.parentLogoImageTag.isNullOrBlank() -> itemDetails?.parentLogoItemId
+                        else -> null
                     }
-
-                    val playbackRequestResult = mediaRepository.getPlaybackRequest(
-                        itemId = mediaId,
-                        maxStreamingBitrate = maxStreamingBitrate,
-                        maxStreamingHeight = maxStreamingHeight,
-                        audioStreamIndex = resolvedPreferredAudioStreamIndex,
-                        subtitleStreamIndex = activePreferredSubtitleStreamIndex,
-                        audioTranscodeMode = audioTranscodeMode,
-                        playbackInfo = playbackInfo
-                    )
-                    if (playbackRequestResult.isFailure) {
-                        val error = playbackRequestResult.exceptionOrNull()?.message ?: "Failed to get playback request"
-                        _playerState.value = _playerState.value.copy(isLoading = false, error = error)
-                        return@launch
+                    mediaLogoUrl = logoSourceId?.let { sourceId ->
+                        mediaRepository.getImageUrlString(
+                            itemId = sourceId,
+                            imageType = "Logo",
+                            width = 320,
+                            quality = 90,
+                            enableImageEnhancers = false
+                        )
                     }
-
-                    val playbackRequest = playbackRequestResult.getOrNull()
-                    val streamingUrl = playbackRequest?.url
-                    if (streamingUrl.isNullOrEmpty()) {
-                        _playerState.value = _playerState.value.copy(isLoading = false, error = "Failed to get playback URL")
-                        return@launch
+                    seasonEpisodeLabel = itemDetails?.let { item ->
+                        val isEpisodeItem = item.type.equals("Episode", ignoreCase = true)
+                        val season = item.parentIndexNumber
+                        val episode = item.indexNumber
+                        if (isEpisodeItem && season != null && episode != null) {
+                            val episodeName = item.episodeTitle
+                                ?.takeIf { it.isNotBlank() }
+                                ?: item.name?.takeIf { it.isNotBlank() }
+                            buildString {
+                                append("S")
+                                append(season)
+                                append(":E")
+                                append(episode)
+                                episodeName?.let {
+                                    append(" - ")
+                                    append(it)
+                                }
+                            }
+                        } else {
+                            null
+                        }
                     }
-                    val streamUri = Uri.parse(streamingUrl)
-                    val streamPlaySessionId = streamUri.getQueryParameter("PlaySessionId")
-                        ?: streamUri.getQueryParameter("playSessionId")
-                    if (!streamPlaySessionId.isNullOrBlank()) {
-                        sessionPlaySessionId = streamPlaySessionId
-                    }
-                    sessionPlayMethod = getPlayMethod(
-                        streamingUrl = streamingUrl,
-                        fallback = sessionPlayMethod
-                    )
+                    chapterMarkers = PlaybackMarkerUtils.buildChapterMarkers(itemDetails?.chapters)
+                    resolvedStartPositionMs = initialSeekPositionMs ?: storedResumePositionMs
+                    introSegment = PlaybackMarkerUtils.extractIntroWindow(itemDetails?.chapters)
 
-                    val activeSubtitleStreamIndex = (
-                        activePreferredSubtitleStreamIndex
-                            ?: primaryMediaSource?.defaultSubtitleStreamIndex
-                        )?.takeIf { it >= 0 }
-                    val activeSubtitleStream = primaryMediaSource
-                        ?.mediaStreams
-                        ?.firstOrNull { stream ->
-                            stream.type == "Subtitle" &&
-                                stream.index == activeSubtitleStreamIndex
+                    defaultAudioStreamIndex = null
+                    defaultSubtitleStreamIndex = null
+
+                    mediaItem = run {
+                        sessionIsOfflinePlayback = false
+
+                        // Get playback info first to obtain session details
+                        val playbackInfoResult = mediaRepository.getPlaybackInfo(
+                            itemId = mediaId,
+                            maxStreamingBitrate = maxStreamingBitrate,
+                            audioStreamIndex = resolvedPreferredAudioStreamIndex,
+                            subtitleStreamIndex = activePreferredSubtitleStreamIndex,
+                            audioTranscodeMode = audioTranscodeMode
+                        )
+                        if (playbackInfoResult.isFailure) {
+                            val error = playbackInfoResult.exceptionOrNull()?.message ?: "Failed to get playback info"
+                            _playerState.value = _playerState.value.copy(isLoading = false, error = error)
+                            setupFailed = true
+                            return@run null
                         }
 
-                    val streamingMediaItem = streamingMediaItem(
-                        streamingUrl = streamingUrl,
-                        itemId = mediaId,
-                        mediaSourceId = sessionMediaSourceId,
-                        selectedSubtitleStream = activeSubtitleStream,
-                        requestHeaders = playbackRequest.requestHeaders
-                    )
-                    streamingMediaSource = PlayerUtils.createStreamingMediaSource(
-                        context = context,
-                        mediaItem = streamingMediaItem,
-                        requestHeaders = playbackRequest.requestHeaders
-                    )
-                    streamingMediaItem
+                        val playbackInfo = playbackInfoResult.getOrNull()
+                        if (playbackInfo == null) {
+                            _playerState.value = _playerState.value.copy(isLoading = false, error = "Playback info is null")
+                            setupFailed = true
+                            return@run null
+                        }
+
+                        primaryMediaSource = playbackInfo.mediaSources?.firstOrNull()
+                        defaultAudioStreamIndex = primaryMediaSource?.defaultAudioStreamIndex
+                        defaultSubtitleStreamIndex = primaryMediaSource?.defaultSubtitleStreamIndex
+                        sessionPlaySessionId = playbackInfo.playSessionId
+                        sessionMediaSourceId = primaryMediaSource?.id
+                        sessionMediaSourceContainer = primaryMediaSource?.container
+                        sessionMediaSourceBitrateKbps = primaryMediaSource?.bitrate?.div(1000)
+                        sessionPlayMethod = when {
+                            primaryMediaSource?.supportsDirectPlay == true -> PlayMethod.DIRECT_PLAY
+                            primaryMediaSource?.supportsDirectStream == true -> PlayMethod.DIRECT_STREAM
+                            else -> PlayMethod.TRANSCODE
+                        }
+
+                        val playbackRequestResult = mediaRepository.getPlaybackRequest(
+                            itemId = mediaId,
+                            maxStreamingBitrate = maxStreamingBitrate,
+                            maxStreamingHeight = maxStreamingHeight,
+                            audioStreamIndex = resolvedPreferredAudioStreamIndex,
+                            subtitleStreamIndex = activePreferredSubtitleStreamIndex,
+                            audioTranscodeMode = audioTranscodeMode,
+                            playbackInfo = playbackInfo
+                        )
+                        if (playbackRequestResult.isFailure) {
+                            val error = playbackRequestResult.exceptionOrNull()?.message ?: "Failed to get playback request"
+                            _playerState.value = _playerState.value.copy(isLoading = false, error = error)
+                            setupFailed = true
+                            return@run null
+                        }
+
+                        val playbackRequest = playbackRequestResult.getOrNull()
+                        val streamingUrl = playbackRequest?.url
+                        if (streamingUrl.isNullOrEmpty()) {
+                            _playerState.value = _playerState.value.copy(isLoading = false, error = "Failed to get playback URL")
+                            setupFailed = true
+                            return@run null
+                        }
+                        val streamUri = Uri.parse(streamingUrl)
+                        val streamPlaySessionId = streamUri.getQueryParameter("PlaySessionId")
+                            ?: streamUri.getQueryParameter("playSessionId")
+                        if (!streamPlaySessionId.isNullOrBlank()) {
+                            sessionPlaySessionId = streamPlaySessionId
+                        }
+                        sessionPlayMethod = getPlayMethod(
+                            streamingUrl = streamingUrl,
+                            fallback = sessionPlayMethod
+                        )
+
+                        val activeSubtitleStreamIndex = (
+                            activePreferredSubtitleStreamIndex
+                                ?: primaryMediaSource?.defaultSubtitleStreamIndex
+                            )?.takeIf { it >= 0 }
+                        val activeSubtitleStream = primaryMediaSource
+                            ?.mediaStreams
+                            ?.firstOrNull { stream ->
+                                stream.type == "Subtitle" &&
+                                    stream.index == activeSubtitleStreamIndex
+                            }
+
+                        val streamingMediaItem = streamingMediaItem(
+                            streamingUrl = streamingUrl,
+                            itemId = mediaId,
+                            mediaSourceId = sessionMediaSourceId,
+                            selectedSubtitleStream = activeSubtitleStream,
+                            requestHeaders = playbackRequest.requestHeaders
+                        )
+                        streamingMediaSource = PlayerUtils.createStreamingMediaSource(
+                            context = context,
+                            mediaItem = streamingMediaItem,
+                            requestHeaders = playbackRequest.requestHeaders
+                        )
+                        streamingMediaItem
+                    }
+                }
+                if (setupFailed) {
+                    return@launch
                 }
 
                 exoPlayer = PlayerUtils.createPlayer(
@@ -355,7 +374,7 @@ class PlayerViewModel(
                     if (streamingMediaSource != null) {
                         setMediaSource(streamingMediaSource!!)
                     } else {
-                        setMediaItem(mediaItem)
+                        setMediaItem(mediaItem!!)
                     }
                     prepare()
 
