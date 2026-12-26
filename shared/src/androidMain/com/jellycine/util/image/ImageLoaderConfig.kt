@@ -11,8 +11,8 @@ import com.jellycine.data.model.AuthHeaderDto
 import com.jellycine.data.network.ServerType
 import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.data.security.*
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Path.Companion.toOkioPath
@@ -73,40 +73,50 @@ object ImageLoaderConfig {
         val dataStore = DataStoreProvider.getDataStore(context)
         val secureSessionStore = SecureSessionStore(context)
         val authHeaderLock = Any()
-        var cachedAuth: Pair<HttpUrl?, String>? = null
-        var cachedAuthHeaderAt = 0L
-        val authHeaderTtlMs = 1200L
+        val cachedAuthRef = java.util.concurrent.atomic.AtomicReference<Pair<HttpUrl?, String>?>(null)
+
+        fun computeAuth(preferences: androidx.datastore.preferences.core.Preferences?): Pair<HttpUrl?, String> {
+            val serverUrl = preferences?.get(SERVER_URL_KEY)
+            val userId = preferences?.get(USER_ID_KEY)
+            val accessToken = if (!serverUrl.isNullOrBlank() && !userId.isNullOrBlank()) {
+                secureSessionStore.getToken(AuthSessionIds.buildServerId(serverUrl, userId))
+            } else {
+                null
+            } ?: preferences?.get(LEGACY_ACCESS_TOKEN_KEY)
+            val serverType = preferences?.get(SERVER_TYPE_KEY)?.let {
+                runCatching { ServerType.valueOf(it) }.getOrNull()
+            }
+            val header = AuthHeaderDto.fromServerType(
+                serverType = serverType,
+                deviceId = deviceId,
+                version = DataModuleConfig.CLIENT_VERSION,
+                accessToken = accessToken
+            ).asHeaderValue()
+            return serverUrl?.toHttpUrlOrNull() to header
+        }
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            dataStore.data
+                .retry {
+                    delay(1000)
+                    true
+                }
+                .collect { preferences ->
+                    synchronized(authHeaderLock) {
+                        cachedAuthRef.set(runCatching { computeAuth(preferences) }.getOrNull())
+                    }
+                }
+        }
 
         fun buildAuth(): Pair<HttpUrl?, String> {
-            val now = System.currentTimeMillis()
+            cachedAuthRef.get()?.let { return it }
             synchronized(authHeaderLock) {
-                val existingAuth = cachedAuth
-                if (existingAuth != null && (now - cachedAuthHeaderAt) < authHeaderTtlMs) {
-                    return existingAuth
-                }
-
+                cachedAuthRef.get()?.let { return it }
                 val preferences = runBlocking {
                     runCatching { dataStore.data.first() }.getOrNull()
                 }
-                val serverUrl = preferences?.get(SERVER_URL_KEY)
-                val userId = preferences?.get(USER_ID_KEY)
-                val accessToken = if (!serverUrl.isNullOrBlank() && !userId.isNullOrBlank()) {
-                    secureSessionStore.getToken(AuthSessionIds.buildServerId(serverUrl, userId))
-                } else {
-                    null
-                } ?: preferences?.get(LEGACY_ACCESS_TOKEN_KEY)
-                val serverType = preferences?.get(SERVER_TYPE_KEY)?.let {
-                    runCatching { ServerType.valueOf(it) }.getOrNull()
-                }
-                val header = AuthHeaderDto.fromServerType(
-                    serverType = serverType,
-                    deviceId = deviceId,
-                    version = DataModuleConfig.CLIENT_VERSION,
-                    accessToken = accessToken
-                ).asHeaderValue()
-                val auth = serverUrl?.toHttpUrlOrNull() to header
-                cachedAuth = auth
-                cachedAuthHeaderAt = now
+                val auth = computeAuth(preferences)
+                cachedAuthRef.set(auth)
                 return auth
             }
         }
