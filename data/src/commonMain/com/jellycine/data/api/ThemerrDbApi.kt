@@ -22,6 +22,6 @@ internal class ThemerrDbApi(private val client: HttpClient) {
         }.getOrNull()
 
     private companion object {
-        private const val BASE_URL = "https://app.lizardbyte.dev/ThemerrDB"
+        private const val BASE_URL = "https://themerr.lizardbyte.dev/ThemerrDB"
     }
 }
