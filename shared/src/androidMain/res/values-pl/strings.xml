@@ -758,8 +758,6 @@
     <string name="settings_seerr_detail_status">Status</string>
     <string name="settings_seerr_detail_server">Serwer</string>
     <string name="settings_seerr_detail_version">Wersja</string>
-    <string name="settings_hold_ok">Przytrzymaj OK</string>
-    <string name="settings_switch">Przełącznik</string>
     <string name="settings_remove_user_title">Usuń %1$s?</string>
     <string name="settings_remove_user_message">%1$s będzie musiał zalogować się ponownie na tym telewizorze.</string>
     <string name="interface_section_layout">Układ</string>

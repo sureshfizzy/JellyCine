@@ -745,8 +745,6 @@
     <string name="settings_seerr_detail_status">État</string>
     <string name="settings_seerr_detail_server">Serveur</string>
     <string name="settings_seerr_detail_version">Version</string>
-    <string name="settings_hold_ok">Maintenez OK</string>
-    <string name="settings_switch">Interrupteur</string>
     <string name="settings_remove_user_title">Supprimer %1$s ?</string>
     <string name="settings_remove_user_message">%1$s devra se reconnecter sur ce téléviseur.</string>
     <string name="interface_section_layout">Disposition</string>

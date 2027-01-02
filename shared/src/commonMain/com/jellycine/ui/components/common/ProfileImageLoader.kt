@@ -7,7 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -74,7 +74,8 @@ fun ProfileImageLoader(
     imageUrl: String?,
     serverTypeRaw: String? = null,
     modifier: Modifier = Modifier,
-    imageHeaders: Map<String, String> = emptyMap()
+    imageHeaders: Map<String, String> = emptyMap(),
+    shape: Shape = CircleShape
 ) {
     val context = LocalPlatformContext.current
     var hasError by remember { mutableStateOf(false) }
@@ -123,7 +124,7 @@ fun ProfileImageLoader(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape),
+                    .clip(shape),
                 onError = {
                     hasError = true
                 }

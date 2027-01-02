@@ -732,8 +732,6 @@
     <string name="settings_seerr_detail_status">Staatus</string>
     <string name="settings_seerr_detail_server">Server</string>
     <string name="settings_seerr_detail_version">Versioon</string>
-    <string name="settings_hold_ok">Hoidke OK</string>
-    <string name="settings_switch">Lüliti</string>
     <string name="settings_remove_user_title">Eemalda %1$s?</string>
     <string name="settings_remove_user_message">%1$s peab sellesse telerisse uuesti sisse logima.</string>
     <string name="interface_section_layout">Paigutus</string>

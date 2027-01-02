@@ -761,8 +761,6 @@
     <string name="player_error_playback_url_missing">Det gick inte att hämta uppspelningsURL</string>
     <string name="player_error_unknown">Okänt fel inträffade</string>
     <string name="player_title_unknown">Okänd titel</string>
-    <string name="settings_hold_ok">Håll OK</string>
-    <string name="settings_switch">Växla</string>
     <string name="settings_remove_user_title">Ta bort %1$s?</string>
     <string name="settings_remove_user_message">%1$s måste logga in igen på den här TV:n.</string>
     <string name="interface_section_layout">Layout</string>

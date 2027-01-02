@@ -4,17 +4,14 @@ import androidx.compose.ui.*
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -23,8 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.preferences.Preferences
-import com.jellycine.ui.components.common.SelectionOption
-import com.jellycine.ui.components.common.ThemeMusicSettingsItem
+import com.jellycine.ui.components.common.*
 import com.jellycine.data.repository.AuthRepository
 import com.jellycine.ui.theme.AppColors
 
@@ -54,7 +50,8 @@ fun InterfaceSettingsScreen(
     authRepository: AuthRepository,
     onNavigateToHomeLayout: () -> Unit = {},
     onNavigateToLibraryLayout: () -> Unit = {},
-    onBackPressed: () -> Unit = {}
+    onBackPressed: () -> Unit = {},
+    showAskWhoWatching: Boolean = false
 ) {
     val currentServerType by authRepository.getServerType().collectAsStateWithLifecycle(initialValue = null)
     val isEmbyServer = currentServerType.equals("EMBY", ignoreCase = true)
@@ -80,6 +77,10 @@ fun InterfaceSettingsScreen(
     val posterEnhancersEnabled by preferences.PosterEnhancersEnabled()
         .collectAsStateWithLifecycle(
             initialValue = preferences.isPosterEnhancersEnabled()
+        )
+    val askWhoWatchingEnabled by preferences.AskWhoWatchingEnabled()
+        .collectAsStateWithLifecycle(
+            initialValue = preferences.isAskWhoWatchingEnabled()
         )
     val continueWatchingEnabled by preferences.ContinueWatchingEnabled()
         .collectAsStateWithLifecycle(
@@ -189,6 +190,20 @@ fun InterfaceSettingsScreen(
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                     )
+                    if (showAskWhoWatching) {
+                        InterfaceSwitchItem(
+                            icon = Icons.Rounded.Group,
+                            title = stringResource(Res.string.interface_ask_who_watching),
+                            subtitle = stringResource(Res.string.interface_ask_who_watching_subtitle),
+                            checked = askWhoWatchingEnabled,
+                            onCheckedChange = preferences::setAskWhoWatchingEnabled,
+                            accentColor = AppColors.Blue
+                        )
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                        )
+                    }
                     InterfaceSwitchItem(
                         icon = Icons.Rounded.Schedule,
                         title = stringResource(Res.string.interface_continue_watching),

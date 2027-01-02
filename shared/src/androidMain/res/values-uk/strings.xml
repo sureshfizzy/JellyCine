@@ -756,8 +756,6 @@
     <string name="settings_seerr_detail_status">Статус</string>
     <string name="settings_seerr_detail_server">Сервер</string>
     <string name="settings_seerr_detail_version">Версія</string>
-    <string name="settings_hold_ok">Утримуйте ОК</string>
-    <string name="settings_switch">перемикач</string>
     <string name="settings_remove_user_title">Видалити %1$s?</string>
     <string name="settings_remove_user_message">%1$s потрібно буде знову увійти на цьому телевізорі.</string>
     <string name="interface_section_layout">Макет</string>

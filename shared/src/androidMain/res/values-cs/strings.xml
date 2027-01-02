@@ -752,8 +752,6 @@
     <string name="settings_seerr_detail_status">Stav</string>
     <string name="settings_seerr_detail_server">Servery</string>
     <string name="settings_seerr_detail_version">Verze</string>
-    <string name="settings_hold_ok">Držte OK</string>
-    <string name="settings_switch">Přepínač</string>
     <string name="settings_remove_user_title">Odstranit %1$s?</string>
     <string name="settings_remove_user_message">%1$s se bude muset znovu přihlásit na tomto televizoru.</string>
     <string name="interface_section_layout">Rozložení</string>

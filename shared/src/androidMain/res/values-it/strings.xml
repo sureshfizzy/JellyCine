@@ -744,8 +744,6 @@
     <string name="settings_seerr_detail_status">Status</string>
     <string name="settings_seerr_detail_server">Server</string>
     <string name="settings_seerr_detail_version">Versione</string>
-    <string name="settings_hold_ok">Tieni premuto OK</string>
-    <string name="settings_switch">Interruttore</string>
     <string name="settings_remove_user_title">Rimuovere %1$s?</string>
     <string name="settings_remove_user_message">%1$s dovrà effettuare nuovamente l\'accesso su questo televisore.</string>
     <string name="interface_section_layout">Layout</string>

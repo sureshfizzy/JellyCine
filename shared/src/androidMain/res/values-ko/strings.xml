@@ -714,8 +714,6 @@
     <string name="settings_seerr_detail_status">상태</string>
     <string name="settings_seerr_detail_server">서버</string>
     <string name="settings_seerr_detail_version">버전</string>
-    <string name="settings_hold_ok">잠시만 기다려주세요</string>
-    <string name="settings_switch">스위치</string>
     <string name="settings_remove_user_title">%1$s 를 제거하시겠습니까?</string>
     <string name="settings_remove_user_message">%1$s 는 이 TV에 다시 로그인해야 합니다.</string>
     <string name="interface_section_layout">레이아웃</string>

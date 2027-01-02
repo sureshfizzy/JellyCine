@@ -707,8 +707,6 @@
     <string name="settings_seerr_detail_status">ステータス</string>
     <string name="settings_seerr_detail_server">[サーバー]</string>
     <string name="settings_seerr_detail_version">[バージョン]</string>
-    <string name="settings_hold_ok">ホールド OK</string>
-    <string name="settings_switch">スイッチ</string>
     <string name="settings_remove_user_title">%1$s を削除しますか?</string>
     <string name="settings_remove_user_message">%1$s はこのテレビでもう一度サインインする必要があります。</string>
     <string name="interface_section_layout">[レイアウト]</string>

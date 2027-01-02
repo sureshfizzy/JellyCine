@@ -780,8 +780,6 @@
     <string name="settings_seerr_detail_status">الحالة</string>
     <string name="settings_seerr_detail_server">الخادم</string>
     <string name="settings_seerr_detail_version">الإصدار</string>
-    <string name="settings_hold_ok">انتظر، حسنًا</string>
-    <string name="settings_switch">المحول</string>
     <string name="settings_remove_user_title">إزالة %1$s؟</string>
     <string name="settings_remove_user_message">سيحتاج %1$s إلى تسجيل الدخول مرة أخرى على هذا التلفزيون.</string>
     <string name="interface_section_layout">التخطيط</string>

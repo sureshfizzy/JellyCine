@@ -1,7 +1,6 @@
 package com.jellycine.data.repository
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.*
 
 @Serializable
 data class SavedServer(
@@ -20,7 +19,17 @@ data class SavedServer(
     @SerialName("profileImageUrl")
     val profileImageUrl: String? = null,
     @SerialName("lastUsedAt")
-    val lastUsedAt: Long
+    val lastUsedAt: Long,
+    @SerialName("artwork")
+    val artwork: SavedArtwork? = null
+)
+
+@Serializable
+data class SavedArtwork(
+    val url: String? = null,
+    val title: String? = null,
+    val progress: Float = 0f,
+    val timeLeft: String? = null
 )
 
 data class ActiveSessionSnapshot(
@@ -30,4 +39,7 @@ data class ActiveSessionSnapshot(
     val username: String?,
     val savedServers: List<SavedServer>,
     val activeServerId: String?
-)
+) {
+    val activeServer get() = savedServers.firstOrNull { it.id == activeServerId }
+    val activeServerUsers get() = savedServers.filter { it.serverUrl == activeServer?.serverUrl }
+}

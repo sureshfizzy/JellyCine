@@ -738,8 +738,6 @@
     <string name="settings_seerr_detail_status">Durum</string>
     <string name="settings_seerr_detail_server">Sunucu</string>
     <string name="settings_seerr_detail_version">Versiyon</string>
-    <string name="settings_hold_ok">Tamam basılı tutun</string>
-    <string name="settings_switch">Anahtar</string>
     <string name="settings_remove_user_title">Kaldır %1$s?</string>
     <string name="settings_remove_user_message">%1$s bu TV\'de tekrar oturum açması gerekecek.</string>
     <string name="interface_section_layout">Düzen</string>

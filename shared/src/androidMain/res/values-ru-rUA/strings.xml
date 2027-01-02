@@ -674,8 +674,6 @@
     <string name="subtitle_search_downloads">%1$d загрузок</string>
     <string name="subtitle_search_default">По умолчанию</string>
     <string name="subtitle_search_forced">Вынужденный</string>
-    <string name="settings_hold_ok">Удерживайте ОК</string>
-    <string name="settings_switch">Переключатель</string>
     <string name="settings_remove_user_title">Удалить %1$s?</string>
     <string name="settings_remove_user_message">%1$s потребуется снова войти в систему на этом телевизоре.</string>
     <string name="clips_trending_window">В тренде</string>

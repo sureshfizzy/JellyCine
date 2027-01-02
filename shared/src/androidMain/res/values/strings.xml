@@ -569,8 +569,6 @@
     <string name="settings_unknown_username">Unknown</string>
     <string name="settings_watching">Watching</string>
     <string name="settings_tap_to_switch">Tap to switch</string>
-    <string name="settings_hold_ok">Hold OK</string>
-    <string name="settings_switch">Switch</string>
     <string name="settings_remove_saved_account">Remove Saved Account</string>
     <string name="settings_remove_saved_account_message">Remove %1$s on %2$s?</string>
     <string name="settings_remove">Remove</string>
@@ -635,6 +633,8 @@
     <string name="interface_trailer_language_subtitle">Play trailers in this language when available.</string>
     <string name="interface_trailer_language_app">App language</string>
     <string name="interface_theme_music_volume">Volume</string>
+    <string name="interface_ask_who_watching">Ask Who\'s Watching</string>
+    <string name="interface_ask_who_watching_subtitle">Choose a user each time the app opens.</string>
     <string name="interface_continue_watching">Continue Watching</string>
     <string name="interface_continue_watching_subtitle">Show the Continue Watching section on the Home screen.</string>
     <string name="interface_next_up">Next Up</string>

@@ -3,8 +3,11 @@ package com.jellycine.ui.screens.auth
 import android.app.Application
 import androidx.lifecycle.*
 import com.jellycine.data.repository.*
+import com.jellycine.ui.components.common.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+
+private const val ARTWORK_WIDTH = 1920
 
 data class ServerSwitchUiState(
     val isSwitching: Boolean = false,
@@ -19,6 +22,35 @@ class ServerSwitchViewModel(application: Application) : AndroidViewModel(applica
 
     private val _uiState = MutableStateFlow(ServerSwitchUiState())
     val uiState: StateFlow<ServerSwitchUiState> = _uiState.asStateFlow()
+
+    suspend fun recentArtwork(): SavedArtwork? {
+        val item = mediaRepository.getRecentlyAddedMovies().getOrNull()
+            ?.firstOrNull { !it.backdropImageTags.isNullOrEmpty() }
+        val itemId = item?.id ?: return null
+        val url = mediaRepository.getBackdropImageUrl(itemId = itemId, width = ARTWORK_WIDTH).first() ?: return null
+        return SavedArtwork(url = url, title = item.name)
+    }
+
+    suspend fun storeArtwork(serverId: String?) {
+        if (serverId == null) return
+        val items = mediaRepository.loadPersistedHomeSnapshot()?.continueWatchingItems ?: return
+        val item = items.firstOrNull()
+        val backdropId = item?.run { parentBackdropItemId ?: seriesId ?: id }
+        authRepository.updateSavedServerArtwork(
+            serverId = serverId,
+            artwork = SavedArtwork(
+                url = backdropId?.let {
+                    mediaRepository.getBackdropImageUrl(itemId = it, width = ARTWORK_WIDTH).first()
+                },
+                title = listOfNotNull(
+                    item?.seriesName ?: item?.name,
+                    item?.seasonEpisodeCode()?.takeIf { it.isNotBlank() }
+                ).joinToString(" · "),
+                progress = item?.playbackFraction() ?: 0f,
+                timeLeft = item?.remainingRuntimeText()
+            )
+        )
+    }
 
     fun switchServer(
         serverId: String,
@@ -40,6 +72,7 @@ class ServerSwitchViewModel(application: Application) : AndroidViewModel(applica
 
             val switchResult = try {
                 authRepository.savedServer()
+                storeArtwork(activeServerId)
                 authRepository.switchServer(serverId)
             } catch (error: CancellationException) {
                 throw error

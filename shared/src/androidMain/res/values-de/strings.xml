@@ -718,8 +718,6 @@
     <string name="settings_seerr_detail_status">Status</string>
     <string name="settings_seerr_detail_server">Server</string>
     <string name="settings_seerr_detail_version">Version</string>
-    <string name="settings_hold_ok">OK gedrückt halten</string>
-    <string name="settings_switch">Schalter</string>
     <string name="settings_remove_user_title">%1$s entfernen?</string>
     <string name="settings_remove_user_message">%1$s muss sich auf diesem Fernseher erneut anmelden.</string>
     <string name="interface_section_layout">Raumaufteilung</string>

@@ -1,7 +1,6 @@
 package com.jellycine.app.ui.screens.dashboard.settings
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.app.BuildConfig
@@ -55,7 +54,8 @@ fun InterfaceSettingsScreen(
         authRepository = authRepository,
         onNavigateToHomeLayout = onNavigateToHomeLayout,
         onNavigateToLibraryLayout = onNavigateToLibraryLayout,
-        onBackPressed = onBackPressed
+        onBackPressed = onBackPressed,
+        showAskWhoWatching = true
     )
 }
 

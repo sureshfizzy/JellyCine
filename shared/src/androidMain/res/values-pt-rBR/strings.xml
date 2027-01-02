@@ -740,8 +740,6 @@
     <string name="settings_seerr_detail_status">Status</string>
     <string name="settings_seerr_detail_server">Servidor</string>
     <string name="settings_seerr_detail_version">Versão</string>
-    <string name="settings_hold_ok">Segure OK</string>
-    <string name="settings_switch">Interruptor</string>
     <string name="settings_remove_user_title">Remover %1$s?</string>
     <string name="settings_remove_user_message">%1$s precisará fazer login novamente nesta TV.</string>
     <string name="interface_section_layout">Layout</string>

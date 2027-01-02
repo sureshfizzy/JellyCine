@@ -5,17 +5,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
 import com.jellycine.ui.theme.AppColors
 
 @Composable
@@ -24,6 +20,7 @@ fun AmoledDialogFrame(
     onDismiss: () -> Unit,
     topPadding: Dp = 0.dp,
     maxWidth: Dp = 880.dp,
+    showGlow: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val scrimInteractionSource = remember { MutableInteractionSource() }
@@ -45,6 +42,7 @@ fun AmoledDialogFrame(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.76f))
+                .focusProperties { canFocus = false }
                 .clickable(
                     enabled = dismissOnRequest,
                     indication = null,
@@ -59,26 +57,29 @@ fun AmoledDialogFrame(
                     .padding(start = 16.dp, end = 16.dp, top = topPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
-                        .blur(64.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    AppColors.Sky.copy(alpha = 0.13f),
-                                    AppColors.CyanLight.copy(alpha = 0.08f),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = RoundedCornerShape(36.dp)
-                        )
-                )
+                if (showGlow) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp, vertical = 18.dp)
+                            .blur(64.dp)
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        AppColors.Sky.copy(alpha = 0.13f),
+                                        AppColors.CyanLight.copy(alpha = 0.08f),
+                                        Color.Transparent
+                                    )
+                                ),
+                                shape = RoundedCornerShape(36.dp)
+                            )
+                    )
+                }
 
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusProperties { canFocus = false }
                         .clickable(
                             indication = null,
                             interactionSource = sheetInteractionSource

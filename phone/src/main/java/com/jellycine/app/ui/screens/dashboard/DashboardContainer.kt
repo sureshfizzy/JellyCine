@@ -354,15 +354,8 @@ fun AccountSheets(
     var showUserSwitchDialog by remember { mutableStateOf(false) }
     val accountSessionSnapshot by authRepository.observeActiveSession()
         .collectAsStateWithLifecycle(initialValue = authRepository.getActiveSessionSnapshot())
-    val accountActiveServer = remember(accountSessionSnapshot.savedServers, accountSessionSnapshot.activeServerId) {
-        accountSessionSnapshot.savedServers.firstOrNull { it.id == accountSessionSnapshot.activeServerId }
-    }
-    val accountUsersForServer = remember(accountSessionSnapshot.savedServers, accountActiveServer) {
-        val serverUrl = accountActiveServer?.serverUrl
-        if (serverUrl != null) {
-            accountSessionSnapshot.savedServers.filter { it.serverUrl == serverUrl }
-        } else emptyList()
-    }
+    val accountActiveServer = accountSessionSnapshot.activeServer
+    val accountUsersForServer = accountSessionSnapshot.activeServerUsers
     var accountProfileImageUrl by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(accountSessionSnapshot.activeServerId, accountSessionSnapshot.username) {
         accountProfileImageUrl = null

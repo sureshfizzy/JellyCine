@@ -745,8 +745,6 @@
     <string name="settings_seerr_detail_status">Estado</string>
     <string name="settings_seerr_detail_server">Servidor</string>
     <string name="settings_seerr_detail_version">Versión</string>
-    <string name="settings_hold_ok">Mantenga pulsado OK</string>
-    <string name="settings_switch">Conmutador</string>
     <string name="settings_remove_user_title">¿Quitar %1$s?</string>
     <string name="settings_remove_user_message">%1$s tendrá que volver a iniciar sesión en este televisor.</string>
     <string name="interface_section_layout">Maquetación</string>

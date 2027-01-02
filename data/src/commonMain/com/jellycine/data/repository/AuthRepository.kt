@@ -1,26 +1,16 @@
 package com.jellycine.data.repository
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.*
 import com.jellycine.data.model.*
 import com.jellycine.data.network.*
-import com.jellycine.data.security.AuthSessionIds
-import com.jellycine.data.security.LEGACY_ACCESS_TOKEN_KEY
-import com.jellycine.data.security.TokenStore
+import com.jellycine.data.security.*
 import com.jellycine.data.util.currentTimeMillis
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
+import kotlinx.coroutines.sync.*
+import kotlinx.serialization.*
 
 class AuthRepository(
     private val dataStore: DataStore<Preferences>,
@@ -74,7 +64,9 @@ class AuthRepository(
         @SerialName("lastUsedAt")
         val lastUsedAt: Long,
         @SerialName("accessToken")
-        val accessToken: String? = null
+        val accessToken: String? = null,
+        @SerialName("artwork")
+        val artwork: SavedArtwork? = null
     )
 
     private fun defaultServerName(serverType: ServerType): String {
@@ -167,7 +159,8 @@ class AuthRepository(
             username = username,
             userId = userId,
             profileImageUrl = existingSavedServer?.profileImageUrl,
-            lastUsedAt = currentTimeMillis()
+            lastUsedAt = currentTimeMillis(),
+            artwork = existingSavedServer?.artwork
         )
     }
 
@@ -364,6 +357,17 @@ class AuthRepository(
         serverId: String,
         profileImageUrl: String?
     ) {
+        updateSavedUser(serverId) { it.copy(profileImageUrl = profileImageUrl) }
+    }
+
+    suspend fun updateSavedServerArtwork(serverId: String, artwork: SavedArtwork) {
+        updateSavedUser(serverId) { it.copy(artwork = artwork) }
+    }
+
+    private suspend fun updateSavedUser(
+        serverId: String,
+        transform: (SavedServer) -> SavedServer
+    ) {
         if (serverId.isBlank()) return
 
         legacyStorageMigrated()
@@ -373,7 +377,7 @@ class AuthRepository(
                 ?: return@edit
             val updatedServers = upsertSavedServer(
                 existing = existingServers,
-                incoming = targetServer.copy(profileImageUrl = profileImageUrl)
+                incoming = transform(targetServer)
             )
             prefs[SAVED_SERVERS_KEY] = serializeSavedServers(updatedServers)
         }
@@ -718,7 +722,8 @@ class AuthRepository(
             username = username,
             userId = userId,
             profileImageUrl = profileImageUrl,
-            lastUsedAt = lastUsedAt
+            lastUsedAt = lastUsedAt,
+            artwork = artwork
         )
     }
 

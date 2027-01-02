@@ -717,8 +717,6 @@
     <string name="settings_seerr_detail_status">Trạng thái</string>
     <string name="settings_seerr_detail_server">Máy chủ</string>
     <string name="settings_seerr_detail_version">Phiên bản</string>
-    <string name="settings_hold_ok">Giữ OK</string>
-    <string name="settings_switch">Chuyển đổi</string>
     <string name="settings_remove_user_title">Xóa %1$s?</string>
     <string name="settings_remove_user_message">%1$s sẽ cần đăng nhập lại trên TV này.</string>
     <string name="interface_section_layout">Bố cục</string>

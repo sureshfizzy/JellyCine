@@ -39,6 +39,8 @@ fun InterfaceSettingsScreen() {
         .collectAsStateWithLifecycle(initialValue = preferences.isAutoplayTrailersEnabled())
     val posterEnhancersEnabled by preferences.PosterEnhancersEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isPosterEnhancersEnabled())
+    val askWhoWatchingEnabled by preferences.AskWhoWatchingEnabled()
+        .collectAsStateWithLifecycle(initialValue = preferences.isAskWhoWatchingEnabled())
     val continueWatchingEnabled by preferences.ContinueWatchingEnabled()
         .collectAsStateWithLifecycle(initialValue = preferences.isContinueWatchingEnabled())
     val nextUpEnabled by preferences.NextUpEnabled()
@@ -91,6 +93,15 @@ fun InterfaceSettingsScreen() {
                 control = SettingsControl.Toggle(autoplayTrailersEnabled),
                 enabled = featureCarouselEnabled,
                 onClick = { preferences.setFeatureCarouselAutoplayTrailersEnabled(!autoplayTrailersEnabled) }
+            ),
+            SettingsRow(
+                key = "ask_who_watching",
+                icon = Icons.Rounded.Group,
+                accentColor = AppColors.Blue,
+                title = stringResource(R.string.interface_ask_who_watching),
+                summary = stringResource(R.string.interface_ask_who_watching_subtitle),
+                control = SettingsControl.Toggle(askWhoWatchingEnabled),
+                onClick = { preferences.setAskWhoWatchingEnabled(!askWhoWatchingEnabled) }
             ),
             SettingsRow(
                 key = "continue_watching",

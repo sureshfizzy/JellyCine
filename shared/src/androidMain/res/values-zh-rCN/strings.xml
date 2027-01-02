@@ -721,8 +721,6 @@
     <string name="settings_seerr_detail_status">状态</string>
     <string name="settings_seerr_detail_server">服务器</string>
     <string name="settings_seerr_detail_version">版本</string>
-    <string name="settings_hold_ok">按住 OK</string>
-    <string name="settings_switch">开关</string>
     <string name="settings_remove_user_title">删除 %1$s？</string>
     <string name="settings_remove_user_message">%1$s 需要在这台电视上再次登录。</string>
     <string name="interface_section_layout">布局</string>

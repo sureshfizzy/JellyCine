@@ -16,6 +16,7 @@ import com.jellycine.app.ui.screens.player.PlayerScreen
 import com.jellycine.app.ui.screens.dashboard.screentime.ScreenTime
 import com.jellycine.ui.screens.screentime.ScreenTimePeriod
 import com.jellycine.auth.AuthStateManager
+import com.jellycine.ui.screens.auth.*
 import com.jellycine.data.model.ContentType
 import androidx.media3.common.util.UnstableApi
 
@@ -54,7 +55,11 @@ fun AppNavigation() {
     
     LaunchedEffect(Unit) {
         val isAuthenticated = authStateManager.checkAuthenticationState()
-        startDestination = if (isAuthenticated) "dashboard" else "auth"
+        startDestination = when {
+            !isAuthenticated -> "auth"
+            shouldAskWhoWatching(context) -> "who"
+            else -> "dashboard"
+        }
     }
 
     if (startDestination == null) return
@@ -64,6 +69,17 @@ fun AppNavigation() {
         startDestination = startDestination!!,
         modifier = Modifier.fillMaxSize()
     ) {
+            composable(
+                "who",
+                exitTransition = { textExitTransition(300) }
+            ) {
+                LaunchUserPicker(tvLayout = true) { route, closePicker ->
+                    navController.navigate(route) {
+                        if (closePicker) popUpTo("who") { inclusive = true }
+                    }
+                }
+            }
+
             composable(
                 "splash",
                 enterTransition = { textTransition(500) },

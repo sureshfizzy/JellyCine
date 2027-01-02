@@ -1,9 +1,6 @@
 package com.jellycine.preferences
 
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.*
 
 class Preferences(private val prefs: KeyValueStore) {
 
@@ -15,6 +12,7 @@ class Preferences(private val prefs: KeyValueStore) {
         private const val KEY_FEATURE_CAROUSEL_HEIGHT = "feature_carousel_height"
         private const val KEY_POSTER_ENHANCERS_ENABLED = "poster_enhancers_enabled"
         private const val KEY_CONTINUE_WATCHING_ENABLED = "continue_watching_enabled"
+        private const val KEY_ASK_WHO_WATCHING_ENABLED = "ask_who_watching_enabled"
         private const val KEY_NEXT_UP_ENABLED = "next_up_enabled"
         private const val KEY_USE_MY_MEDIA_TAB = "use_my_media_tab"
         private const val KEY_MERGE_VERSIONS_ENABLED = "merge_versions_enabled"
@@ -161,6 +159,21 @@ class Preferences(private val prefs: KeyValueStore) {
         prefs.changes
             .filter { key -> key == null || key == KEY_CONTINUE_WATCHING_ENABLED }
             .collect { emit(isContinueWatchingEnabled()) }
+    }.distinctUntilChanged()
+
+    fun isAskWhoWatchingEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ASK_WHO_WATCHING_ENABLED, true)
+    }
+
+    fun setAskWhoWatchingEnabled(enabled: Boolean) {
+        prefs.putBoolean(KEY_ASK_WHO_WATCHING_ENABLED, enabled)
+    }
+
+    fun AskWhoWatchingEnabled(): Flow<Boolean> = flow {
+        emit(isAskWhoWatchingEnabled())
+        prefs.changes
+            .filter { key -> key == null || key == KEY_ASK_WHO_WATCHING_ENABLED }
+            .collect { emit(isAskWhoWatchingEnabled()) }
     }.distinctUntilChanged()
 
     fun isNextUpEnabled(): Boolean {

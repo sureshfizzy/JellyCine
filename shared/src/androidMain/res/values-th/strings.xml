@@ -653,8 +653,6 @@
     <string name="view_all_filter_all">ทั้งหมด</string>
     <string name="settings_seerr_detail_server">เซิร์ฟเวอร์</string>
     <string name="settings_seerr_detail_version">เวอร์ชัน</string>
-    <string name="settings_hold_ok">ค้างไว้ตกลง</string>
-    <string name="settings_switch">สวิตช์</string>
     <string name="settings_remove_user_title">ลบ %1$s หรือไม่</string>
     <string name="settings_remove_user_message">%1$s จะต้องลงชื่อเข้าใช้อีกครั้งบนทีวีนี้</string>
     <string name="interface_section_layout">เค้าโครง</string>

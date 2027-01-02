@@ -1,5 +1,8 @@
 package com.jellycine.ui.screens.auth
 
+import android.content.Context
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -11,29 +14,31 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jellycine.preferences.Preferences
 import com.jellycine.shared.R
 import com.jellycine.ui.components.common.*
 import com.jellycine.data.network.*
 import com.jellycine.data.repository.*
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import com.jellycine.ui.theme.AppColors
 
 var discoveredServerUrl: String? = null
 
-private const val PICKER_TILE_WIDTH = 150
-private const val PICKER_ROW_WIDTH = 806
+private const val ARTWORK_FADE_MILLIS = 700
+private const val ARTWORK_START_SCALE = 1.12f
+private const val ARTWORK_DIM = 0.25f
 
 private fun SavedServer.isActiveServer(activeServerId: String?): Boolean {
     return id == activeServerId
@@ -149,7 +154,7 @@ fun ServerSwitchDialogsHost(
 
     if (state.showUserSwitchDialog) {
         UserSwitchDialog(
-            users = state.userSwitchUsers.filter { user -> savedServers.any { it.id == user.id } },
+            users = savedServers.filter { server -> state.userSwitchUsers.any { it.id == server.id } },
             activeServerId = activeServerId,
             serverName = state.userSwitchServerName,
             isSwitching = isSwitching,
@@ -530,18 +535,26 @@ fun UserSwitchDialog(
     onUserSelected: (SavedServer) -> Unit
 ) {
     if (tvLayout) {
-        TVUserPicker(
-            users = users,
-            activeServerId = activeServerId,
-            serverName = serverName,
-            isSwitching = isSwitching,
-            showRemoveAction = showRemoveAction,
-            dismissOnRequest = dismissOnRequest,
-            onDismiss = onDismiss,
-            onAddUser = onAddUser,
-            onRequestRemoveUser = onRequestRemoveUser,
-            onUserSelected = onUserSelected
-        )
+        Dialog(
+            onDismissRequest = { if (dismissOnRequest) onDismiss() },
+            properties = DialogProperties(
+                dismissOnBackPress = dismissOnRequest,
+                dismissOnClickOutside = false,
+                usePlatformDefaultWidth = false
+            )
+        ) {
+            WhoWatching(
+                users = users,
+                activeServerId = activeServerId,
+                serverName = serverName,
+                isSwitching = isSwitching,
+                showRemoveAction = showRemoveAction,
+                tvLayout = tvLayout,
+                onAddUser = onAddUser,
+                onRequestRemoveUser = onRequestRemoveUser,
+                onUserSelected = onUserSelected
+            )
+        }
         return
     }
 
@@ -695,112 +708,230 @@ fun UserSwitchDialog(
     }
 }
 
+suspend fun shouldAskWhoWatching(context: Context): Boolean {
+    if (!Preferences(context).isAskWhoWatchingEnabled()) return false
+    val session = AuthRepositoryProvider.getInstance(context).observeActiveSession().first()
+    return session.activeServerUsers.size > 1
+}
+
 @Composable
-private fun TVUserPicker(
+fun LaunchUserPicker(
+    tvLayout: Boolean,
+    onOpen: (route: String, closePicker: Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
+    val viewModel: ServerSwitchViewModel = viewModel()
+    val uiState by viewModel.uiState.collectAsState()
+    val session by authRepository.observeActiveSession()
+        .collectAsState(initial = authRepository.getActiveSessionSnapshot())
+    val active = session.activeServer ?: return
+
+    WhoWatching(
+        users = session.activeServerUsers,
+        activeServerId = session.activeServerId,
+        serverName = active.serverName,
+        isSwitching = uiState.isBusy,
+        showRemoveAction = false,
+        tvLayout = tvLayout,
+        onAddUser = {
+            val serverUrl = java.net.URLEncoder.encode(active.serverUrl, "UTF-8")
+            val serverName = java.net.URLEncoder.encode(active.serverName, "UTF-8")
+            onOpen("add_user?serverUrl=$serverUrl&serverName=$serverName", false)
+        },
+        onRequestRemoveUser = {},
+        onUserSelected = { user ->
+            viewModel.switchServer(
+                serverId = user.id,
+                activeServerId = session.activeServerId,
+                onSwitchComplete = { onOpen("dashboard", true) },
+                onSwitchFailed = { onOpen("auth", true) }
+            )
+        }
+    )
+}
+
+@Composable
+private fun WhoWatching(
     users: List<SavedServer>,
     activeServerId: String?,
     serverName: String?,
     isSwitching: Boolean,
     showRemoveAction: Boolean,
-    dismissOnRequest: Boolean,
-    onDismiss: () -> Unit,
+    tvLayout: Boolean,
     onAddUser: () -> Unit,
     onRequestRemoveUser: (SavedServer) -> Unit,
     onUserSelected: (SavedServer) -> Unit
 ) {
+    val viewModel: ServerSwitchViewModel = viewModel()
+    val activeIndex = users.indexOfFirst { it.isActiveServer(activeServerId) }.coerceAtLeast(0)
+    var focusedIndex by remember { mutableIntStateOf(activeIndex) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    val focused = users.getOrNull(focusedIndex)
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
-    val activeUserIndex = users.indexOfFirst { it.isActiveServer(activeServerId) }.coerceAtLeast(0)
-    var focusedIndex by remember { mutableIntStateOf(activeUserIndex) }
-    val focusedUser = users.getOrNull(focusedIndex)
+    val alignment = if (tvLayout) Alignment.Start else Alignment.CenterHorizontally
+    var recentArtwork by remember { mutableStateOf<SavedArtwork?>(null) }
+    val fallbackArtwork = recentArtwork.takeIf { focused?.artwork?.url == null }
+    val artwork = fallbackArtwork ?: focused?.artwork
+    val progress = artwork?.progress ?: 0f
+    val recentlyAdded = stringResource(R.string.recently_added)
 
-    LaunchedEffect(users) {
-        listState.scrollToItem(activeUserIndex)
-        focusRequester.requestFocus()
+    LaunchedEffect(activeServerId) {
+        viewModel.storeArtwork(activeServerId)
+        recentArtwork = viewModel.recentArtwork()
     }
 
-    Dialog(
-        onDismissRequest = { if (dismissOnRequest) onDismiss() },
-        properties = DialogProperties(
-            dismissOnBackPress = dismissOnRequest,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false
-        )
+    LaunchedEffect(Unit) {
+        listState.scrollToItem(activeIndex)
+        if (tvLayout) focusRequester.requestFocus()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
+        Crossfade(
+            targetState = artwork?.url,
+            animationSpec = tween(ARTWORK_FADE_MILLIS),
+            label = "who_watching_artwork"
+        ) { artworkUrl ->
+            if (artworkUrl != null) {
+                val scale = remember { Animatable(ARTWORK_START_SCALE) }
+                LaunchedEffect(Unit) {
+                    scale.animateTo(1f, tween(ARTWORK_FADE_MILLIS * 2))
+                }
+                LazyImageLoader(
+                    imageUrl = artworkUrl,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .scale(scale.value),
+                    cornerRadius = 0,
+                    showShimmer = false
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.radialGradient(listOf(AppColors.SurfaceNavy, Color.Black)))
+                )
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = ARTWORK_DIM))
+                .then(
+                    if (tvLayout) {
+                        Modifier.background(
+                            Brush.horizontalGradient(
+                                0f to Color.Black,
+                                0.35f to Color.Black.copy(alpha = 0.6f),
+                                0.75f to Color.Transparent
+                            )
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .background(
+                    Brush.verticalGradient(
+                        (if (tvLayout) 0.55f else 0.3f) to Color.Transparent,
+                        (if (tvLayout) 1f else 0.85f) to Color.Black
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .safeDrawingPadding()
+                .padding(vertical = 32.dp),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = alignment
         ) {
-            WhoWatchingHeader(serverName)
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.padding(horizontal = if (tvLayout) 56.dp else 24.dp),
+                horizontalAlignment = alignment
             ) {
-                WhoWatchingScrollIndicator(
-                    modifier = Modifier.alpha(if (listState.canScrollBackward) 1f else 0f),
-                    rotateDegrees = 180f
+                Text(
+                    text = serverName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White.copy(alpha = 0.64f)
                 )
-                LazyRow(
-                    state = listState,
-                    modifier = Modifier.widthIn(max = PICKER_ROW_WIDTH.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    itemsIndexed(items = users, key = { _, user -> user.id }) { index, user ->
-                        WhoWatchingUserCard(
-                            user = user,
-                            activeServerId = activeServerId,
-                            isSwitching = isSwitching,
-                            showRemoveAction = showRemoveAction,
-                            onUserSelected = onUserSelected,
-                            onRequestRemoveUser = onRequestRemoveUser,
-                            modifier = Modifier
-                                .width(PICKER_TILE_WIDTH.dp)
-                                .then(if (index == activeUserIndex) Modifier.focusRequester(focusRequester) else Modifier),
-                            tvLayout = true,
-                            onFocused = { focusedIndex = index }
-                        )
-                    }
-                    item(key = "add_user") {
-                        WhoWatchingUserCard(
-                            user = null,
-                            activeServerId = activeServerId,
-                            isSwitching = isSwitching,
-                            showRemoveAction = false,
-                            onUserSelected = onUserSelected,
-                            onRequestRemoveUser = onRequestRemoveUser,
-                            modifier = Modifier
-                                .width(PICKER_TILE_WIDTH.dp)
-                                .then(if (users.isEmpty()) Modifier.focusRequester(focusRequester) else Modifier),
-                            tvLayout = true,
-                            onAddUser = onAddUser,
-                            onFocused = { focusedIndex = users.size }
-                        )
-                    }
-                }
-                WhoWatchingScrollIndicator(
-                    modifier = Modifier.alpha(if (listState.canScrollForward) 1f else 0f)
+                Text(
+                    text = stringResource(R.string.settings_whos_watching),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White
+                )
+                Text(
+                    text = focused?.username?.ifBlank { stringResource(R.string.settings_unknown_username) }
+                        ?: stringResource(R.string.settings_add_user),
+                    style = if (tvLayout) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = fallbackArtwork?.let { "$recentlyAdded · ${it.title.orEmpty()}" }
+                        ?: artwork?.title.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .width(260.dp)
+                        .alpha(if (progress > 0f) 1f else 0f),
+                    color = AppColors.Green,
+                    trackColor = Color.White.copy(alpha = 0.2f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {}
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = artwork?.timeLeft.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.64f)
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                PickerKeyHint(
-                    key = stringResource(R.string.ok),
-                    label = stringResource(
-                        if (focusedUser == null) R.string.settings_add_user else R.string.settings_switch
-                    )
-                )
-                if (showRemoveAction && focusedUser?.isActiveServer(activeServerId) == false) {
-                    PickerKeyHint(
-                        key = stringResource(R.string.settings_hold_ok),
-                        label = stringResource(R.string.settings_remove)
+            LazyRow(
+                state = listState,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = if (tvLayout) 56.dp else 24.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp, alignment),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                items(count = users.size + 1) { index ->
+                    val user = users.getOrNull(index)
+                    WhoWatchingUser(
+                        user = user,
+                        focused = index == focusedIndex,
+                        isSwitching = isSwitching,
+                        isSelected = user != null && user.id == selectedId,
+                        tvLayout = tvLayout,
+                        modifier = if (index == activeIndex) Modifier.focusRequester(focusRequester) else Modifier,
+                        onFocused = { focusedIndex = index },
+                        onClick = {
+                            if (user == null) {
+                                onAddUser()
+                            } else {
+                                focusedIndex = index
+                                selectedId = user.id
+                                onUserSelected(user)
+                            }
+                        },
+                        onRemove = user
+                            ?.takeIf { showRemoveAction && !it.isActiveServer(activeServerId) }
+                            ?.let { { onRequestRemoveUser(it) } }
                     )
                 }
             }
@@ -808,25 +939,89 @@ private fun TVUserPicker(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PickerKeyHint(
-    key: String,
-    label: String
+private fun WhoWatchingUser(
+    user: SavedServer?,
+    focused: Boolean,
+    isSwitching: Boolean,
+    isSelected: Boolean,
+    tvLayout: Boolean,
+    onFocused: () -> Unit,
+    onClick: () -> Unit,
+    onRemove: (() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    color = Color.White.copy(alpha = 0.64f),
-                    fontWeight = FontWeight.SemiBold,
-                    background = Color.White.copy(alpha = 0.12f)
-                )
-            ) { append(" $key ") }
-            append("  $label")
+    val focusedSize = if (tvLayout) 92.dp else 76.dp
+    val size by animateDpAsState(
+        targetValue = if (focused) {
+            focusedSize
+        } else {
+            if (tvLayout) 64.dp else 54.dp
         },
-        fontSize = 12.sp,
-        color = Color.White.copy(alpha = 0.42f)
+        label = "who_watching_size"
     )
+    val shape = RoundedCornerShape(percent = 26)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier.height(focusedSize),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(
+                modifier = modifier
+                    .size(size)
+                    .onFocusChanged { if (it.isFocused) onFocused() }
+                    .alpha(if (focused) 1f else 0.55f)
+                    .border(3.dp, if (focused) Color.White else Color.Transparent, shape)
+                    .clip(shape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .combinedClickable(
+                        enabled = !isSwitching,
+                        onLongClick = onRemove,
+                        onClick = onClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (user != null) {
+                    ProfileImageLoader(
+                        imageUrl = user.profileImageUrl,
+                        serverTypeRaw = user.serverTypeRaw,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RectangleShape
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.settings_add_user),
+                        tint = Color.White,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(size / 4)
+                    )
+                }
+                if (isSelected && isSwitching) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 3.dp,
+                        color = AppColors.Green
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = user?.username ?: stringResource(R.string.settings_add_user),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = if (focused) 1f else 0.64f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 92.dp)
+        )
+    }
 }
 
 @Composable
@@ -882,80 +1077,41 @@ private fun WhoWatchingScrollIndicator(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WhoWatchingUserCard(
-    user: SavedServer?,
+    user: SavedServer,
     activeServerId: String?,
     isSwitching: Boolean,
     showRemoveAction: Boolean,
     onUserSelected: (SavedServer) -> Unit,
     onRequestRemoveUser: (SavedServer) -> Unit,
-    modifier: Modifier = Modifier,
-    tvLayout: Boolean = false,
-    onAddUser: () -> Unit = {},
-    onFocused: () -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
-    val isActiveUser = user?.isActiveServer(activeServerId) == true
-    val onRemove = user?.takeIf { showRemoveAction && !isActiveUser }?.let { u -> { onRequestRemoveUser(u) } }
+    val isActiveUser = user.isActiveServer(activeServerId)
+    val onRemove = user.takeIf { showRemoveAction && !isActiveUser }?.let { u -> { onRequestRemoveUser(u) } }
     val interactionSource = remember { MutableInteractionSource() }
-    var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    val onSelect = { if (user != null) onUserSelected(user) else onAddUser() }
 
     Column(
-        modifier = modifier.then(
-            if (tvLayout) {
-                Modifier
-                    .alpha(if (isSwitching && !isActiveUser) 0.35f else 1f)
-                    .onFocusChanged {
-                        isFocused = it.isFocused
-                        if (it.isFocused) onFocused()
-                    }
-                    .clip(shape)
-                    .background(if (isFocused) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-                    .border(2.dp, if (isFocused) Color.White else Color.Transparent, shape)
-                    .combinedClickable(
-                        enabled = !isSwitching,
-                        onLongClick = onRemove,
-                        onClick = onSelect
-                    )
-                    .padding(10.dp)
-            } else {
-                Modifier.clickable(
-                    enabled = !isSwitching,
-                    indication = null,
-                    interactionSource = interactionSource
-                ) { onSelect() }
-            }
-        ),
+        modifier = modifier.clickable(
+            enabled = !isSwitching,
+            indication = null,
+            interactionSource = interactionSource
+        ) { onUserSelected(user) },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            modifier = Modifier.size(if (tvLayout) 120.dp else 96.dp),
+            modifier = Modifier.size(96.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (user != null) {
-                ProfileImageLoader(
-                    imageUrl = user.profileImageUrl,
-                    serverTypeRaw = user.serverTypeRaw,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.White.copy(alpha = 0.08f), CircleShape)
-                        .padding(34.dp)
-                )
-            }
+            ProfileImageLoader(
+                imageUrl = user.profileImageUrl,
+                serverTypeRaw = user.serverTypeRaw,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
 
-            if (onRemove != null && !tvLayout) {
+            if (onRemove != null) {
                 FilledIconButton(
                     enabled = !isSwitching,
                     onClick = onRemove,
@@ -981,8 +1137,7 @@ private fun WhoWatchingUserCard(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = user?.username?.ifBlank { stringResource(R.string.settings_unknown_username) }
-                ?: stringResource(R.string.settings_add_user),
+            text = user.username.ifBlank { stringResource(R.string.settings_unknown_username) },
             style = MaterialTheme.typography.titleSmall,
             color = if (isActiveUser) AppColors.Green else Color.White,
             maxLines = 1,
@@ -1095,7 +1250,8 @@ private fun RemoveUser(
     AmoledDialogFrame(
         dismissOnRequest = true,
         onDismiss = onDismiss,
-        maxWidth = 400.dp
+        maxWidth = 400.dp,
+        showGlow = false
     ) {
         Column(
             modifier = Modifier
@@ -1128,14 +1284,13 @@ private fun RemoveUser(
             ) {
                 ConfirmButton(
                     label = stringResource(R.string.cancel),
-                    containerColor = Color.White,
-                    contentColor = Color.Black,
+                    contentColor = Color.White,
+                    focusedContentColor = Color.Black,
                     modifier = Modifier.focusRequester(focusRequester),
                     onClick = onDismiss
                 )
                 ConfirmButton(
                     label = stringResource(R.string.settings_remove),
-                    containerColor = Color.White.copy(alpha = 0.08f),
                     contentColor = AppColors.Danger,
                     isBusy = isRemoving,
                     onClick = onConfirm
@@ -1148,22 +1303,22 @@ private fun RemoveUser(
 @Composable
 private fun ConfirmButton(
     label: String,
-    containerColor: Color,
     contentColor: Color,
+    focusedContentColor: Color = contentColor,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isBusy: Boolean = false
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(20.dp)
+    val textColor = if (isFocused) focusedContentColor else contentColor
 
     Box(
         modifier = modifier
             .height(38.dp)
             .onFocusChanged { isFocused = it.isFocused }
             .clip(shape)
-            .background(containerColor)
-            .border(2.dp, if (isFocused) AppColors.Sky else Color.Transparent, shape)
+            .background(if (isFocused) Color.White else Color.White.copy(alpha = 0.08f))
             .clickable(enabled = !isBusy, onClick = onClick)
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center
@@ -1172,14 +1327,14 @@ private fun ConfirmButton(
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = contentColor
+                color = textColor
             )
         } else {
             Text(
                 text = label,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = contentColor
+                color = textColor
             )
         }
     }
