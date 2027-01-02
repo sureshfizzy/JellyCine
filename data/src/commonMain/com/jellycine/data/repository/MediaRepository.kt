@@ -53,7 +53,8 @@ class MediaRepository(
     private data class ThemerrCacheEntry(val youtubeUrl: String?)
 
     private data class ImageAuthState(
-        val serverUrl: String?
+        val serverUrl: String?,
+        val serverType: String?
     )
 
     private data class ApiSession(
@@ -130,7 +131,8 @@ class MediaRepository(
     private val imageAuthStateFlow: Flow<ImageAuthState> = dataStore.data
         .map { preferences ->
             ImageAuthState(
-                serverUrl = preferences[SERVER_URL_KEY]
+                serverUrl = preferences[SERVER_URL_KEY],
+                serverType = preferences[SERVER_TYPE_KEY]
             )
         }
         .distinctUntilChanged()
@@ -1244,11 +1246,18 @@ class MediaRepository(
 
         val config = getSessionConfig()
         val state = ImageAuthState(
-            serverUrl = config?.serverUrl
+            serverUrl = config?.serverUrl,
+            serverType = config?.serverTypeRaw
         )
         cachedImageAuthState = state
         cachedImageAuthAt = now
         return state
+    }
+
+    private fun MutableList<Pair<String, String?>>.addImageSize(serverType: String?, width: Int?, height: Int?) {
+        val isEmby = serverType == ServerType.EMBY.name
+        width?.let { add((if (isEmby || height == null) "maxWidth" else "fillWidth") to it.toString()) }
+        height?.let { add((if (isEmby || width == null) "maxHeight" else "fillHeight") to it.toString()) }
     }
 
     suspend fun getImageUrlString(
@@ -1267,8 +1276,7 @@ class MediaRepository(
         }
 
         val queryParams = mutableListOf<Pair<String, String?>>()
-        width?.let { queryParams.add((if (height == null) "maxWidth" else "fillWidth") to it.toString()) }
-        height?.let { queryParams.add((if (width == null) "maxHeight" else "fillHeight") to it.toString()) }
+        queryParams.addImageSize(authState.serverType, width, height)
         quality?.let { queryParams.add("quality" to it.toString()) }
         imageTag?.takeIf { it.isNotBlank() }?.let { queryParams.add("tag" to it) }
         if (!enableImageEnhancers) {
@@ -1401,8 +1409,7 @@ class MediaRepository(
             val serverUrl = authState.serverUrl
             if (serverUrl != null && itemId.isNotEmpty()) {
                 val queryParams = mutableListOf<Pair<String, String?>>()
-                width?.let { queryParams.add((if (height == null) "maxWidth" else "fillWidth") to it.toString()) }
-                height?.let { queryParams.add((if (width == null) "maxHeight" else "fillHeight") to it.toString()) }
+                queryParams.addImageSize(authState.serverType, width, height)
                 quality?.let { queryParams.add("quality" to it.toString()) }
                 imageTag?.takeIf { it.isNotBlank() }?.let { queryParams.add("tag" to it) }
                 if (!enableImageEnhancers) {
@@ -1429,8 +1436,7 @@ class MediaRepository(
             val serverUrl = authState.serverUrl
             if (serverUrl != null && itemId.isNotEmpty()) {
                 val queryParams = mutableListOf<Pair<String, String?>>()
-                width?.let { queryParams.add((if (height == null) "maxWidth" else "fillWidth") to it.toString()) }
-                height?.let { queryParams.add((if (width == null) "maxHeight" else "fillHeight") to it.toString()) }
+                queryParams.addImageSize(authState.serverType, width, height)
                 quality?.let { queryParams.add("quality" to it.toString()) }
                 imageTag?.takeIf { it.isNotBlank() }?.let { queryParams.add("tag" to it) }
                 if (!enableImageEnhancers) {
