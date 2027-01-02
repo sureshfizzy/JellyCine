@@ -393,11 +393,7 @@ fun LibraryItemCard(
     val titleAreaHeight = titleAreaHeightOverride ?: if (landscapeLayout) 64.dp else 46.dp
     val cardHeight = titleAreaHeightOverride?.let { imageHeight + it } ?: if (landscapeLayout) 182.dp else 214.dp
     val titleTopPadding = if (landscapeLayout) 6.dp else 4.dp
-    val titleFontSize = 13.sp
-    val titleLineHeight = 15.sp
     val titleMaxLines = if (useWatchedEpisodeImage) 1 else if (landscapeLayout) 2 else 1
-    val metadataFontSize = 12.sp
-    val metadataLineHeight = 13.sp
 
     Column(
         modifier = modifier
@@ -482,48 +478,60 @@ fun LibraryItemCard(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(titleAreaHeight)
-                .padding(top = titleTopPadding, start = 4.dp, end = 4.dp),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = displayName,
-                    color = Color.White,
-                    fontSize = titleFontSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = titleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = titleLineHeight,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+        PosterTitle(
+            title = displayName,
+            metadata = if (useWatchedEpisodeImage) item.episodeDisplaySubtitle() else buildMetadataText(item),
+            height = titleAreaHeight,
+            topPadding = titleTopPadding,
+            titleMaxLines = titleMaxLines
+        )
+    }
+}
 
-                val metadataText = if (useWatchedEpisodeImage) item.episodeDisplaySubtitle() else buildMetadataText(item)
-                if (metadataText.isNotEmpty()) {
-                    Text(
-                        text = metadataText,
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = metadataFontSize,
-                        lineHeight = metadataLineHeight,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+@Composable
+fun PosterTitle(
+    title: String,
+    metadata: String,
+    height: Dp = 46.dp,
+    topPadding: Dp = 4.dp,
+    titleMaxLines: Int = 1,
+    largeText: Boolean = false
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .padding(top = topPadding, start = 4.dp, end = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = if (largeText) 16.sp else 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+            lineHeight = if (largeText) 18.sp else 15.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (metadata.isNotEmpty()) {
+            Text(
+                text = metadata,
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = if (largeText) 14.sp else 12.sp,
+                lineHeight = if (largeText) 16.sp else 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
-private fun buildMetadataText(item: BaseItemDto): String {
+fun buildMetadataText(item: BaseItemDto): String {
     val StartYear = item.productionYear ?: item.premiereDate
         ?.take(4)
         ?.toIntOrNull()

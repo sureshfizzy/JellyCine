@@ -16,6 +16,8 @@ import com.jellycine.ui.screens.detail.trailerLanguage
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
@@ -45,6 +47,13 @@ import coil3.request.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.ui.screens.dashboard.home.*
+
+private val PinnedPosterWidth = 140.dp
+private val PinnedPosterHeight = 208.dp
+private val PinnedCardWidth = 360.dp
+private val BigCardSeed = (0..2).random()
+
+private fun hasBigCard(position: Int) = (position + BigCardSeed) % 3 == 0
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -805,6 +814,7 @@ fun Dashboard(
                             Column(modifier = Modifier.padding(start = TvNavInset)) {
                                 BurstLibrarySection(
                                     section = section,
+                                    showBigCard = hasBigCard(index),
                                     mediaRepository = mediaRepository,
                                     disablePosterEnhancers = disablePosterEnhancers,
                                     initialFocusRequester = if (
@@ -1024,6 +1034,7 @@ private fun LazyListScope.mergedRecentlyAddedRows(
             Column(modifier = Modifier.padding(start = TvNavInset)) {
                 BurstLibrarySection(
                     section = dateLibrarySection(bucket.first, bucket.second),
+                    showBigCard = hasBigCard(index),
                     mediaRepository = mediaRepository,
                     disablePosterEnhancers = disablePosterEnhancers,
                     title = stringResource(
@@ -1054,6 +1065,7 @@ private fun LazyListScope.mergedRecentlyAddedRows(
         Column(modifier = Modifier.padding(start = TvNavInset)) {
             BurstLibrarySection(
                 section = if (index == 0) mergedLibrarySection(merged) else sections[index - 1],
+                showBigCard = hasBigCard(0),
                 mediaRepository = mediaRepository,
                 disablePosterEnhancers = disablePosterEnhancers,
                 title = stringResource(R.string.recently_added),
@@ -1107,6 +1119,7 @@ internal fun LazyListScope.smartRowSections(
                     collectionType = "smart_row",
                     items = row.items
                 ),
+                showBigCard = hasBigCard(index + 1),
                 mediaRepository = mediaRepository,
                 disablePosterEnhancers = disablePosterEnhancers,
                 title = smartRowTitle(row),
@@ -1129,6 +1142,7 @@ private fun BurstLibrarySection(
     section: HomeLibrarySectionUi,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
+    showBigCard: Boolean,
     title: String? = null,
     headerContent: (@Composable () -> Unit)? = null,
     initialFocusRequester: FocusRequester? = null,
@@ -1189,6 +1203,45 @@ private fun BurstLibrarySection(
             return
         }
 
+        val rowContext = LocalContext.current
+        val rowPreferences = remember { Preferences(rowContext) }
+        val cardExpandEnabled by rowPreferences.TvCardExpandEnabled()
+            .collectAsStateWithLifecycle(initialValue = rowPreferences.isTvCardExpandEnabled())
+
+        val openViewAll = {
+            onNavigateToViewAll(
+                viewAllContentType(section.collectionType),
+                section.libraryId.takeIf { it.isNotBlank() },
+                title ?: sectionTitle
+            )
+        }
+
+        if (cardExpandEnabled && showBigCard) {
+            val returnTarget = rememberTvReturnTarget("library_row:${section.libraryId}:${title.orEmpty()}")
+            val cardFocusRequester = remember { FocusRequester() }
+            PinnedCardRow(
+                items = section.items,
+                mediaRepository = mediaRepository,
+                disablePosterEnhancers = disablePosterEnhancers,
+                cardModifier = returnTarget.modifier.then(entryCardModifier(
+                    cardFocusRequester = cardFocusRequester,
+                    initialFocusRequester = initialFocusRequester,
+                    returnFocusRequester = returnFocusRequester,
+                    rowEntryFocusRequester = null,
+                    onReturnTargetChanged = onReturnTargetChanged
+                )),
+                onItemClick = { item ->
+                    returnTarget.markSelected()
+                    onItemClick(item)
+                },
+                onViewAllClick = {
+                    returnTarget.markSelected()
+                    openViewAll()
+                }
+            )
+            return
+        }
+
         LazyRow(
             state = libraryRowState,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1217,6 +1270,9 @@ private fun BurstLibrarySection(
                     )),
                     mediaRepository = mediaRepository,
                     disableImageEnhancers = disablePosterEnhancers,
+                    expandOnFocus = false,
+                    posterWidth = if (cardExpandEnabled) PinnedPosterWidth else 112.dp,
+                    posterHeight = if (cardExpandEnabled) PinnedPosterHeight else 166.dp,
                     onClick = {
                         returnTarget.markSelected()
                         onItemClick(item)
@@ -1226,19 +1282,294 @@ private fun BurstLibrarySection(
             item(key = "view_all", contentType = "view_all_card") {
                 val returnTarget = rememberTvReturnTarget("library_view_all:${section.libraryId}:${title.orEmpty()}")
                 ViewAllCard(
-                    modifier = returnTarget.modifier,
+                    modifier = (if (cardExpandEnabled) {
+                        Modifier.size(width = PinnedPosterWidth, height = PinnedPosterHeight)
+                    } else {
+                        Modifier
+                    }).then(returnTarget.modifier),
                     onClick = {
                         returnTarget.markSelected()
-                        onNavigateToViewAll(
-                            viewAllContentType(section.collectionType),
-                            section.libraryId.takeIf { it.isNotBlank() },
-                            title ?: sectionTitle
-                        )
+                        openViewAll()
                     }
                 )
             }
         }
     }
+}
+
+@Composable
+private fun PinnedCardRow(
+    items: List<BaseItemDto>,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    cardModifier: Modifier,
+    onItemClick: (BaseItemDto) -> Unit,
+    onViewAllClick: () -> Unit
+) {
+    var selectedIndex by rememberSaveable(items.firstOrNull()?.id, items.size) { mutableStateOf(0) }
+    val index = selectedIndex.coerceIn(0, items.size)
+    val posterState = rememberLazyListState(initialFirstVisibleItemIndex = index + 1)
+    var isFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(index) {
+        posterState.animateScrollToItem(index + 1)
+    }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        LazyRow(
+            state = posterState,
+            userScrollEnabled = false,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(
+                start = PinnedCardWidth + 26.dp,
+                end = LocalConfiguration.current.screenWidthDp.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    clipRect(left = 16.dp.toPx()) { this@drawWithContent.drawContent() }
+                }
+        ) {
+            itemsIndexed(
+                items = items,
+                key = { position, item -> "${item.id}_$position" },
+                contentType = { _, _ -> "library_card" }
+            ) { _, item ->
+                LibraryItemCard(
+                    item = item,
+                    cardModifier = Modifier.focusProperties { canFocus = false },
+                    mediaRepository = mediaRepository,
+                    disableImageEnhancers = disablePosterEnhancers,
+                    expandOnFocus = false,
+                    posterWidth = PinnedPosterWidth,
+                    posterHeight = PinnedPosterHeight
+                )
+            }
+            item(key = "view_all", contentType = "view_all_card") {
+                ViewAllCard(
+                    modifier = Modifier
+                        .size(width = PinnedPosterWidth, height = PinnedPosterHeight)
+                        .focusProperties { canFocus = false },
+                    onClick = onViewAllClick
+                )
+            }
+            item(key = "row_end") {
+                Spacer(modifier = Modifier.width(1.dp))
+            }
+        }
+
+        Crossfade(
+            targetState = index - 1,
+            animationSpec = tween(220),
+            modifier = Modifier
+                .offset(x = 6.dp - PinnedPosterWidth)
+                .size(width = PinnedPosterWidth, height = PinnedPosterHeight),
+            label = "previous_poster"
+        ) { previousIndex ->
+            items.getOrNull(previousIndex)?.let { previous ->
+                ImageLoader(
+                    itemId = previous.id,
+                    seriesId = previous.seriesId,
+                    imageType = "Primary",
+                    contentDescription = previous.name,
+                    modifier = Modifier.fillMaxSize().alpha(0.4f),
+                    cornerRadius = 12,
+                    crossfadeMillis = 0,
+                    mediaRepository = mediaRepository,
+                    imageMetadata = previous,
+                    itemType = previous.type,
+                    hasImageEnhancers = !disablePosterEnhancers
+                )
+            }
+        }
+
+        if (isFocused) {
+            listOf(index + 1, index + 2, index - 1).mapNotNull(items::getOrNull).forEach { neighbour ->
+                key(neighbour.id) {
+                    CardBackdrop(
+                        item = neighbour,
+                        mediaRepository = mediaRepository,
+                        disablePosterEnhancers = disablePosterEnhancers,
+                        modifier = Modifier
+                            .padding(start = 16.dp)
+                            .size(width = PinnedCardWidth, height = PinnedPosterHeight)
+                    )
+                    WarmImageUrl(imageUrl = rememberLogoUrl(neighbour, mediaRepository))
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .padding(start = 16.dp, top = PinnedPosterHeight)
+                .width(PinnedCardWidth)
+                .background(Color.Black)
+        ) {
+            items.getOrNull(index)?.let { item ->
+                PosterTitle(
+                    title = item.preferredDisplayTitle(
+                        unknownTitle = stringResource(R.string.search_result_unknown_title),
+                        unknownEpisode = stringResource(R.string.search_result_unknown_episode)
+                    ),
+                    metadata = buildMetadataText(item)
+                )
+            }
+        }
+
+        Card(
+            onClick = { items.getOrNull(index)?.let(onItemClick) ?: onViewAllClick() },
+            modifier = Modifier
+                .padding(start = 16.dp)
+                .size(width = PinnedCardWidth, height = PinnedPosterHeight)
+                .then(cardModifier)
+                .onFocusChanged { state -> isFocused = state.isFocused }
+                .onPreviewKeyEvent { event ->
+                    val step = when (event.key) {
+                        Key.DirectionRight -> 1
+                        Key.DirectionLeft -> -1
+                        else -> 0
+                    }
+                    if (event.type != KeyEventType.KeyDown || step == 0 || index + step < 0) {
+                        false
+                    } else {
+                        selectedIndex = (index + step).coerceAtMost(items.size)
+                        true
+                    }
+                },
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Black, contentColor = Color.White),
+            border = if (isFocused) BorderStroke(3.dp, Color.White) else null
+        ) {
+            AnimatedContent(
+                targetState = index,
+                transitionSpec = {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(1, delayMillis = 220))
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "pinned_card"
+            ) { shownIndex ->
+                val item = items.getOrNull(shownIndex)
+                if (item != null) {
+                    PinnedCardContent(
+                        item = item,
+                        mediaRepository = mediaRepository,
+                        disablePosterEnhancers = disablePosterEnhancers
+                    )
+                } else {
+                    ViewAllLabel()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinnedCardContent(
+    item: BaseItemDto,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean
+) {
+    val title = item.preferredDisplayTitle(
+        unknownTitle = stringResource(R.string.search_result_unknown_title),
+        unknownEpisode = stringResource(R.string.search_result_unknown_episode)
+    )
+    val logoUrl = rememberLogoUrl(item, mediaRepository)
+    val details = listOfNotNull(
+        item.genres?.firstOrNull(),
+        item.getFormattedRating()?.takeIf { item.communityRating != 0f }?.let { "★ $it" }
+    ).joinToString("  •  ")
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        CardBackdrop(
+            item = item,
+            mediaRepository = mediaRepository,
+            disablePosterEnhancers = disablePosterEnhancers,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.3f to Color.Transparent,
+                        0.7f to Color.Black.copy(alpha = 0.65f),
+                        1.0f to Color.Black.copy(alpha = 0.92f)
+                    )
+                )
+            )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (!logoUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.BottomStart,
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .height(52.dp)
+                )
+            } else {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (details.isNotEmpty()) {
+                Text(
+                    text = details,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardBackdrop(
+    item: BaseItemDto,
+    mediaRepository: MediaRepository,
+    disablePosterEnhancers: Boolean,
+    modifier: Modifier
+) {
+    ImageLoader(
+        itemId = item.seriesId ?: item.id,
+        seriesId = item.seriesId,
+        imageType = "Backdrop",
+        fallbackImageType = "Thumb",
+        extraFallbackImageTypes = listOf("Primary"),
+        preferSeriesIdForThumbBackdrop = true,
+        preferSeriesIdForEpisodePrimary = false,
+        contentDescription = item.name,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        cornerRadius = 12,
+        crossfadeMillis = 0,
+        mediaRepository = mediaRepository,
+        imageMetadata = item,
+        itemType = item.type,
+        hasImageEnhancers = !disablePosterEnhancers,
+        imageTag = null
+    )
+}
+
+@Composable
+private fun rememberLogoUrl(item: BaseItemDto, mediaRepository: MediaRepository): String? {
+    val logoUrl by produceState<String?>(initialValue = null, item.id) {
+        value = logoImage(item, mediaRepository)
+    }
+    return logoUrl
 }
 
 @Composable
@@ -1257,23 +1588,28 @@ internal fun ViewAllCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             contentColor = if (isFocused) Color.Black else Color.White
         )
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.dashboard_view_all),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        ViewAllLabel()
+    }
+}
+
+@Composable
+private fun ViewAllLabel() {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.dashboard_view_all),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -1288,6 +1624,8 @@ internal fun LibraryItemCard(
     useLandscapeLayout: Boolean = false,
     watchedFeedStyle: Boolean = false,
     expandOnFocus: Boolean = true,
+    posterWidth: Dp = 112.dp,
+    posterHeight: Dp = 166.dp,
     onClick: () -> Unit = {}
 ) {
     val stableItem = remember(item.id, item.userData) { StableBaseItem.from(item) }
@@ -1313,8 +1651,8 @@ internal fun LibraryItemCard(
     val expanded = isFocused && expandable
 
     // Dimensions
-    val baseWidth = if (landscapeLayout) 200.dp else 112.dp
-    val baseHeight = if (landscapeLayout) 120.dp else 166.dp
+    val baseWidth = if (landscapeLayout) 200.dp else posterWidth
+    val baseHeight = if (landscapeLayout) 120.dp else posterHeight
     val expandedWidth = 240.dp
     val expandedHeight = 166.dp
 
@@ -1342,15 +1680,6 @@ internal fun LibraryItemCard(
         )
     } else null
     WarmImageUrl(imageUrl = preloadLogoUrl)
-
-    // Title area sizing
-    val titleAreaHeight = if (landscapeLayout) 64.dp else 46.dp
-    val titleTopPadding = if (landscapeLayout) 10.dp else 4.dp
-    val titleFontSize = if (landscapeLayout) 16.sp else 13.sp
-    val titleLineHeight = if (landscapeLayout) 18.sp else 15.sp
-    val titleMaxLines = if (useWatchedEpisodeImage) 1 else if (landscapeLayout) 2 else 1
-    val metadataFontSize = if (landscapeLayout) 14.sp else 12.sp
-    val metadataLineHeight = if (landscapeLayout) 16.sp else 13.sp
 
     Column(
         modifier = modifier.layout { measurable, constraints ->
@@ -1399,24 +1728,11 @@ internal fun LibraryItemCard(
                         alpha = (expandProgress * 2f).coerceAtMost(1f)
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }) {
-                        ImageLoader(
-                            itemId = stableItem.seriesId ?: stableItem.id,
-                            seriesId = stableItem.seriesId,
-                            imageType = "Backdrop",
-                            fallbackImageType = "Thumb",
-                            extraFallbackImageTypes = listOf("Primary"),
-                            preferSeriesIdForThumbBackdrop = true,
-                            preferSeriesIdForEpisodePrimary = false,
-                            contentDescription = item.name,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            cornerRadius = 12,
-                            crossfadeMillis = 0,
+                        CardBackdrop(
+                            item = item,
                             mediaRepository = mediaRepository,
-                            imageMetadata = item,
-                            itemType = stableItem.type,
-                            hasImageEnhancers = !disableImageEnhancers,
-                            imageTag = null
+                            disablePosterEnhancers = disableImageEnhancers,
+                            modifier = Modifier.fillMaxSize()
                         )
                         Box(
                             modifier = Modifier.fillMaxSize().background(
@@ -1478,89 +1794,14 @@ internal fun LibraryItemCard(
             }
         }
 
-        // Title area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(titleAreaHeight)
-                .padding(top = titleTopPadding, start = 4.dp, end = 4.dp),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = displayName,
-                    color = Color.White,
-                    fontSize = titleFontSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = titleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = titleLineHeight,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                val metadataText = if (useWatchedEpisodeImage) item.episodeDisplaySubtitle() else buildMetadataText(item)
-                if (metadataText.isNotEmpty()) {
-                    Text(
-                        text = metadataText,
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = metadataFontSize,
-                        lineHeight = metadataLineHeight,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun buildMetadataText(item: BaseItemDto): String {
-    val StartYear = item.productionYear ?: item.premiereDate
-        ?.take(4)
-        ?.toIntOrNull()
-    return buildString {
-        when (item.type) {
-            "Series" -> {
-                StartYear?.let { startYear ->
-                    append(startYear.toString())
-                    item.endDate?.let { endDate ->
-                        val endYear = endDate.take(4).toIntOrNull()
-                        if (endYear != null && endYear != startYear) {
-                            append(" - $endYear")
-                        }
-                    } ?: run {
-                    }
-                }
-            }
-            "Movie" -> {
-                StartYear?.let { year ->
-                    append(year.toString())
-                }
-            }
-            "Episode" -> {
-                val seasonNumber = item.parentIndexNumber
-                val episodeNumber = item.indexNumber
-                if (seasonNumber != null && episodeNumber != null) {
-                    append("S${seasonNumber}:E${episodeNumber}")
-                    item.name?.let { episodeName ->
-                        if (episodeName != item.seriesName) {
-                            append(" - ${episodeName.take(20)}")
-                            if (episodeName.length > 20) append("...")
-                        }
-                    }
-                }
-            }
-            else -> {
-                StartYear?.let { year ->
-                    append(year.toString())
-                }
-            }
-        }
+        PosterTitle(
+            title = displayName,
+            metadata = if (useWatchedEpisodeImage) item.episodeDisplaySubtitle() else buildMetadataText(item),
+            height = if (landscapeLayout) 64.dp else 46.dp,
+            topPadding = if (landscapeLayout) 10.dp else 4.dp,
+            largeText = landscapeLayout,
+            titleMaxLines = if (useWatchedEpisodeImage) 1 else if (landscapeLayout) 2 else 1
+        )
     }
 }
 
